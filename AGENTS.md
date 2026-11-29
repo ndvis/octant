@@ -51,3 +51,11 @@ When developing and reviewing code in this repository:
    - `octant-ui-egui`: `src/ui/` and `src/app/`; `ui.md`, `app.md` (state, actions, share links, controllers, canvas, pipeline, layers, block loading), `i18n.md` (translations and fonts).
    - `rust-workflows`: build, test, lint, clippy and WASM commands; `build.md` (release profile, size budgets, licensing).
    - `rust-skills`: 265 detailed Rust best practices across 26 categories (install locally via `git clone --depth 1 https://github.com/leonardomso/rust-skills.git .agents/skills/rust-skills && rm -rf .agents/skills/rust-skills/.git`).
+
+6. **VS Code extension** (`editors/vscode/`, TypeScript):
+   - No runtime npm dependencies (Node and VS Code APIs only), so the `.vsix` ships no npm code; dev tools stay in `devDependencies`.
+   - The server binds `127.0.0.1` only, serves datasets under the random `/t/<token>/fs/` prefix (never cached), is read-only (`GET`/`HEAD`/`OPTIONS`) and checks every path stays inside its root; keep the tests in `server.test.ts` covering that.
+   - The app (public web build) is served under `/app/<build id>/` as immutable, from Brotli copies (`scripts/compress.js`, run by `build:web`), decompressed for clients without Brotli. The server listens on `PREFERRED_PORT` when free (else any port) so the app's URLs, and the webview's cache, survive sessions; the webview uses the server's real port (`portMapping` to itself: it does not remap the iframe's requests to another port).
+   - Octant is loaded from the server in an iframe, never from `vscode-webview://`; datasets open through `?src=`. Locally the iframe uses `portMapping`; remote it uses `externalBase` (`asExternalUri`), which waits for the port forward and may return another local port.
+   - The extension's version is Octant's version (set from the release tag); it bundles that tag's web build, made with `--public-url ./`.
+   - Run `npm test` (strict `tsc` + `node --test`) in `editors/vscode/` before done; `vscode.yml` runs it in CI (`rust.yml` runs on every PR too, so extension-only PRs still get `main`'s checks). `release.yml` publishes the `.vsix` to the VS Code Marketplace and Open VSX on `v*` tags.

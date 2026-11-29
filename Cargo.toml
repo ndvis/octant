@@ -14,6 +14,7 @@ categories = ["visualization", "graphics", "science"]
 exclude = [
     ".agents/",
     ".github/",
+    "editors/",
     "assets/octant_ws10.png",
     "assets/brand/svg/",
     "assets/brand/icns/",

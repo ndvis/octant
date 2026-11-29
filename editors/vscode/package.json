@@ -1,0 +1,148 @@
+{
+  "name": "octant",
+  "displayName": "Octant",
+  "icon": "icon.png",
+  "description": "View NetCDF, HDF5, GRIB, GeoTIFF, MATLAB v7.3 and Zarr datasets with Octant, locally and over Remote-SSH.",
+  "version": "0.5.1",
+  "publisher": "ndvis",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ndvis/octant.git",
+    "directory": "editors/vscode"
+  },
+  "homepage": "https://ndvis.github.io/octant-docs",
+  "categories": [
+    "Visualization",
+    "Data Science"
+  ],
+  "keywords": [
+    "netcdf",
+    "zarr",
+    "hdf5",
+    "grib",
+    "geotiff"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "octant.viewer",
+        "displayName": "Octant",
+        "priority": "default",
+        "selector": [
+          {
+            "filenamePattern": "*.nc"
+          },
+          {
+            "filenamePattern": "*.nc4"
+          },
+          {
+            "filenamePattern": "*.cdf"
+          },
+          {
+            "filenamePattern": "*.netcdf"
+          },
+          {
+            "filenamePattern": "*.he5"
+          },
+          {
+            "filenamePattern": "*.hdf"
+          },
+          {
+            "filenamePattern": "*.grib2"
+          },
+          {
+            "filenamePattern": "*.grb2"
+          },
+          {
+            "filenamePattern": "*.grib"
+          },
+          {
+            "filenamePattern": "*.grb"
+          },
+          {
+            "filenamePattern": "*.cog"
+          }
+        ]
+      },
+      {
+        "viewType": "octant.viewerOption",
+        "displayName": "Octant",
+        "priority": "option",
+        "selector": [
+          {
+            "filenamePattern": "*.h5"
+          },
+          {
+            "filenamePattern": "*.hdf5"
+          },
+          {
+            "filenamePattern": "*.mat"
+          },
+          {
+            "filenamePattern": "*.tif"
+          },
+          {
+            "filenamePattern": "*.tiff"
+          },
+          {
+            "filenamePattern": "*.geotif"
+          },
+          {
+            "filenamePattern": "*.geotiff"
+          }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "octant.open",
+        "title": "Open in Octant",
+        "category": "Octant"
+      },
+      {
+        "command": "octant.openInBrowser",
+        "title": "Open in External Browser",
+        "category": "Octant",
+        "icon": "$(link-external)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "octant.open",
+          "when": "explorerResourceIsFolder || resourceExtname =~ /^\\.(nc|nc4|cdf|netcdf|he5|hdf|grib2|grb2|grib|grb|cog|h5|hdf5|mat|tif|tiff|geotif|geotiff)$/i",
+          "group": "navigation@90"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "octant.openInBrowser",
+          "when": "activeCustomEditorId == octant.viewer || activeCustomEditorId == octant.viewerOption",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "test": "tsc -p . && node --test \"out/**/*.test.js\"",
+    "build:web": "cd ../.. && trunk build --release --public-url ./ --dist editors/vscode/dist-web && node editors/vscode/scripts/compress.js editors/vscode/dist-web",
+    "package": "vsce package",
+    "vscode:prepublish": "npm run compile && node -e \"require('fs').copyFileSync('../../assets/brand/png/octant-app-icon-512.png', 'icon.png')\""
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "~1.85.0",
+    "@vscode/vsce": "^3.0.0",
+    "ovsx": "^1.4.0",
+    "typescript": "^5.6.0"
+  }
+}

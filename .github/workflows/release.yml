@@ -125,3 +125,92 @@ jobs:
         with:
           name: installers-${{ matrix.os }}
           path: dist/*
+
+  # The VS Code extension (editors/vscode): Octant's web build, with relative paths, in a
+  # .vsix versioned like the crate, published to the VS Code Marketplace (VSCE_PAT) and
+  # Open VSX (OVSX_PAT, for Cursor, Antigravity, VSCodium...) and attached to the release.
+  vscode-extension:
+    name: VS Code extension
+    needs: [github-release]
+    if: always() && (needs.github-release.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            tools/cjk_slices -> target
+
+      - name: Download & Install Trunk
+        env:
+          # Same pin as pages.yml: trunk (and the wasm-opt it downloads) change the output size.
+          TRUNK_VERSION: "0.21.14"
+        run: |
+          wget -qO- https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xzf- -C /usr/local/bin
+          chmod +x /usr/local/bin/trunk
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+
+      - name: Install the extension's build tools
+        working-directory: editors/vscode
+        run: npm ci
+
+      - name: Build the web app
+        working-directory: editors/vscode
+        run: npm run build:web
+
+      # The site fetches these slices as needed; the .vsix has to ship them all (~18 MB).
+      - uses: actions/cache@v4
+        with:
+          path: target/subset_fonts
+          key: noto-cjk-${{ hashFiles('src/bin/subset_fonts/pins.rs') }}
+
+      - name: Build CJK font slices
+        run: cargo run --release --manifest-path tools/cjk_slices/Cargo.toml -- editors/vscode/dist-web/fonts/cjk
+
+      - name: Package the extension
+        working-directory: editors/vscode
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 --manifest-path ../../Cargo.toml | jq -r '.packages[0].version')
+          npm version "$version" --no-git-tag-version --allow-same-version
+          npx vsce package -o "octant-$version.vsix"
+          echo "VSIX=octant-$version.vsix" >> "$GITHUB_ENV"
+
+      - name: Attach to the release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: editors/vscode/${{ env.VSIX }}
+
+      - name: Publish to the VS Code Marketplace
+        if: github.event_name == 'push'
+        working-directory: editors/vscode
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx vsce publish --packagePath "$VSIX"
+
+      - name: Publish to Open VSX
+        if: github.event_name == 'push'
+        working-directory: editors/vscode
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx ovsx publish "$VSIX"
+
+      - name: Keep as a run artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vscode-extension
+          path: editors/vscode/${{ env.VSIX }}
