@@ -20,13 +20,14 @@ pub const GALLERY_URL: &str = concat!(site!(), "/gallery.json");
 const VERSION: u64 = 1;
 /// Far above the gallery's ~100 KB; a larger answer is not the gallery.
 const MAX_BYTES: usize = 4 << 20;
-/// Addresses an entry may hold: its store, provider's page and license
-/// (`app::share` `SCHEMES`, minus procedural ones); never `javascript:`,
-/// `file:` or the like.
-const SCHEMES: [&str; 4] = ["http://", "https://", "s3://", "gs://"];
 
+/// Whether an entry's address (its store, provider's page or license) is one
+/// a share link may open (`app::share::REMOTE`); never `javascript:`, `file:`
+/// or the like.
 fn remote(address: &str) -> bool {
-    SCHEMES.iter().any(|s| address.trim().starts_with(s))
+    crate::app::share::REMOTE
+        .iter()
+        .any(|s| address.trim().starts_with(s))
 }
 
 /// Where the gallery's entries are.
