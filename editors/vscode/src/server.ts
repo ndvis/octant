@@ -115,6 +115,38 @@ function sendFile(req: http.IncomingMessage, res: http.ServerResponse, file: str
   });
 }
 
+/**
+ * The entries of folder `dir` as JSON (`[{ name, is_dir, size }]`), for `<folder>/?octant=list`:
+ * Octant walks a Zarr store's group folders to build the consolidated metadata it lacks
+ * (`src/data/backends/zarr/wasm/listing.rs`). Symlinks are followed; broken ones are left out.
+ */
+async function sendListing(res: http.ServerResponse, dir: string): Promise<void> {
+  let names: string[];
+  try {
+    names = await fs.promises.readdir(dir);
+  } catch (err) {
+    return status(res, (err as NodeJS.ErrnoException).code === 'ENOTDIR' ? 400 : 404);
+  }
+  const entries = await Promise.all(
+    names.map(async (name) => {
+      try {
+        const st = await fs.promises.stat(path.join(dir, name));
+        return { name, is_dir: st.isDirectory(), size: st.isFile() ? st.size : 0 };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const body = JSON.stringify(entries.filter((e) => e !== null));
+  res.writeHead(200, {
+    'Content-Type': 'application/json',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': DATA_CACHE,
+    'Access-Control-Allow-Origin': '*',
+  });
+  res.end(body);
+}
+
 /** An app file, from its Brotli copy (`<file>.br`) when the build has one. */
 function sendApp(req: http.IncomingMessage, res: http.ServerResponse, file: string, log: (line: string) => void): void {
   const br = `${file}.br`;
@@ -169,6 +201,7 @@ export async function start(appDir: string, log: (line: string) => void = () => 
     const file = root === undefined ? null : inside(root, parts.join('/'));
     if (!file) return status(res, 403);
     if (area === 'app') sendApp(req, res, file, log);
+    else if (url.searchParams.get('octant') === 'list') void sendListing(res, file);
     else sendFile(req, res, file, DATA_CACHE, true);
   });
   try {

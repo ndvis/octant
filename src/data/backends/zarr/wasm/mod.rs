@@ -16,6 +16,7 @@ pub(crate) mod chunk_source;
 mod consolidated;
 pub mod coord_paths;
 pub mod inspect;
+mod listing;
 pub mod loader;
 pub mod ome;
 pub mod partial_store;

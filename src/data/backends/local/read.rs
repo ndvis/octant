@@ -19,7 +19,7 @@ thread_local! {
 
 /// The bytes of the file at local `url`. A Zarr folder's consolidated
 /// metadata, which the web's Zarr reader needs, is built from its folders
-/// when the store has none (`consolidate.rs`).
+/// when the store has none (`walk.rs`).
 pub async fn read_all(url: &str) -> Result<Vec<u8>, String> {
     if let Some(built) = BUILT.with_borrow(|b| b.get(url).cloned()) {
         return Ok(built);
@@ -27,7 +27,7 @@ pub async fn read_all(url: &str) -> Result<Vec<u8>, String> {
     let (source, key) = source_of(url).ok_or_else(|| not_found(url))?;
     let built = match file_in(&source, key).await {
         Err(Missing::NotFound) if key == ".zmetadata" => {
-            let built = super::consolidate::zmetadata(&source).await;
+            let built = super::walk::zmetadata(&source).await;
             built.ok_or_else(|| not_found(url))?
         }
         found => {
@@ -36,7 +36,7 @@ pub async fn read_all(url: &str) -> Result<Vec<u8>, String> {
             if key != "zarr.json" {
                 return Ok(bytes);
             }
-            super::consolidate::v3_root(&source, bytes).await
+            super::walk::v3_root(&source, bytes).await
         }
     };
     // Kept only while its source is: one released during the build is not.
