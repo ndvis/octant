@@ -6,7 +6,7 @@ use std::fmt::Write;
 
 use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 
-use super::{KEYS, SCHEMES};
+use super::{KEYS, openable};
 use crate::app::actions::{plot_type_id, value_text};
 use crate::app::layers::LevelChoice;
 use crate::app::multiscale::at_base;
@@ -35,7 +35,7 @@ impl OctantApp {
     /// link can open (never a local one). Allocates nothing, for the UI.
     pub fn can_share(&self) -> bool {
         let sel = self.plotted();
-        sel.variable_info().is_some() && SCHEMES.iter().any(|p| sel.store_target.starts_with(p))
+        sel.variable_info().is_some() && openable(&sel.store_target)
     }
 
     /// The share link of the plot; `None` when `can_share` is false.

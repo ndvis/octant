@@ -4,6 +4,7 @@
 // Loading the app from the server, not `vscode-webview://`, keeps workers and
 // `?src=` working as in a normal browser.
 import * as vscode from 'vscode';
+import { srcFor } from './icechunk';
 import type { Server } from './server';
 
 /**
@@ -30,7 +31,7 @@ export async function externalBase(s: Server): Promise<string> {
 
 /** Octant's page on `base`, opening `fsPath` through `?src=`. */
 export function pageUrl(s: Server, base: string, fsPath: string): string {
-  const src = base + s.pathFor(fsPath);
+  const src = srcFor(base + s.pathFor(fsPath), fsPath);
   return `${base}${s.appPath}index.html?src=${encodeURIComponent(src)}`;
 }
 

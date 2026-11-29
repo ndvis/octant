@@ -66,9 +66,19 @@ const KEYS: [&str; 21] = [
     "overlay",
 ];
 
-/// Stores a link may open: remote ones, never a local path (a link is
-/// untrusted text).
-const SCHEMES: [&str; 5] = ["http://", "https://", "s3://", "gs://", "procedural://"];
+/// Remote stores a link may open (a link is untrusted text: never a local
+/// path); `icechunk+` before one opens it as an Icechunk repository.
+pub(crate) const REMOTE: [&str; 4] = ["http://", "https://", "s3://", "gs://"];
+
+/// Whether a link may open `src`: a remote store, an Icechunk repository at
+/// one (`icechunk+https://...`) or a procedural dataset.
+fn openable(src: &str) -> bool {
+    let remote = |s: &str| REMOTE.iter().any(|p| s.starts_with(p));
+    match src.strip_prefix("icechunk+") {
+        Some(repo) => remote(repo),
+        None => remote(src) || src.starts_with("procedural://"),
+    }
+}
 
 /// What the share link in `text` (a whole URL, or its query) does, in the
 /// order it applies; `None` when `text` holds no `src` with a remote store.
@@ -83,7 +93,7 @@ pub fn parse_share(text: &str) -> Option<Vec<AppAction>> {
         .filter(|(_, v)| !v.is_empty())
         .collect();
     let last = |key: &str| last_value(&pairs, key);
-    let src = last("src").filter(|s| SCHEMES.iter().any(|p| s.starts_with(p)))?;
+    let src = last("src").filter(|s| openable(s))?;
     let mut actions = vec![AppAction::OpenSource {
         source: src.clone(),
     }];

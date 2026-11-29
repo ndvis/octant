@@ -72,6 +72,27 @@ fn only_a_remote_src_makes_a_link() {
 }
 
 #[test]
+fn an_icechunk_src_opens_only_at_a_remote_store() {
+    // Links escape `+` (a bare `+` in a query reads as a space).
+    let link = |src: &str| format!("?src={}", src.replace('+', "%2B"));
+    for src in [
+        "icechunk+https://x.org/repo",
+        "icechunk+http://127.0.0.1:1/t/k/fs/0/r",
+        "icechunk+s3://b/r",
+    ] {
+        assert_eq!(parse_share(&link(src)), Some(vec![open(src)]), "{src}");
+    }
+    for src in [
+        "icechunk+procedural://x",
+        "icechunk+file:///etc",
+        "icechunk+/home/me/r",
+        "icechunk+",
+    ] {
+        assert_eq!(parse_share(&link(src)), None, "{src}");
+    }
+}
+
+#[test]
 fn escaped_values_and_presigned_sources_decode() {
     let link = "?src=https://x.org/a.zarr%3Fsig%3Da%26exp%3D1&var=air+temp&dim.plot=2&x=";
     assert_eq!(
