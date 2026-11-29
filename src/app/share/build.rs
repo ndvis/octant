@@ -6,6 +6,7 @@ use std::fmt::Write;
 
 use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 
+use super::loopback::on_this_machine;
 use super::{KEYS, openable};
 use crate::app::actions::{plot_type_id, value_text};
 use crate::app::layers::LevelChoice;
@@ -32,10 +33,13 @@ const WEB_APP: &str = "https://ndvis.github.io/octant/";
 
 impl OctantApp {
     /// Whether the plot has a share link: something plotted from a store a
-    /// link can open (never a local one). Allocates nothing, for the UI.
+    /// link can open (never a local one, nor one on this machine, such as the
+    /// VS Code extension's). Allocates nothing, for the UI.
     pub fn can_share(&self) -> bool {
         let sel = self.plotted();
-        sel.variable_info().is_some() && openable(&sel.store_target)
+        sel.variable_info().is_some()
+            && openable(&sel.store_target)
+            && !on_this_machine(&sel.store_target)
     }
 
     /// The share link of the plot; `None` when `can_share` is false.
@@ -209,12 +213,16 @@ pub(crate) fn pair(query: &mut String, key: &str, value: &str) {
     let _ = write!(query, "{sep}{key}={value}");
 }
 
-/// The page's own address on the web, else the deployed web app.
+/// The page's own address on the web, else the deployed web app (on the
+/// desktop, and for a page served from this machine, such as the VS Code
+/// extension's).
 fn base() -> String {
     #[cfg(target_arch = "wasm32")]
     if let Some(window) = web_sys::window() {
         let location = window.location();
-        if let (Ok(origin), Ok(path)) = (location.origin(), location.pathname()) {
+        if let (Ok(origin), Ok(path)) = (location.origin(), location.pathname())
+            && !on_this_machine(&origin)
+        {
             return origin + &path;
         }
     }

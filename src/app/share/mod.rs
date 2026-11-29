@@ -28,6 +28,9 @@ pub(crate) use build::pair;
 mod camera_tests;
 #[cfg(test)]
 mod level_tests;
+mod loopback;
+#[cfg(test)]
+mod loopback_tests;
 #[cfg(test)]
 mod network_tests;
 #[cfg(test)]
