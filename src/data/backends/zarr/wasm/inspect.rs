@@ -1,7 +1,10 @@
 //! Remote metadata inspection and variable extraction for WebAssembly Zarr datasets.
 
 use super::WasmZarrBlockStore;
+use super::listing::Listed;
 use crate::data::backends::http::{fetch_url_bytes, is_missing};
+use crate::data::backends::local::walk;
+use crate::data::blocks::BlockStoreError;
 use crate::data::{DatasetMetadata, VariableInfo};
 use crate::utils::metadata::{open_or_instantiate_array_normalized, variable_info_from_array};
 use serde_json::Value;
@@ -34,16 +37,7 @@ pub async fn inspect_wasm_remote_zarr(url: &str) -> Result<DatasetMetadata, Stri
             .await);
     }
 
-    let mut variables = consolidated
-        .as_ref()
-        .and_then(|val| val.get("metadata"))
-        .and_then(|m| m.as_object())
-        .map(super::consolidated::variables_from_consolidated_v2)
-        .unwrap_or_default();
-    // Zarr v3 `zarr.json` root, already in memory when the store has one
-    if variables.is_empty() && store.has_key("zarr.json") {
-        variables = variables_from_v3_root(&store);
-    }
+    let mut variables = store_variables(&store, consolidated.as_ref(), clean_url, format).await;
     if !variables.is_empty() {
         let reader = crate::data::ome::MetaReader::direct(store.memory_store.clone());
         crate::data::multiscale::geozarr::link_pyramids(&reader, &mut variables);
@@ -61,14 +55,44 @@ pub async fn inspect_wasm_remote_zarr(url: &str) -> Result<DatasetMetadata, Stri
     ))
 }
 
+/// The variables of a plain Zarr store: those its `.zmetadata` lists, else its
+/// v3 root's, else those of the document built from a listing server.
+async fn store_variables(
+    store: &WasmZarrBlockStore,
+    zmetadata: Option<&Value>,
+    clean_url: &str,
+    format: Option<u8>,
+) -> Vec<VariableInfo> {
+    let mut variables = zmetadata
+        .and_then(|val| val.get("metadata"))
+        .and_then(|m| m.as_object())
+        .map(super::consolidated::variables_from_consolidated_v2)
+        .unwrap_or_default();
+    // Zarr v3 `zarr.json` root, already in memory when the store has one
+    if variables.is_empty() && store.has_key("zarr.json") {
+        variables = variables_from_v3_root(store);
+    }
+    // No consolidated metadata: a server that lists its folders gets it built
+    // (local folders already had theirs built when read, `local::read_all`).
+    if variables.is_empty() && !clean_url.starts_with(crate::data::backends::local::SCHEME) {
+        variables = listed_variables(store, clean_url, format).await;
+    }
+    variables
+}
+
 /// The store's `.zmetadata` document, with every key it lists written into
 /// the memory store.
 async fn load_zmetadata(store: &WasmZarrBlockStore, clean_url: &str) -> Option<Value> {
     let bytes = fetch_url_bytes(&format!("{clean_url}/.zmetadata"))
         .await
         .ok()?;
-    let val = serde_json::from_slice::<Value>(&bytes).ok()?;
-    let _ = store.insert_key_bytes(".zmetadata", &bytes);
+    insert_zmetadata(store, &bytes)
+}
+
+/// Writes a `.zmetadata` document, and every key it lists, into the memory store.
+fn insert_zmetadata(store: &WasmZarrBlockStore, bytes: &[u8]) -> Option<Value> {
+    let val = serde_json::from_slice::<Value>(bytes).ok()?;
+    let _ = store.insert_key_bytes(".zmetadata", bytes);
     for (k, v) in val.get("metadata").and_then(|m| m.as_object())? {
         if let Ok(json_str) = serde_json::to_string(v) {
             let _ = store.insert_key_bytes(k, json_str.as_bytes());
@@ -90,7 +114,14 @@ async fn load_v3_root(store: &WasmZarrBlockStore, clean_url: &str) -> Option<u8>
         Err(e) if is_missing(&e) => return Some(2),
         Err(_) => return None,
     };
-    store.insert_key_bytes("zarr.json", &bytes).ok()?;
+    insert_v3_root(store, &bytes).ok()?;
+    Some(3)
+}
+
+/// Writes the root `zarr.json`, and every node its consolidated metadata
+/// lists, into the memory store.
+fn insert_v3_root(store: &WasmZarrBlockStore, bytes: &[u8]) -> Result<(), BlockStoreError> {
+    store.insert_key_bytes("zarr.json", bytes)?;
     if let Some(metadata) = v3_consolidated(store) {
         for (node_path, node_meta) in &metadata {
             if let Ok(json_bytes) = serde_json::to_vec(node_meta) {
@@ -98,7 +129,40 @@ async fn load_v3_root(store: &WasmZarrBlockStore, clean_url: &str) -> Option<u8>
             }
         }
     }
-    Some(3)
+    Ok(())
+}
+
+/// The variables of a store without consolidated metadata (Zarr `format`),
+/// from the document built by walking its folders, on a server that lists
+/// them (`listing`); none on other servers.
+async fn listed_variables(
+    store: &WasmZarrBlockStore,
+    clean_url: &str,
+    format: Option<u8>,
+) -> Vec<VariableInfo> {
+    let tree = Listed(clean_url);
+    match format {
+        Some(3) => {
+            let Ok(root) = fetch_url_bytes(&format!("{clean_url}/zarr.json")).await else {
+                return Vec::new();
+            };
+            if insert_v3_root(store, &walk::v3_root(&tree, root).await).is_err() {
+                return Vec::new();
+            }
+            variables_from_v3_root(store)
+        }
+        Some(_) => walk::zmetadata(&tree)
+            .await
+            .and_then(|bytes| insert_zmetadata(store, &bytes))
+            .and_then(|doc| {
+                let metadata = doc.get("metadata")?.as_object()?;
+                Some(super::consolidated::variables_from_consolidated_v2(
+                    metadata,
+                ))
+            })
+            .unwrap_or_default(),
+        None => Vec::new(),
+    }
 }
 
 /// The consolidated metadata of the v3 root in memory.

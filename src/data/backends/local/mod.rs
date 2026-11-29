@@ -8,6 +8,7 @@
 
 pub mod documents;
 pub mod path;
+pub(crate) mod walk;
 
 #[cfg(test)]
 mod documents_tests;
@@ -22,6 +23,8 @@ mod pick;
 mod read;
 #[cfg(target_arch = "wasm32")]
 mod registry;
+#[cfg(test)]
+mod walk_tests;
 
 pub use path::{SCHEME, id_of};
 

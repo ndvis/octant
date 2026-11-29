@@ -146,3 +146,24 @@ test('preferred port, or any free one when taken', async () => {
     fs.rmSync(f.dir, { recursive: true });
   }
 });
+
+test('folder listing for ?octant=list', () =>
+  withServer(async (s, f, base) => {
+    fs.mkdirSync(path.join(f.data, 'store.zarr', 'group'), { recursive: true });
+    fs.writeFileSync(path.join(f.data, 'store.zarr', '.zgroup'), '{}');
+    const store = base + s.pathFor(path.join(f.data, 'store.zarr'));
+    let res = await get(`${store}/?octant=list`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers['content-type'], 'application/json');
+    const entries = JSON.parse(res.body.toString()) as { name: string; is_dir: boolean; size: number }[];
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    assert.deepEqual(entries, [
+      { name: '.zgroup', is_dir: false, size: 2 },
+      { name: 'group', is_dir: true, size: 0 },
+    ]);
+    res = await get(`${store}/group/?octant=list`);
+    assert.deepEqual(JSON.parse(res.body.toString()), []);
+    assert.equal((await get(`${store}/missing/?octant=list`)).status, 404);
+    assert.equal((await get(`${store}/.zgroup?octant=list`)).status, 400, 'a file is no folder');
+    assert.equal((await get(`${store}/%2E%2E%2F%2E%2E%2F?octant=list`)).status, 403, 'no listing outside the root');
+  }));
