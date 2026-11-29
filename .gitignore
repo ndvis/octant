@@ -3,6 +3,7 @@ data_new
 .agents/skills/rust-skills/
 dist
 .vscode
+!editors/vscode/.vscode/
 tests/data/
 *.nc
 .DS_Store
