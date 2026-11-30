@@ -1,5 +1,5 @@
 use octant_serve::args::{self, Args, USAGE};
-use octant_serve::{Mount, WEB_APP, handle, web_link, web_root};
+use octant_serve::{Mount, WEB_APP, adopt, handle, read_token, web_link, web_root};
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Instant;
@@ -28,22 +28,46 @@ fn main() -> ExitCode {
 }
 
 fn run(args: &Args) -> Result<(), String> {
-    let (mut mount, inside) = Mount::of(&args.path, token()?, args.follow_symlinks)
+    let token = match args.token_stdin {
+        true => read_token(std::io::stdin().lock())?,
+        false => token()?,
+    };
+    let (mut mount, inside) = Mount::of(&args.path, token, args.follow_symlinks)
         .map_err(|e| format!("cannot serve {}: {e}", args.path.display()))?;
     mount.web = args.web_dir.as_deref().map(web_root).transpose()?;
-    let server = Server::http((args.bind.as_str(), args.port))
-        .map_err(|e| format!("cannot listen on {}:{}: {e}", args.bind, args.port))?;
-    let port = server.server_addr().to_ip().map_or(args.port, |a| a.port());
-    let host = if args.bind.contains(':') {
-        format!("[{}]", args.bind)
-    } else {
-        args.bind.clone()
+    let server = match Server::http((args.bind.as_str(), args.port)) {
+        Ok(server) => server,
+        // This token's own earlier server (a reconnect): stand in for it.
+        Err(_) if args.token_stdin && args.port != 0 && earlier_server(args, &mount) => {
+            announce(args, &mount, &base(args, args.port), &inside, args.port);
+            let _ = std::io::Write::flush(&mut std::io::stdout());
+            return adopt::stand_in(&args.bind, args.port, &listing(&mount));
+        }
+        Err(e) => return Err(format!("cannot listen on {}:{}: {e}", args.bind, args.port)),
     };
-    let base = format!("http://{host}:{port}");
-    announce(args, &mount, &base, &inside, port);
+    let port = server.server_addr().to_ip().map_or(args.port, |a| a.port());
+    announce(args, &mount, &base(args, port), &inside, port);
     // Programs read the address from a pipe (`--json`): send it now.
     let _ = std::io::Write::flush(&mut std::io::stdout());
     serve(&server, Arc::new(mount), args)
+}
+
+/// `http://<bind>:<port>`, an IPv6 address in brackets.
+fn base(args: &Args, port: u16) -> String {
+    match args.bind.contains(':') {
+        true => format!("http://[{}]:{port}", args.bind),
+        false => format!("http://{}:{port}", args.bind),
+    }
+}
+
+/// The served folder's listing: only a server with this token and folder
+/// answers it.
+fn listing(mount: &Mount) -> String {
+    format!("{}?octant=list", mount.prefix())
+}
+
+fn earlier_server(args: &Args, mount: &Mount) -> bool {
+    adopt::answers(&args.bind, args.port, &listing(mount))
 }
 
 /// Where to open the data, for people or (`--json`) for programs.

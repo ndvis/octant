@@ -5,6 +5,7 @@
 //! folder answering its entries, which Octant walks to build the
 //! consolidated metadata unconsolidated Zarr lacks.
 
+pub mod adopt;
 mod app;
 pub mod args;
 mod mount;
@@ -42,6 +43,26 @@ const QUERY: &AsciiSet = &CONTROLS
 /// number).
 pub fn web_link(app: &str, target: &str) -> String {
     format!("{app}?src={}", utf8_percent_encode(target, QUERY))
+}
+
+/// A token given on the first line of `input` (`--token-stdin`): 16 to 128
+/// letters or digits, so it is safe in a URL path.
+pub fn read_token(mut input: impl io::BufRead) -> Result<String, String> {
+    let mut line = String::new();
+    input
+        .read_line(&mut line)
+        .map_err(|e| format!("cannot read the token: {e}"))?;
+    let token = line.trim();
+    let fits =
+        (16..=128).contains(&token.len()) && token.bytes().all(|b| b.is_ascii_alphanumeric());
+    if fits {
+        Ok(token.to_owned())
+    } else {
+        Err(
+            "--token-stdin: the first input line is not a token (16 to 128 letters or digits)"
+                .into(),
+        )
+    }
 }
 
 /// Answers `request` from `mount`.

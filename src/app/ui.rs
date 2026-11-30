@@ -11,6 +11,12 @@ impl eframe::App for OctantApp {
         self.save_colormap_prefs(storage);
     }
 
+    /// Stops the tunnels to SSH hosts, and with them `octant-serve` there.
+    fn on_exit(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::utils::remote::tunnel::TUNNELS.shutdown();
+    }
+
     /// Only colormap preferences are persisted; window and widget state are not.
     fn persist_egui_memory(&self) -> bool {
         false

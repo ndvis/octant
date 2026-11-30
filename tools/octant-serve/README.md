@@ -74,6 +74,10 @@ over Remote-SSH.
 - `--idle-timeout 30m` exits after 30 minutes without requests; `--json` prints
   one line `{port, token, base_url, target_url, web_url}` for scripts and
   launchers.
+- `--token-stdin` takes the token from the first input line instead of making
+  one (Octant's `ssh://` does, to keep its address across reconnects). If the
+  port is still held by its own earlier server (the host has not noticed the
+  old connection drop), it stands in for that one until it stops.
 - `--web-dir DIR` serves Octant's web build from `DIR` at `/t/<token>/app/`
   (above).
 
