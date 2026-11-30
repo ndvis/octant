@@ -48,6 +48,8 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Check formatting (CJK slice tool)
         run: cargo fmt --manifest-path tools/cjk_slices/Cargo.toml -- --check
+      - name: Check formatting (octant-serve)
+        run: cargo fmt --manifest-path tools/octant-serve/Cargo.toml -- --check
 
   clippy:
     name: Linting (cargo clippy)
@@ -66,6 +68,7 @@ jobs:
           workspaces: |
             . -> target
             tools/cjk_slices -> target
+            tools/octant-serve -> target
       - name: Run Clippy
         run: cargo clippy --all-targets -- -D warnings
       - name: Run Clippy (font subset tool)
@@ -74,6 +77,10 @@ jobs:
         run: |
           cargo clippy --manifest-path tools/cjk_slices/Cargo.toml --all-targets -- -D warnings
           cargo test --manifest-path tools/cjk_slices/Cargo.toml
+      - name: Run Clippy and tests (octant-serve)
+        run: |
+          cargo clippy --manifest-path tools/octant-serve/Cargo.toml --all-targets -- -D warnings
+          cargo test --manifest-path tools/octant-serve/Cargo.toml
       # The pinned upstream fonts, downloaded once per pin change.
       - uses: actions/cache@v4
         with:

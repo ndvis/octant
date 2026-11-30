@@ -1,0 +1,110 @@
+use octant_serve::args::{self, Args, USAGE};
+use octant_serve::{Mount, WEB_APP, handle, web_link, web_root};
+use std::process::ExitCode;
+use std::sync::Arc;
+use std::time::Instant;
+use tiny_http::Server;
+
+fn main() -> ExitCode {
+    let raw: Vec<String> = std::env::args().skip(1).collect();
+    if raw.iter().any(|a| a == "-h" || a == "--help") {
+        println!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
+    let args = match args::parse(raw.into_iter()) {
+        Ok(args) => args,
+        Err(e) => {
+            eprintln!("octant-serve: {e}\n\n{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    match run(&args) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("octant-serve: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(args: &Args) -> Result<(), String> {
+    let (mut mount, inside) = Mount::of(&args.path, token()?, args.follow_symlinks)
+        .map_err(|e| format!("cannot serve {}: {e}", args.path.display()))?;
+    mount.web = args.web_dir.as_deref().map(web_root).transpose()?;
+    let server = Server::http((args.bind.as_str(), args.port))
+        .map_err(|e| format!("cannot listen on {}:{}: {e}", args.bind, args.port))?;
+    let port = server.server_addr().to_ip().map_or(args.port, |a| a.port());
+    let host = if args.bind.contains(':') {
+        format!("[{}]", args.bind)
+    } else {
+        args.bind.clone()
+    };
+    let base = format!("http://{host}:{port}");
+    announce(args, &mount, &base, &inside, port);
+    // Programs read the address from a pipe (`--json`): send it now.
+    let _ = std::io::Write::flush(&mut std::io::stdout());
+    serve(&server, Arc::new(mount), args)
+}
+
+/// Where to open the data, for people or (`--json`) for programs.
+fn announce(args: &Args, mount: &Mount, base: &str, inside: &str, port: u16) {
+    let target = mount.url(base, inside);
+    let web = match mount.web {
+        Some(_) => web_link(&format!("{base}/t/{}/app/", mount.token), &target),
+        None => web_link(WEB_APP, &target),
+    };
+    if args.json {
+        let line = serde_json::json!({
+            "port": port,
+            "token": mount.token,
+            "base_url": format!("{base}{}", mount.prefix()),
+            "target_url": target,
+            "web_url": web,
+        });
+        println!("{line}");
+        return;
+    }
+    println!("Serving {} read-only.\n", args.path.display());
+    println!("On your machine, forward the port (skip this if you started octant-serve");
+    println!("through `ssh -t -L {port}:127.0.0.1:{port} ...`):\n");
+    println!("  ssh -L {port}:127.0.0.1:{port} <this host>\n");
+    let which = match mount.web {
+        Some(_) => "",
+        None => " (Firefox or Chrome; Safari blocks it, see --web-dir)",
+    };
+    println!("Then open in your browser{which}:\n\n  {web}\n");
+    println!("or paste into desktop Octant's Dataset panel:\n\n  {target}");
+}
+
+/// Answers requests, each on its own thread, until `--idle-timeout` passes
+/// without one.
+fn serve(server: &Server, mount: Arc<Mount>, args: &Args) -> Result<(), String> {
+    let mut last = Instant::now();
+    loop {
+        let request = match args.idle_timeout {
+            None => server.recv().map(Some),
+            Some(limit) => match limit.checked_sub(last.elapsed()) {
+                Some(left) if !left.is_zero() => server.recv_timeout(left),
+                _ => {
+                    eprintln!(
+                        "octant-serve: no requests for {}s, exiting",
+                        limit.as_secs()
+                    );
+                    return Ok(());
+                }
+            },
+        }
+        .map_err(|e| format!("cannot accept requests: {e}"))?;
+        let Some(request) = request else { continue };
+        last = Instant::now();
+        let mount = Arc::clone(&mount);
+        std::thread::spawn(move || handle(request, &mount));
+    }
+}
+
+/// A random 128-bit token, in hex.
+fn token() -> Result<String, String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|e| format!("no random token: {e}"))?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}
