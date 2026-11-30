@@ -3,7 +3,7 @@
 mod common;
 
 use common::{fixture, get, send, serve};
-use octant_serve::{Mount, WEB_APP, web_link};
+use octant_serve::{Mount, WEB_APP, read_token, web_link};
 
 #[test]
 fn ranges_heads_and_errors() {
@@ -165,4 +165,21 @@ fn web_links_escape_what_a_query_would_misread() {
         web_link(WEB_APP, "icechunk+http://127.0.0.1:1/t/k/fs/my%20repo/"),
         "https://ndvis.github.io/octant/?src=icechunk%2Bhttp://127.0.0.1:1/t/k/fs/my%2520repo/"
     );
+}
+
+#[test]
+fn tokens_from_input_are_checked() {
+    let token = "0123456789abcdef0123456789abcdef";
+    assert_eq!(
+        read_token(format!("{token}\r\n").as_bytes()),
+        Ok(token.into())
+    );
+    for bad in [
+        "",
+        "short\n",
+        "../../etc/passwd/xxxxxxxx\n",
+        "0123456789abcdef 01\n",
+    ] {
+        assert!(read_token(bad.as_bytes()).is_err(), "{bad:?}");
+    }
 }

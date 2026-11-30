@@ -19,7 +19,8 @@ use crate::data::backends::{netcdf::NetCdfBlockStore, procedural::ProceduralBloc
 pub struct SourceFactory;
 
 impl SourceFactory {
-    pub fn open(source: DataSource) -> Result<StoreHandle, BlockStoreError> {
+    pub fn open(requested: DataSource) -> Result<StoreHandle, BlockStoreError> {
+        let source = reachable(&requested)?;
         let backend: Arc<dyn BlockStore> = match &source.kind {
             #[cfg(not(target_arch = "wasm32"))]
             DataSourceKind::LocalZarr => Arc::new(ZarrBlockStore::open_local(&source.uri)?),
@@ -67,6 +68,30 @@ impl SourceFactory {
             }
         };
 
-        Ok(StoreHandle::new(source, backend))
+        // The dataset keeps the address it was opened by (`ssh://...`), not the tunnel's.
+        Ok(StoreHandle::new(requested, backend))
+    }
+}
+
+/// The source to read: an `ssh://` address becomes its tunnel's
+/// (`utils/remote/tunnel.rs`; connecting when none is up, which blocks), an
+/// Icechunk repository's marked `icechunk+` even when its name does not say so.
+fn reachable(source: &DataSource) -> Result<DataSource, BlockStoreError> {
+    if crate::utils::remote::strip_scheme(&source.uri, "ssh://").is_none() {
+        return Ok(source.clone());
+    }
+    #[cfg(target_arch = "wasm32")]
+    return Err("ssh:// addresses open only in desktop Octant".into());
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let tunnels = &crate::utils::remote::tunnel::TUNNELS;
+        tunnels.watch();
+        let address = (tunnels.resolve(&source.uri)).map_err(|e| e.to_string())?;
+        let mut opened = source.clone();
+        if address.starts_with("icechunk+") && opened.kind == DataSourceKind::RemoteZarr {
+            opened.kind = DataSourceKind::RemoteIcechunk;
+        }
+        opened.uri = address;
+        Ok(opened)
     }
 }

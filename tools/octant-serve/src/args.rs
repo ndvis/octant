@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 pub const USAGE: &str = "\
-usage: octant-serve <path> [--port N] [--bind ADDR] [--idle-timeout T] [--json] [--follow-symlinks] [--web-dir DIR]
+usage: octant-serve <path> [--port N] [--bind ADDR] [--idle-timeout T] [--json] [--follow-symlinks] [--web-dir DIR] [--token-stdin]
 
 Serves <path> (a file, Zarr or Icechunk folder, or a folder of datasets)
 read-only by byte range for Octant, under a random token, and prints its URL.
@@ -16,7 +16,11 @@ read-only by byte range for Octant, under a random token, and prints its URL.
   --follow-symlinks   serve symlinks that point outside the served folder
   --web-dir DIR       also serve Octant's web app from DIR (a `trunk build
                       --public-url ./` output), so the printed link needs no
-                      https page and works in every browser, Safari too";
+                      https page and works in every browser, Safari too
+  --token-stdin       read the token from the first input line (as Octant
+                      does over SSH, to keep its address across reconnects)
+                      instead of making one; never on the command line, which
+                      other users of the host can see";
 
 /// What to serve, and how.
 #[derive(Debug, PartialEq)]
@@ -28,6 +32,7 @@ pub struct Args {
     pub json: bool,
     pub follow_symlinks: bool,
     pub web_dir: Option<PathBuf>,
+    pub token_stdin: bool,
 }
 
 /// The arguments after the program's name; an error names what is wrong.
@@ -41,6 +46,7 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         json: false,
         follow_symlinks: false,
         web_dir: None,
+        token_stdin: false,
     };
     while let Some(arg) = args.next() {
         let mut value = |name: &str| args.next().ok_or(format!("{name} needs a value"));
@@ -54,6 +60,7 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--idle-timeout" => parsed.idle_timeout = Some(duration(&value("--idle-timeout")?)?),
             "--json" => parsed.json = true,
             "--follow-symlinks" => parsed.follow_symlinks = true,
+            "--token-stdin" => parsed.token_stdin = true,
             "--web-dir" => parsed.web_dir = Some(value("--web-dir")?.into()),
             flag if flag.starts_with("--") => return Err(format!("unknown option {flag}")),
             _ if path.is_some() => return Err(format!("one path only, got another: {arg}")),
@@ -105,12 +112,14 @@ mod tests {
             "--follow-symlinks",
             "--web-dir",
             "dist",
+            "--token-stdin",
         ])
         .unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(a.path, PathBuf::from("x.zarr"));
         assert_eq!((a.port, a.json, a.follow_symlinks), (8080, true, true));
         assert_eq!(a.idle_timeout, Some(Duration::from_secs(1800)));
         assert_eq!(a.web_dir, Some(PathBuf::from("dist")));
+        assert!(a.token_stdin);
     }
 
     #[test]

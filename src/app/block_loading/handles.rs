@@ -47,6 +47,15 @@ impl OctantApp {
             return Some(d.store.clone());
         }
 
+        // Never logs in over SSH here (the UI thread): `ssh://` datasets open
+        // in the background (`inspect_active_store`). A plot whose dataset was
+        // removed still has its live tunnel, which opens at once.
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::utils::remote::strip_scheme(target_input, "ssh://").is_some()
+            && !crate::utils::remote::tunnel::TUNNELS.live(target_input)
+        {
+            return None;
+        }
         // Auto-open through SourceFactory if not yet in dataset_manager
         let kind = kind.to_data_source_kind();
         let source = crate::data::DataSource::new(source_id, kind, target_input, "Store");

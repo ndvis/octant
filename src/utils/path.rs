@@ -77,6 +77,8 @@ pub fn infer_store_kind_from_target(target: &str) -> Result<crate::app::StoreKin
         || lower.starts_with("s3://")
         || lower.starts_with("gs://")
         || lower.starts_with("az://")
+        // On a host over SSH, served by `octant-serve`: read as over HTTP.
+        || lower.starts_with("ssh://")
     {
         if lower.starts_with("icechunk+")
             || lower.starts_with("vcc://")

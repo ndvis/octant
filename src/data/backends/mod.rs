@@ -27,6 +27,10 @@ pub use zarr::{GenericZarrBlockStore, WasmZarrBlockStore, ZarrBlockStore};
 pub fn release_stores(uri: &str) {
     #[cfg(not(target_arch = "wasm32"))]
     {
+        // An `ssh://` dataset's stores were opened by its tunnel's address.
+        if let Some(address) = crate::utils::remote::tunnel::TUNNELS.release(uri) {
+            release_stores(&address);
+        }
         geotiff::GeoTiffBlockStore::release(uri);
         icechunk::release(uri);
     }

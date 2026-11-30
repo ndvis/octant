@@ -2,7 +2,12 @@
 
 pub mod icechunk;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod launch;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod s3;
+pub mod ssh;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod tunnel;
 pub mod url;
 
 #[cfg(not(target_arch = "wasm32"))]
