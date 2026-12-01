@@ -3,7 +3,7 @@
   "displayName": "Octant",
   "icon": "icon.png",
   "description": "View NetCDF, HDF5, GRIB, GeoTIFF, MATLAB v7.3 and Zarr datasets with Octant, locally and over Remote-SSH.",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "publisher": "ndvis",
   "license": "MIT OR Apache-2.0",
   "repository": {
