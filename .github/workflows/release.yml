@@ -81,6 +81,17 @@ jobs:
         with:
           tool: cargo-packager@0.11.8
 
+      # appimagetool rejects cargo-packager's owner-only AppRun (cargo-packager#492);
+      # shortcut: drop once a cargo-packager release fixes #492.
+      - name: Fetch AppRun executable by all (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          dir="$HOME/.cache/.cargo-packager/AppImage"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/AppRun-x86_64" \
+            https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          chmod 755 "$dir/AppRun-x86_64"
+
       - name: Build installers
         # Windows keeps the shared C runtime (vcruntime140.dll, present on nearly every system):
         # with crt-static, netCDF's `#define fstat _fstat64` clashes with the static CRT's own.
