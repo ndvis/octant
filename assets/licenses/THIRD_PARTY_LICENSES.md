@@ -11115,7 +11115,7 @@ SOFTWARE.
 ## MIT License
 
 Used by:
-- octant 0.5.1 (https://github.com/ndvis/octant)
+- octant 0.6.0 (https://github.com/ndvis/octant)
 
 ```text
 MIT License
