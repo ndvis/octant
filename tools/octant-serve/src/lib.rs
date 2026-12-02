@@ -186,6 +186,9 @@ pub(crate) fn empty(status: u16) -> Reply {
 fn reply(status: u16, body: impl Read + Send + 'static, len: usize) -> Reply {
     let body: Box<dyn Read + Send> = Box::new(body);
     Response::new(StatusCode(status), Vec::new(), body, Some(len), None)
+        // tiny_http sends bodies of 32 KiB and more chunked, without the
+        // `Content-Length` a browser reads a file's size from (`HEAD`).
+        .with_chunked_threshold(usize::MAX)
         .header("Access-Control-Allow-Origin", "*")
         .header(
             "Access-Control-Expose-Headers",
