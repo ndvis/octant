@@ -23,6 +23,13 @@ fn ranges_heads_and_errors() {
     assert!(r.head.contains("Content-Length: 16"), "{}", r.head);
     assert!(r.body.is_empty());
     assert_eq!(get(port, &file).body, b"0123456789abcdef");
+    // Past tiny_http's 32 KiB chunked threshold the length must still be sent.
+    let big = vec![7u8; 100_000];
+    std::fs::write(dir.join("data/big.nc"), &big).unwrap_or_else(|e| panic!("{e}"));
+    let r = send(port, "HEAD", &format!("{prefix}big.nc"), "");
+    assert!(r.head.contains("Content-Length: 100000"), "{}", r.head);
+    assert!(!r.head.contains("Transfer-Encoding"), "{}", r.head);
+    assert_eq!(get(port, &format!("{prefix}big.nc")).body, big);
     assert_eq!(send(port, "GET", &file, "Range: bytes=99-\r\n").status, 416);
     assert_eq!(get(port, &format!("{prefix}missing")).status, 404);
     assert_eq!(

@@ -3,7 +3,9 @@
 //! header, sent without a preflight (suffix ranges need one, which some
 //! stores refuse). In the browser, a server whose CORS rules allow only `GET`
 //! (S3 buckets such as NOAA's) refuses the `HEAD`: the size then comes from a
-//! plain `GET`, its body cancelled once the headers arrive.
+//! plain `GET`, its body cancelled once the headers arrive. A server whose
+//! reply has no `Content-Length` (THREDDS, or one sending it chunked) is asked
+//! for one byte, its `Content-Range` giving the size.
 
 /// The size in bytes of the object at `url`; an `HTTP 404 ...` error when
 /// it is absent ([`super::is_not_found`]).
@@ -33,9 +35,27 @@ pub async fn fetch_url_size(url: &str) -> Result<u64, String> {
         ));
     }
     let length = resp.headers().get("Content-Length").ok().flatten();
-    length
-        .and_then(|l| l.trim().parse().ok())
-        .ok_or_else(|| format!("No Content-Length for '{url}'"))
+    match length.and_then(|l| l.trim().parse().ok()) {
+        Some(length) => Ok(length),
+        None => ranged_size(url).await,
+    }
+}
+
+/// The size of the object at `url` from a one-byte ranged `GET`'s `Content-Range`.
+#[cfg(target_arch = "wasm32")]
+async fn ranged_size(url: &str) -> Result<u64, String> {
+    let headers =
+        web_sys::Headers::new().map_err(|e| format!("Failed to create headers: {e:?}"))?;
+    (headers.set("Range", "bytes=0-0"))
+        .map_err(|e| format!("Failed to set Range header: {e:?}"))?;
+    let init = web_sys::RequestInit::new();
+    init.set_headers(&headers);
+    let resp = super::fetch::send(url, &init).await?;
+    if let Some(body) = resp.body() {
+        let _ = body.cancel();
+    }
+    let range = resp.headers().get("Content-Range").ok().flatten();
+    (range.as_deref().and_then(total_of)).ok_or_else(|| format!("No Content-Length for '{url}'"))
 }
 
 /// The size in bytes of the object at `url`, on desktop targets via `reqwest`.
@@ -69,7 +89,21 @@ async fn ranged_size(url: &str) -> Result<u64, String> {
         .await
         .map_err(|e| e.to_string())?;
     let range = resp.headers().get(reqwest::header::CONTENT_RANGE);
-    range
-        .and_then(|r| r.to_str().ok()?.rsplit_once('/')?.1.trim().parse().ok())
+    (range.and_then(|r| total_of(r.to_str().ok()?)))
         .ok_or_else(|| format!("No Content-Length for '{url}'"))
+}
+
+/// The object's size from a `Content-Range` (`bytes 0-0/N`); `None` for an unknown one (`*`).
+fn total_of(content_range: &str) -> Option<u64> {
+    content_range.rsplit_once('/')?.1.trim().parse().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn total_of_content_range() {
+        assert_eq!(super::total_of("bytes 0-0/1143916288"), Some(1143916288));
+        assert_eq!(super::total_of("bytes 0-0/*"), None);
+        assert_eq!(super::total_of("garbage"), None);
+    }
 }
