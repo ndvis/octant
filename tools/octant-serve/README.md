@@ -10,8 +10,12 @@ chunks it shows and renders them locally.
 One command from your machine forwards the port and starts the server:
 
 ```sh
-ssh -t -L 8765:127.0.0.1:8765 hpc octant-serve --port 8765 --idle-timeout 2h /scratch/me/run.zarr
+ssh -t -L 8765:127.0.0.1:8765 hpc '~/bin/octant-serve --port 8765 --idle-timeout 2h /scratch/me/run.zarr'
 ```
+
+A command run through `ssh` does not load your shell's startup files, so give the
+full path (`~/.cargo/bin/octant-serve` if you built it with cargo); the quotes keep your local
+shell from expanding `~`.
 
 `-t` matters: without a terminal, closing `ssh` (Ctrl-C) leaves the server
 running on the host, holding the port. `--idle-timeout` stops it anyway if
@@ -48,7 +52,7 @@ curl -L https://github.com/ndvis/octant/releases/latest/download/octant-web.tar.
 
 # then, from your machine
 ssh -t -C -L 8765:127.0.0.1:8765 hpc \
-  octant-serve --port 8765 --idle-timeout 2h --web-dir ~/octant-web /scratch/me/run.zarr
+  '~/bin/octant-serve --port 8765 --idle-timeout 2h --web-dir ~/octant-web /scratch/me/run.zarr'
 ```
 
 About 30 MB, downloaded once per run (`-C` compresses it through the tunnel).
