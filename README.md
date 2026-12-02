@@ -48,6 +48,7 @@ The buttons at the top download the `.dmg`, the `-setup.exe` and the `.AppImage`
 The installers are not signed yet, so the first launch asks for confirmation:
 
 - **macOS** says Octant "cannot be opened because Apple cannot verify it". Right-click Octant in Applications and choose **Open**, or click **Open Anyway** in System Settings > Privacy & Security.
+  If it says Octant "is damaged and can't be opened", eject the disk image, run `xattr -c ~/Downloads/Octant-macOS-arm64.dmg` in Terminal and open it again.
 - **Windows** SmartScreen says "Windows protected your PC": click **More info**, then **Run anyway**.
 
 </details>
