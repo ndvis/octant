@@ -12,7 +12,7 @@ use hdf5_pure::mat::MatClass;
 use hdf5_pure::{AttrValue, DType, Dataset, File, Group};
 
 use super::attrs::{calibration, text, texts};
-use super::{Entry, report_left_out, shape_of, type_name};
+use super::{Entry, chunks_of, report_left_out, shape_of, type_name, windowed};
 use crate::data::backends::netcdf::reader::{NcVar, join};
 use crate::i18n::DatasetKey;
 
@@ -52,7 +52,10 @@ fn walk(group: &Group, prefix: &str, found: &mut Found) -> Result<(), hdf5_pure:
             continue;
         }
         match shape_of(&ds)? {
-            Some(shape) => found.entries.push(variable(&ds, path, shape, &attrs)?),
+            Some(shape) => {
+                let ds = windowed(group, &name, ds);
+                found.entries.push(variable(&ds, path, shape, &attrs)?)
+            }
             None => found.too_large.push(path),
         }
     }
@@ -97,11 +100,15 @@ fn variable(
         .map(|(i, len)| (format!("dim_{}", rank - i), len))
         .collect();
     let var = NcVar {
-        path: path.clone(),
+        path,
         data_type: type_name(&ds.dtype()?, ds.datatype()?.type_size()),
         dims,
         attributes: texts(attrs, |_| false).into(),
         calibration: calibration(attrs),
+        chunks: chunks_of(ds),
     };
-    Ok(Entry { var, dataset: path })
+    Ok(Entry {
+        var,
+        dataset: ds.clone(),
+    })
 }

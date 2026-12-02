@@ -2,6 +2,10 @@
 //! together (object headers, heaps, B-tree nodes, small chunks), each a round trip if sent
 //! alone. Reads smaller than a block are served from aligned `BLOCK`-byte blocks, fetched
 //! once and kept (the last `KEPT` of them); larger reads go to the source as they are.
+//! Blocks missed one after another (a chunk index walked through the file, a run of
+//! chunks) are fetched several at a time, twice as many each time up to `MAX_SPAN`.
+//! A miss far from the last one (a time series' chunk and its index node, one per time
+//! row) fetches only the `PAGE`s it needs: a block there would be read for a few KB.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
@@ -11,11 +15,67 @@ use hdf5_pure::{FormatError, Source};
 pub const BLOCK: u64 = 256 << 10;
 /// Blocks kept: 16 MiB.
 const KEPT: usize = 64;
+/// Most blocks fetched at once: 4 MiB, a quarter of those kept.
+const MAX_SPAN: u64 = 16;
+/// What an isolated miss fetches: a B-tree node's header and body, or a small chunk.
+const PAGE: u64 = 16 << 10;
+/// Pages kept: 8 MiB.
+const KEPT_PAGES: usize = 512;
+
+/// Fetched bytes kept, by index; past `limit` the oldest fetched is dropped first (a hit
+/// does not renew it: reads move on through a file, rarely back).
+#[derive(Default)]
+struct Fetched {
+    pieces: HashMap<u64, Arc<[u8]>>,
+    order: VecDeque<u64>,
+}
+
+impl Fetched {
+    fn keep(&mut self, index: u64, piece: Arc<[u8]>, limit: usize) {
+        if self.pieces.insert(index, piece).is_none() {
+            self.order.push_back(index);
+        }
+        while self.order.len() > limit {
+            if let Some(old) = self.order.pop_front() {
+                self.pieces.remove(&old);
+            }
+        }
+    }
+}
 
 #[derive(Default)]
 struct Kept {
-    blocks: HashMap<u64, Arc<[u8]>>,
-    order: VecDeque<u64>,
+    blocks: Fetched,
+    pages: Fetched,
+    /// The block after the last block fetch, and how many blocks that fetch took.
+    next: u64,
+    span: u64,
+    /// The block of the last miss.
+    last_miss: Option<u64>,
+}
+
+impl Kept {
+    /// How many blocks to fetch from `index` on: twice the last fetch when `index`
+    /// follows it, else one; never past a block already kept or the file's `blocks`.
+    fn span_from(&mut self, index: u64, blocks: u64) -> u64 {
+        let wanted = match index == self.next {
+            true => (self.span * 2).clamp(1, MAX_SPAN),
+            false => 1,
+        };
+        let free = (1..wanted)
+            .take_while(|n| index + n < blocks && !self.blocks.pieces.contains_key(&(index + n)))
+            .count() as u64;
+        self.span = free + 1;
+        self.next = index + self.span;
+        self.span
+    }
+
+    /// Whether a miss in block `index` continues the misses before it (the same block,
+    /// the next one, or the block a run of fetches stopped at): those fetch blocks.
+    fn near(&mut self, index: u64) -> bool {
+        let last = self.last_miss.replace(index);
+        index == self.next || last.is_some_and(|l| index == l || index == l + 1)
+    }
 }
 
 /// A file `len` bytes long, `fetch(offset, length)` reading its bytes.
@@ -34,24 +94,48 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> ReadAhead<F> {
         }
     }
 
-    fn block(&self, index: u64) -> Result<Arc<[u8]>, FormatError> {
-        let lock = || self.kept.lock().unwrap_or_else(|p| p.into_inner());
-        if let Some(block) = lock().blocks.get(&index) {
-            return Ok(block.clone());
-        }
-        let start = index * BLOCK;
-        let block: Arc<[u8]> =
-            (self.fetch)(start, BLOCK.min(self.len.saturating_sub(start)))?.into();
-        let mut kept = lock();
-        if kept.blocks.insert(index, block.clone()).is_none() {
-            kept.order.push_back(index);
-        }
-        while kept.order.len() > KEPT {
-            if let Some(old) = kept.order.pop_front() {
-                kept.blocks.remove(&old);
+    fn lock(&self) -> std::sync::MutexGuard<'_, Kept> {
+        self.kept.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// The kept or fetched bytes holding `at` (a block or a page), and where they start;
+    /// a page fetch covers `at..end` within its block.
+    fn piece(&self, at: u64, end: u64) -> Result<(Arc<[u8]>, u64), FormatError> {
+        let (index, page) = (at / BLOCK, at / PAGE);
+        let span = {
+            let mut kept = self.lock();
+            if let Some(block) = kept.blocks.pieces.get(&index) {
+                return Ok((block.clone(), index * BLOCK));
+            }
+            if let Some(piece) = kept.pages.pieces.get(&page) {
+                return Ok((piece.clone(), page * PAGE));
+            }
+            kept.near(index)
+                .then(|| kept.span_from(index, self.len.div_ceil(BLOCK)))
+        };
+        let (start, length, size) = match span {
+            Some(span) => (index * BLOCK, span * BLOCK, BLOCK),
+            None => {
+                let stop = end.min((index + 1) * BLOCK);
+                let pages = (stop - 1) / PAGE + 1 - page;
+                (page * PAGE, pages * PAGE, PAGE)
+            }
+        };
+        let bytes = (self.fetch)(start, length.min(self.len.saturating_sub(start)))?;
+        let mut kept = self.lock();
+        let mut first = None;
+        for (n, part) in bytes.chunks(size as usize).enumerate() {
+            let piece: Arc<[u8]> = part.into();
+            first.get_or_insert_with(|| piece.clone());
+            let key = start / size + n as u64;
+            match span {
+                Some(_) => kept.blocks.keep(key, piece, KEPT),
+                None => kept.pages.keep(key, piece, KEPT_PAGES),
             }
         }
-        Ok(block)
+        let first =
+            first.ok_or_else(|| FormatError::Source("Read past the end of the file".into()));
+        Ok((first?, start))
     }
 }
 
@@ -67,12 +151,10 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> Source for ReadAhead<F> {
         }
         let mut at = offset;
         while at < end {
-            let index = at / BLOCK;
-            let block = self.block(index)?;
-            let start = index * BLOCK;
+            let (piece, start) = self.piece(at, end)?;
             let from = (at - start) as usize;
-            let to = (end.min(start + block.len() as u64) - start) as usize;
-            let Some(part) = block.get(from..to).filter(|p| !p.is_empty()) else {
+            let to = (end.min(start + piece.len() as u64) - start) as usize;
+            let Some(part) = piece.get(from..to).filter(|p| !p.is_empty()) else {
                 return Err(FormatError::Source("Read past the end of the file".into()));
             };
             let done = (at - offset) as usize;
@@ -84,7 +166,7 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> Source for ReadAhead<F> {
 }
 
 /// A [`Source`] whose reads may also skip the read-ahead: reads at least a `BLOCK` apart
-/// (a classic file's records) would each fetch a whole block and keep none for long.
+/// (a classic file's records) would each fetch a page or a block and keep none for long.
 pub trait RangeSource: Source {
     /// Fills `buf` from `offset`, straight from the file.
     fn read_direct(&self, offset: u64, buf: &mut [u8]) -> Result<(), FormatError> {
@@ -111,35 +193,5 @@ fn copy_all(bytes: &[u8], buf: &mut [u8]) -> Result<(), FormatError> {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::cell::Cell;
-
-    use hdf5_pure::Source;
-
-    use super::{BLOCK, ReadAhead};
-
-    #[test]
-    fn small_reads_share_blocks_and_large_ones_go_straight() {
-        let len = 3 * BLOCK + 10;
-        let file: Vec<u8> = (0..len).map(|i| (i % 251) as u8).collect();
-        let fetches = Cell::new(0);
-        let fetch = |offset: u64, length: u64| {
-            fetches.set(fetches.get() + 1);
-            Ok(file[offset as usize..(offset + length) as usize].to_vec())
-        };
-        let ahead = ReadAhead::new(len, fetch);
-        let read = |offset: u64, n: usize| {
-            let mut buf = vec![0; n];
-            ahead.read_at(offset, &mut buf).expect("read");
-            assert_eq!(buf, file[offset as usize..offset as usize + n]);
-        };
-        read(8, 100);
-        read(500, 100);
-        assert_eq!(fetches.get(), 1, "one block for both");
-        read(BLOCK - 4, 8);
-        assert_eq!(fetches.get(), 2, "across a block edge");
-        read(3 * BLOCK, 10);
-        read(0, BLOCK as usize);
-        assert_eq!(fetches.get(), 4, "the short last block, then a large read");
-    }
-}
+#[path = "read_ahead_tests.rs"]
+mod tests;

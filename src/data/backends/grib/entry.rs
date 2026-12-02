@@ -42,6 +42,7 @@ impl Entry {
             dims: vec![(name.to_owned(), values.len())],
             attributes: Arc::new(attrs),
             calibration: Default::default(),
+            chunks: None,
         };
         let item = Item::Values(values);
         Self { var, item }
@@ -55,6 +56,7 @@ impl Entry {
             dims: Vec::new(),
             attributes: Arc::new(attrs),
             calibration: Default::default(),
+            chunks: None,
         };
         let item = Item::Scalar;
         Self { var, item }

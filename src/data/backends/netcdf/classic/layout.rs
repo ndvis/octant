@@ -56,6 +56,9 @@ pub fn describe(header: &Header, numrecs: u64) -> Result<Vec<NcVar>, String> {
                     .is_some()
             }))
             .ok_or_else(|| format!("'{}' is too large", v.name))?;
+            let record = (v.dimids.first())
+                .is_some_and(|&d| header.dims.get(d).is_some_and(|(_, len)| *len == 0));
+            let chunks = record.then(|| super::super::reader::slice_chunks(&dims, 1));
             Ok(NcVar {
                 path: v.name.clone(),
                 data_type: v.ty.name(),
@@ -66,6 +69,7 @@ pub fn describe(header: &Header, numrecs: u64) -> Result<Vec<NcVar>, String> {
                         .collect(),
                 ),
                 calibration: values::calibration(&v.attrs),
+                chunks,
             })
         })
         .collect()

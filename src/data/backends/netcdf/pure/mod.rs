@@ -9,11 +9,17 @@ pub mod read_ahead;
 
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
+mod index_tests;
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
 mod mat_tests;
 
 use std::collections::HashMap;
 
-use hdf5_pure::{ChunkCacheConfig, File, FileAccessProperties, MetadataCacheConfig, Source};
+use hdf5_pure::{
+    ChunkCacheConfig, ChunkIndex, Dataset, DatasetAccessProperties, File, FileAccessProperties,
+    Group, MetadataCacheConfig, Source,
+};
 
 use super::coord_read::{char_labels, clean_label};
 use super::reader::{NcReader, NcVar, Raw, failed};
@@ -27,15 +33,18 @@ const METADATA_CACHE: usize = 16 << 20;
 const CHUNK_CACHE: usize = 64 << 20;
 #[cfg(target_arch = "wasm32")]
 const CHUNK_CACHE: usize = 16 << 20;
+/// Each dataset's decoded chunks and parsed chunk index, kept on its handle.
+const CHUNKS: ChunkCacheConfig = ChunkCacheConfig::from_h5p_cache(521, CHUNK_CACHE);
 
-/// A variable and the HDF5 dataset holding it.
+/// A variable and the HDF5 dataset holding it, opened once: `hdf5-pure` keeps a dataset's
+/// parsed chunk index and decoded chunks on its handle, so a handle per read would walk the
+/// whole chunk index again each time (the entire file, for small chunks spread through it).
 pub(super) struct Entry {
     var: NcVar,
-    dataset: String,
+    dataset: hdf5_pure::Dataset,
 }
 
 pub struct PureReader {
-    file: File,
     globals: HashMap<String, String>,
     entries: Vec<Entry>,
     by_path: HashMap<String, usize>,
@@ -66,7 +75,7 @@ impl PureReader {
         let matlab = head.starts_with(b"MATLAB 7.3 MAT-file");
         let properties = FileAccessProperties::new()
             .with_metadata_cache(MetadataCacheConfig::new(METADATA_CACHE))
-            .with_chunk_cache(ChunkCacheConfig::from_h5p_cache(521, CHUNK_CACHE));
+            .with_chunk_cache(CHUNKS);
         let file = File::from_source_with_options(source, properties)
             .map_err(|e| failed(&format!("Failed to open '{name}' as NetCDF-4/HDF5"), e))?;
         let (globals, entries) = match matlab {
@@ -78,18 +87,17 @@ impl PureReader {
             .map(|(i, e)| (e.var.path.clone(), i))
             .collect();
         Ok(Self {
-            file,
             globals,
             entries,
             by_path,
         })
     }
 
-    fn dataset(&self, var: &NcVar) -> Result<hdf5_pure::Dataset, BlockStoreError> {
+    fn dataset(&self, var: &NcVar) -> Result<&hdf5_pure::Dataset, BlockStoreError> {
         let entry = (self.by_path.get(&var.path))
             .and_then(|&i| self.entries.get(i))
             .ok_or_else(|| format!("Variable '{}' not found", var.path))?;
-        (self.file.dataset(&entry.dataset)).map_err(|e| failed(&var.path, e))
+        Ok(&entry.dataset)
     }
 }
 
@@ -170,6 +178,28 @@ pub(super) fn shape_of(ds: &hdf5_pure::Dataset) -> Result<Option<Vec<usize>>, hd
     Ok((ds.shape()?.into_iter())
         .map(|n| usize::try_from(n).ok())
         .collect())
+}
+
+/// `ds`, `name` in `group`, opened again without a parsed chunk index when a version 1 B-tree
+/// indexes its chunks: `hdf5-pure` (the fork `Cargo.toml` patches in) then descends the tree to
+/// each read's window, where parsing the whole index walks every node, the whole file for small
+/// chunks spread through it. Other indexes keep theirs, parsed once.
+pub(super) fn windowed(group: &Group, name: &str, ds: Dataset) -> Dataset {
+    if !matches!(ds.chunk_index(), Ok(Some(ChunkIndex::BTreeV1))) {
+        return ds;
+    }
+    let access = DatasetAccessProperties::new().with_chunk_cache(CHUNKS.with_index_cache(false));
+    group.dataset_with_options(name, access).unwrap_or(ds)
+}
+
+/// `ds`'s chunk shape, `None` when it is stored as one piece (or a length does not fit
+/// `usize`).
+pub(super) fn chunks_of(ds: &hdf5_pure::Dataset) -> Option<Vec<usize>> {
+    let chunks = ds.chunk_shape().ok().flatten()?;
+    chunks
+        .into_iter()
+        .map(|n| usize::try_from(n).ok())
+        .collect()
 }
 
 /// How many of the arrays or messages left out a warning names.

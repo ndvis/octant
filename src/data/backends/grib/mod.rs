@@ -7,6 +7,8 @@ mod axes;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod dev_files_tests;
 mod entry;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod gfs_bench_tests;
 mod grid;
 #[cfg(test)]
 mod grid_tests;
