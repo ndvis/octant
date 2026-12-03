@@ -231,3 +231,21 @@ strip = true
 # the index cache off for it), until upstream releases it.
 [patch.crates-io]
 hdf5-pure = { git = "https://github.com/lazarusA/hdf5-pure", branch = "chunk-index-window" }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+
+# Enforce AGENTS.md rules mechanically in production code (tests exempted in clippy.toml).
+unwrap_used = "warn"
+expect_used = "warn"
+undocumented_unsafe_blocks = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"

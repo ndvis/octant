@@ -18,6 +18,10 @@ static SHARED_TOKIO_RT: OnceLock<Arc<tokio::runtime::Runtime>> = OnceLock::new()
 
 #[cfg(not(target_arch = "wasm32"))]
 /// Returns a shared thread-safe Tokio runtime instance.
+#[expect(
+    clippy::expect_used,
+    reason = "app cannot run without the shared Tokio runtime"
+)]
 pub fn get_shared_tokio_rt() -> Arc<tokio::runtime::Runtime> {
     SHARED_TOKIO_RT
         .get_or_init(|| {

@@ -1,4 +1,8 @@
 #![cfg_attr(target_arch = "wasm32", allow(clippy::arc_with_non_send_sync))]
+#![cfg_attr(
+    test,
+    allow(clippy::unwrap_used, clippy::expect_used, clippy::dbg_macro)
+)]
 
 pub mod app;
 pub mod data;
