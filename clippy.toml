@@ -1,0 +1,5 @@
+# Allow panicking helpers and debug macros in unit/integration tests while
+# keeping them forbidden in production code via `[lints.clippy]` in Cargo.toml.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-dbg-in-tests = true
