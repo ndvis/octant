@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use hdf5_pure::{AttrValue, File, Group};
 
 use super::attrs::{calibration, ints, text, texts};
-use super::{Entry, report_left_out, shape_of, type_name};
+use super::{Entry, chunks_of, report_left_out, shape_of, type_name, windowed};
 use crate::data::backends::netcdf::coord_read::{group_ancestors, group_of};
 use crate::data::backends::netcdf::reader::{NcVar, join};
 use crate::i18n::DatasetKey;
@@ -39,7 +39,7 @@ fn hidden(name: &str) -> bool {
 /// A dataset as found, before its dimensions are named.
 struct Found {
     path: String,
-    dataset: String,
+    dataset: hdf5_pure::Dataset,
     shape: Vec<usize>,
     data_type: &'static str,
     attrs: HashMap<String, AttrValue>,
@@ -87,6 +87,7 @@ pub(super) fn catalog(
                 dims: dimensions(f, &dimids, &scales),
                 attributes: texts(&f.attrs, hidden).into(),
                 calibration: calibration(&f.attrs),
+                chunks: chunks_of(&f.dataset),
             },
             dataset: f.dataset.clone(),
         })
@@ -114,10 +115,10 @@ fn walk(
         let size = ds.datatype()?.type_size();
         out.push(Found {
             path: join(prefix, name.strip_prefix(NON_COORD).unwrap_or(&name)),
-            dataset: join(prefix, &name),
             shape,
             data_type: type_name(&ds.dtype()?, size),
             attrs: ds.attrs()?,
+            dataset: windowed(group, &name, ds),
         });
     }
     for (name, sub) in group.iter_groups()? {

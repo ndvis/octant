@@ -26,14 +26,24 @@ impl CReader {
 }
 
 fn describe(var: &netcdf::Variable<'_>, path: String) -> NcVar {
+    let dims: Vec<(String, usize)> = (var.dimensions().iter())
+        .map(|d| (d.name(), d.len()))
+        .collect();
+    // Classic files have no chunks (`chunking` fails); their record variables store a
+    // record at a time.
+    let record = var.dimensions().first().is_some_and(|d| d.is_unlimited());
+    let chunks = match var.chunking() {
+        Ok(Some(chunks)) => Some(chunks),
+        _ if record => Some(super::reader::slice_chunks(&dims, 1)),
+        _ => None,
+    };
     NcVar {
         path,
         data_type: var_type_to_string(&var.vartype()),
-        dims: (var.dimensions().iter())
-            .map(|d| (d.name(), d.len()))
-            .collect(),
+        dims,
         attributes: extract_variable_attributes(var).into(),
         calibration: extract_variable_calibration(var),
+        chunks,
     }
 }
 

@@ -2,6 +2,7 @@
 //! writing small files.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use netcdf::types::{NcTypeDescriptor, NcVariableType};
@@ -11,6 +12,32 @@ use crate::data::blocks::{BlockStore, BlockStoreError};
 use crate::data::metadata::DatasetMetadata;
 use crate::data::octant_block::OctantBlock;
 use crate::data::slice_request::SliceRequest;
+
+/// Requests and bytes a counting source sent (the benches, the caching tests).
+#[derive(Default)]
+pub struct Counts {
+    requests: AtomicU64,
+    bytes: AtomicU64,
+}
+
+impl Counts {
+    /// One request for `length` bytes.
+    pub fn add(&self, length: u64) {
+        self.requests.fetch_add(1, Ordering::Relaxed);
+        self.bytes.fetch_add(length, Ordering::Relaxed);
+    }
+
+    /// The bytes requested so far.
+    pub fn bytes(&self) -> u64 {
+        self.bytes.load(Ordering::Relaxed)
+    }
+
+    /// The requests and MiB since the last call.
+    pub fn take(&self) -> (u64, u64) {
+        let requests = self.requests.swap(0, Ordering::Relaxed);
+        (requests, self.bytes.swap(0, Ordering::Relaxed) >> 20)
+    }
+}
 
 /// The netCDF-C library is not reentrant: tests that create files hold this lock.
 pub fn netcdf_lock() -> MutexGuard<'static, ()> {
@@ -84,8 +111,15 @@ fn comparable(meta: &DatasetMetadata) -> Vec<String> {
             let mut attrs: Vec<_> = v.attributes.iter().collect();
             attrs.sort();
             format!(
-                "{} {} {:?} {:?} {:?} {:?} {:?}",
-                v.name, v.data_type, v.shape, v.dimension_names, v.units, v.long_name, attrs
+                "{} {} {:?} {:?} {:?} {:?} {:?} {:?}",
+                v.name,
+                v.data_type,
+                v.shape,
+                v.chunk_shape,
+                v.dimension_names,
+                v.units,
+                v.long_name,
+                attrs
             )
         })
         .collect();

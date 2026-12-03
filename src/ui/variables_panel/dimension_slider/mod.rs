@@ -11,6 +11,8 @@ pub mod defaults_spatial;
 pub mod double_slider;
 
 pub mod metrics;
+#[cfg(test)]
+mod request_window_tests;
 mod role_row;
 pub mod roles;
 #[cfg(test)]

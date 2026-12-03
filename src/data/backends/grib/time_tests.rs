@@ -35,6 +35,12 @@ fn analyses_at_several_times_stack_by_reference_time_only() {
         var.attributes.get("step").map(String::as_str),
         Some("0 hours")
     );
+    let grid: Vec<usize> = dims[1..].iter().map(|(_, len)| *len).collect();
+    assert_eq!(
+        var.chunks,
+        Some([vec![1], grid].concat()),
+        "a chunk is one message"
+    );
 }
 
 #[test]

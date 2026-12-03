@@ -13,7 +13,7 @@ Libraries (Boost Software License 1.0).
 
 ## Overview
 
-- MIT License (680)
+- MIT License (684)
 - Apache License 2.0 (63)
 - ISC License (24)
 - BSD 3-Clause "New" or "Revised" License (19)
@@ -2937,8 +2937,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 ## BSD 3-Clause "New" or "Revised" License
 
 Used by:
+- hdf5-pure-filter 0.48.0 (https://github.com/CramBL/hdf5-pure)
 - hdf5-metno-src 0.10.4 (https://github.com/metno/hdf5-rust)
-- hdf5-pure-filter 0.48.0-rc.1 (https://github.com/CramBL/hdf5-pure)
 
 ```text
 Copyright Notice and License Terms for
@@ -11176,11 +11176,15 @@ SOFTWARE.
 ## MIT License
 
 Used by:
-- hdf5-pure-core 0.48.0-rc.1 (https://github.com/CramBL/hdf5-pure)
-- hdf5-pure-filter 0.48.0-rc.1 (https://github.com/CramBL/hdf5-pure)
-- hdf5-pure-format 0.48.0-rc.1 (https://github.com/CramBL/hdf5-pure)
-- hdf5-pure-space 0.48.0-rc.1 (https://github.com/CramBL/hdf5-pure)
-- hdf5-pure 0.48.0-rc.1 (https://github.com/CramBL/hdf5-pure)
+- hdf5-pure 0.48.0 (https://github.com/CramBL/hdf5-pure)
+- hdf5-pure 0.48.0 (https://github.com/CramBL/hdf5-pure)
+- hdf5-pure 0.48.0 (https://github.com/CramBL/hdf5-pure)
+- hdf5-pure 0.48.0 (https://github.com/CramBL/hdf5-pure)
+- hdf5-pure 0.48.0 (https://github.com/CramBL/hdf5-pure)
+- hdf5-pure-core 0.48.0 (https://github.com/CramBL/hdf5-pure)
+- hdf5-pure-filter 0.48.0 (https://github.com/CramBL/hdf5-pure)
+- hdf5-pure-format 0.48.0 (https://github.com/CramBL/hdf5-pure)
+- hdf5-pure-space 0.48.0 (https://github.com/CramBL/hdf5-pure)
 
 ```text
 MIT License

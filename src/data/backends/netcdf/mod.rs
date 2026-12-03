@@ -28,6 +28,9 @@ pub mod wasm;
 mod calibration_tests;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
+mod chunk_tests;
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
 mod classic_tests;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
@@ -35,9 +38,11 @@ mod coord_block_tests;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod coord_tests;
+#[cfg(all(test, unix))]
+mod load_bench_tests;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
-mod test_support;
+pub(crate) mod test_support;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod tests;

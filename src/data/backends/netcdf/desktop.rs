@@ -109,7 +109,7 @@ impl NetCdfBlockStore {
 
 /// The remote file at `url`, `name` naming it in errors; a GRIB file through its sidecar
 /// index when it has one (`grib::sidecar_offsets`), its messages' heads read in parallel.
-fn open_remote(url: &str, name: &str) -> Result<Shared, BlockStoreError> {
+pub(super) fn open_remote(url: &str, name: &str) -> Result<Shared, BlockStoreError> {
     let source = http_source(url)?;
     if crate::utils::path::is_grib_name(&url.to_ascii_lowercase())
         && let Some(offsets) =

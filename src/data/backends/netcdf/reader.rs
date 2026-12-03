@@ -23,6 +23,9 @@ pub struct NcVar {
     pub attributes: std::sync::Arc<HashMap<String, String>>,
     /// CF scale, offset and masking, from its numeric attributes.
     pub calibration: DataCalibration,
+    /// How it is stored: one chunk's length along each dimension (a classic record
+    /// variable's record counts as one), `None` when stored as one piece.
+    pub chunks: Option<Vec<usize>>,
 }
 
 impl NcVar {
@@ -34,6 +37,23 @@ impl NcVar {
     pub fn shape(&self) -> impl Iterator<Item = usize> + '_ {
         self.dims.iter().map(|(_, len)| *len)
     }
+
+    /// Its stored chunk's shape: [`chunks`](Self::chunks), else the whole variable.
+    pub fn chunk_shape(&self) -> Vec<u64> {
+        match &self.chunks {
+            Some(chunks) => chunks.iter().map(|&n| n as u64).collect(),
+            None => self.shape().map(|n| n as u64).collect(),
+        }
+    }
+}
+
+/// The chunks of a variable of `dims` stored a slice at a time: one index along each of its
+/// first `leading` dimensions, the rest whole (a classic record variable's record: 1; a GRIB
+/// message: all but its grid's two).
+pub fn slice_chunks(dims: &[(String, usize)], leading: usize) -> Vec<usize> {
+    (dims.iter().enumerate())
+        .map(|(i, (_, len))| if i < leading { 1 } else { *len })
+        .collect()
 }
 
 /// Values as read: `float32` variables as `f32`, every other number as `f64`.

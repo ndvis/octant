@@ -23,7 +23,7 @@ fn variable_info(var: &NcVar, global_attrs: &HashMap<String, String>) -> Variabl
         name: var.path.clone(),
         file_size: crate::utils::units::calculate_variable_size_bytes(&shape, &data_type),
         data_type,
-        chunk_shape: shape.clone(),
+        chunk_shape: var.chunk_shape(),
         shape,
         dimension_names: var.dims.iter().map(|(name, _)| name.clone()).collect(),
         units: attributes.get("units").cloned(),

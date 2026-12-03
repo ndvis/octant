@@ -75,7 +75,7 @@ candle-transformers = "0.11"
 sha2 = "0.11"
 # NetCDF-4/HDF5 in the browser's data workers and MATLAB v7.3 `.mat` on both
 # (`data/backends/netcdf/pure/`); the desktop reads `.nc`/`.h5` through netCDF-C.
-hdf5-pure = "=0.48.0-rc.1"
+hdf5-pure = "=0.48.0"
 # GRIB2: messages (`data/backends/grib/`) and the `gribberish` Zarr codec of virtual
 # stores built on GRIB files (dynamical.org's HRRR). JPEG2000 (C openjpeg) only on the desktop.
 gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png"] }
@@ -226,3 +226,8 @@ opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
+
+# hdf5-pure with chunk B-tree reads that descend to the read window (`netcdf/pure/mod.rs` turns
+# the index cache off for it), until upstream releases it.
+[patch.crates-io]
+hdf5-pure = { git = "https://github.com/lazarusA/hdf5-pure", branch = "chunk-index-window" }
