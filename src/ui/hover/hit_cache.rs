@@ -63,6 +63,8 @@ pub fn mesh_hit_key(app: &OctantApp, rect: Rect, hover_pos: Pos2) -> Option<u64>
             t.level,
             t.origin,
             t.end,
+            t.matrix.is_some(),
+            t.thinning.stride,
             app.sphere_tiles_drawn(),
         )
     });

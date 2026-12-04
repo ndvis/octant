@@ -66,6 +66,7 @@ impl OctantApp {
         let layer = self.layers.get(id).filter(|l| l.is_drawn())?;
         Some(plot_hash(
             layer.selection(),
+            self.coordinates_revision,
             self.layer_step(id),
             &layer.data.flipped_dims,
             super::want::styled(layer),

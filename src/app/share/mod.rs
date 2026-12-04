@@ -73,14 +73,25 @@ const KEYS: [&str; 21] = [
 /// path); `icechunk+` before one opens it as an Icechunk repository.
 pub(crate) const REMOTE: [&str; 4] = ["http://", "https://", "s3://", "gs://"];
 
+fn starts_with_ascii_ci(s: &str, prefix: &str) -> bool {
+    s.len() >= prefix.len() && s.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
+}
+
+/// Whether `src` is a remote store (`http://`, `https://`, `s3://`, `gs://`),
+/// optionally prefixed with `icechunk+` (case-insensitive scheme matching).
+pub(crate) fn is_remote_store(src: &str) -> bool {
+    let inner = if starts_with_ascii_ci(src, "icechunk+") {
+        &src["icechunk+".len()..]
+    } else {
+        src
+    };
+    REMOTE.iter().any(|p| starts_with_ascii_ci(inner, p))
+}
+
 /// Whether a link may open `src`: a remote store, an Icechunk repository at
 /// one (`icechunk+https://...`) or a procedural dataset.
-fn openable(src: &str) -> bool {
-    let remote = |s: &str| REMOTE.iter().any(|p| s.starts_with(p));
-    match src.strip_prefix("icechunk+") {
-        Some(repo) => remote(repo),
-        None => remote(src) || src.starts_with("procedural://"),
-    }
+pub(crate) fn openable(src: &str) -> bool {
+    is_remote_store(src) || starts_with_ascii_ci(src, "procedural://")
 }
 
 /// What the share link in `text` (a whole URL, or its query) does, in the

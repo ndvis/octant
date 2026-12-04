@@ -138,13 +138,18 @@ impl GalleryEntry {
     /// What opening it submits: its store, or a share link of the store and
     /// its view (`app/share/`).
     pub fn link(&self) -> String {
-        if self.open.is_empty() {
-            return self.store.trim().to_string();
-        }
         let mut query = String::new();
         crate::app::share::pair(&mut query, "src", self.store.trim());
+        let mut has_params = false;
         for (key, value) in &self.open {
+            if key == "src" {
+                continue;
+            }
             crate::app::share::pair(&mut query, key, value);
+            has_params = true;
+        }
+        if !has_params {
+            return self.store.trim().to_string();
         }
         format!("?{query}")
     }

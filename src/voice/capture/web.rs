@@ -91,7 +91,7 @@ impl Drop for Capture {
         if let Some(live) = self.shared.live.take() {
             live.processor.set_onaudioprocess(None);
             stop_tracks(&live.stream);
-            let _ = live.context.close();
+            live.context.close().ok();
         }
     }
 }
@@ -138,12 +138,12 @@ fn graph(shared: &Rc<Shared>, stream: &MediaStream) -> Result<Live, JsValue> {
                 super::keep_recent(&mut pending, data);
             }
         });
-    processor.set_onaudioprocess(Some(on_audio.as_ref().unchecked_ref()));
     source.connect_with_audio_node(&processor)?;
     // The processor only runs while connected; its output stays silent.
     processor.connect_with_audio_node(&context.destination())?;
-    // Set last, after everything that can fail, so a track never keeps a
-    // dropped handler.
+    // Attach closures last, after everything that can fail, so neither the
+    // processor nor any track can keep a dropped handler.
+    processor.set_onaudioprocess(Some(on_audio.as_ref().unchecked_ref()));
     let on_ended = watch_ended(shared, stream);
     shared.rate.set(context.sample_rate() as u32);
     Ok(Live {
@@ -182,6 +182,7 @@ fn watch_ended(shared: &Rc<Shared>, stream: &MediaStream) -> Closure<dyn FnMut()
 fn stop_tracks(stream: &MediaStream) {
     for track in stream.get_tracks().iter() {
         if let Ok(track) = track.dyn_into::<web_sys::MediaStreamTrack>() {
+            track.set_onended(None);
             track.stop();
         }
     }
