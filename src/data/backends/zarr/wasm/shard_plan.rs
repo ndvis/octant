@@ -89,7 +89,7 @@ impl ShardIndexSpec {
         if self.at_end {
             size.saturating_sub(len)..size
         } else {
-            0..len
+            0..len.min(size)
         }
     }
 

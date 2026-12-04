@@ -121,7 +121,14 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> ReadAhead<F> {
                 (page * PAGE, pages * PAGE, PAGE)
             }
         };
-        let bytes = (self.fetch)(start, length.min(self.len.saturating_sub(start)))?;
+        let expected = length.min(self.len.saturating_sub(start));
+        if expected == 0 {
+            return Err(FormatError::Source("Read past the end of the file".into()));
+        }
+        let bytes = (self.fetch)(start, expected)?;
+        if (bytes.len() as u64) != expected {
+            return Err(FormatError::Source("Short read".into()));
+        }
         let mut kept = self.lock();
         let mut first = None;
         for (n, part) in bytes.chunks(size as usize).enumerate() {
@@ -145,7 +152,13 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> Source for ReadAhead<F> {
     }
 
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<(), FormatError> {
-        let end = offset.saturating_add(buf.len() as u64);
+        let end = offset
+            .checked_add(buf.len() as u64)
+            .filter(|&e| e <= self.len)
+            .ok_or_else(|| FormatError::Source("Read past the end of the file".into()))?;
+        if buf.is_empty() {
+            return Ok(());
+        }
         if buf.len() as u64 >= BLOCK {
             return copy_all(&(self.fetch)(offset, buf.len() as u64)?, buf);
         }
@@ -176,6 +189,13 @@ pub trait RangeSource: Source {
 
 impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> RangeSource for ReadAhead<F> {
     fn read_direct(&self, offset: u64, buf: &mut [u8]) -> Result<(), FormatError> {
+        offset
+            .checked_add(buf.len() as u64)
+            .filter(|&e| e <= self.len)
+            .ok_or_else(|| FormatError::Source("Read past the end of the file".into()))?;
+        if buf.is_empty() {
+            return Ok(());
+        }
         copy_all(&(self.fetch)(offset, buf.len() as u64)?, buf)
     }
 }

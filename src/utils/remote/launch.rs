@@ -73,9 +73,10 @@ impl Drop for Tunnel {
     }
 }
 
-/// Opens a tunnel to `target` with the program `ssh`, serving under `token`
-/// on `port` if it is free (a reconnect keeps the address the datasets
-/// hold), else another; `interactive` when a terminal can show password or
+/// Opens a tunnel to `target` with the program `ssh`, serving under `token`.
+/// When `port` is `Some` (a reconnect), binds strictly to that port so open
+/// datasets keep working; when `None`, picks a free port (retrying up to 3
+/// times on collision). `interactive` when a terminal can show password or
 /// second-factor prompts. Blocks while connecting.
 pub fn open(
     ssh: &Path,
@@ -84,14 +85,13 @@ pub fn open(
     port: Option<u16>,
     token: &str,
 ) -> Result<Tunnel, TunnelError> {
+    if let Some(fixed) = port {
+        return start(ssh, target, interactive, fixed, token);
+    }
     let mut last = TunnelError::Failed("no free port".into());
-    let mut wanted = port;
     // The port is free here but may be taken on the host: try a few.
     for _ in 0..3 {
-        let port = match wanted.take() {
-            Some(port) => port,
-            None => free_port()?,
-        };
+        let port = free_port()?;
         match start(ssh, target, interactive, port, token) {
             Err(TunnelError::Failed(why)) if port_taken(&why) => last = TunnelError::Failed(why),
             done => return done,

@@ -166,7 +166,7 @@ impl Decoder for JpegDecoder {
         _l: Option<&[u32]>,
     ) -> AsyncTiffResult<Vec<u8>> {
         let input = buf.as_ref();
-        let combined = if let Some(t) = tables
+        let combined: std::borrow::Cow<'_, [u8]> = if let Some(t) = tables
             && t.len() >= 4
             && input.len() >= 2
         {
@@ -183,11 +183,19 @@ impl Decoder for JpegDecoder {
             };
             c.extend_from_slice(t_body);
             c.extend_from_slice(in_body);
-            c
+            std::borrow::Cow::Owned(c)
         } else {
-            input.to_vec()
+            std::borrow::Cow::Borrowed(input)
         };
-        let img = image::load_from_memory_with_format(&combined, image::ImageFormat::Jpeg)
+        let mut limits = image::Limits::default();
+        limits.max_alloc = Some(MAX_DECODED_BYTES as u64);
+        let mut reader = image::ImageReader::with_format(
+            std::io::Cursor::new(combined.as_ref()),
+            image::ImageFormat::Jpeg,
+        );
+        reader.limits(limits);
+        let img = reader
+            .decode()
             .map_err(|e| AsyncTiffError::General(format!("JPEG decode failed: {e}")))?;
         Ok(img.to_rgb8().into_raw())
     }
