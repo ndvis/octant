@@ -146,7 +146,13 @@ impl OctantApp {
             && plotted.variable_info()?.multiscale.is_some();
         let step = self.playback.current_timestep;
         readable.then(|| {
-            let h = plot_hash(plotted, step, &base.data.flipped_dims, styled(base));
+            let h = plot_hash(
+                plotted,
+                self.coordinates_revision,
+                step,
+                &base.data.flipped_dims,
+                styled(base),
+            );
             if plot_type == PlotType::Sphere {
                 h ^ 1
             } else {
@@ -226,12 +232,14 @@ pub(super) fn styled(
 
 pub(crate) fn plot_hash(
     sel: &crate::app::layers::VariableSelection,
+    coords_rev: u64,
     step: usize,
     flips: &[String],
     composite: Option<&crate::app::layers::CompositeStyle>,
 ) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     sel.metadata_generation.hash(&mut h);
+    coords_rev.hash(&mut h);
     sel.variable_idx.hash(&mut h);
     for c in &sel.dim_config {
         (c.index, c.range).hash(&mut h);

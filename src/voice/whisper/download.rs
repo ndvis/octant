@@ -110,10 +110,13 @@ fn fetch(
     cancelled: &dyn Fn() -> bool,
     mut progress: impl FnMut(usize),
 ) -> Result<(), String> {
-    // The blocking timeout (30 s by default) bounds each read, not the whole
-    // download, so a stalled connection fails instead of hanging.
+    // Disable the default 30 s total request timeout so large models (up to
+    // 1.6 GB) can finish; keep connect timeout and TCP keepalive to fail fast
+    // on dead connections.
     let client = reqwest::blocking::Client::builder()
         .connect_timeout(std::time::Duration::from_secs(30))
+        .timeout(None)
+        .tcp_keepalive(Some(std::time::Duration::from_secs(30)))
         .build()
         .map_err(|e| e.to_string())?;
     let mut body = client

@@ -99,7 +99,15 @@ impl OctantApp {
         let step = self.playback.current_timestep;
         // Composite settings recolor the bricks once they rest
         // (`composite.rs` `recolor_volume_lod`), not on every change.
-        bricked.then(|| plot_hash(plotted, step, &base.data.flipped_dims, None))
+        bricked.then(|| {
+            plot_hash(
+                plotted,
+                self.coordinates_revision,
+                step,
+                &base.data.flipped_dims,
+                None,
+            )
+        })
     }
 
     /// The plotted volume's bricks; `Err` when they are not drawn.

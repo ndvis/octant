@@ -77,8 +77,10 @@ fn an_icechunk_src_opens_only_at_a_remote_store() {
     let link = |src: &str| format!("?src={}", src.replace('+', "%2B"));
     for src in [
         "icechunk+https://x.org/repo",
+        "ICECHUNK+HTTPS://x.org/repo",
         "icechunk+http://127.0.0.1:1/t/k/fs/0/r",
         "icechunk+s3://b/r",
+        "HTTPS://x.org/a.zarr",
     ] {
         assert_eq!(parse_share(&link(src)), Some(vec![open(src)]), "{src}");
     }

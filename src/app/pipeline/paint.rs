@@ -186,29 +186,37 @@ impl OctantApp {
     /// Polls the asynchronous coastline receiver and hot-swaps GPU buffers upon completion.
     fn poll_coastline_receiver(&mut self) {
         let Some(rx) = &self.coastline_rx else { return };
-        if let Ok(result) = rx.try_recv() {
-            self.coastline_rx = None;
-            self.coastline_is_loading = false;
-            match result {
-                Ok((lod, verts)) => {
-                    if let Some(wgpu_state) = &self.wgpu_render_state {
-                        if let Some(r) = &self.coastline_renderer {
-                            r.swap_vertices(&wgpu_state.device, &wgpu_state.queue, &verts);
+        match rx.try_recv() {
+            Ok(result) => {
+                self.coastline_rx = None;
+                self.coastline_is_loading = false;
+                match result {
+                    Ok((lod, verts)) => {
+                        if let Some(wgpu_state) = &self.wgpu_render_state {
+                            if let Some(r) = &self.coastline_renderer {
+                                r.swap_vertices(&wgpu_state.device, &wgpu_state.queue, &verts);
+                            }
+                            if let Some(r3d) = &self.coastline_3d_renderer {
+                                r3d.swap_vertices(&wgpu_state.device, &wgpu_state.queue, &verts);
+                            }
                         }
-                        if let Some(r3d) = &self.coastline_3d_renderer {
-                            r3d.swap_vertices(&wgpu_state.device, &wgpu_state.queue, &verts);
-                        }
+                        self.coastline_current_lod = lod;
+                        log::info!("Coastline hot-swapped to {:?}", lod);
                     }
-                    self.coastline_current_lod = lod;
-                    log::info!("Coastline hot-swapped to {:?}", lod);
+                    Err(e) => {
+                        self.notify(
+                            crate::ui::toast::Severity::Warning,
+                            crate::i18n::tr(crate::i18n::NoticesKey::CoastlinesUnavailable),
+                            e.to_string(),
+                        );
+                    }
                 }
-                Err(e) => {
-                    self.notify(
-                        crate::ui::toast::Severity::Warning,
-                        crate::i18n::tr(crate::i18n::NoticesKey::CoastlinesUnavailable),
-                        e.to_string(),
-                    );
-                }
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.coastline_rx = None;
+                self.coastline_is_loading = false;
+                log::warn!("Coastline loader channel disconnected before delivering vertices");
             }
         }
     }

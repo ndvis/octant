@@ -14,7 +14,7 @@ use crate::ui::{cache, plot_type};
 const BRAND_LABEL: &str = "Octant";
 
 /// Label of a toolbar-button item. Brand and Status are measured separately.
-fn label(item: TopBarItem, app: &OctantApp) -> &'static str {
+fn label(item: TopBarItem, app: &OctantApp, ui: &egui::Ui) -> &'static str {
     match item {
         TopBarItem::Brand => BRAND_LABEL,
         TopBarItem::Dataset => tr(CommonKey::Dataset),
@@ -26,16 +26,16 @@ fn label(item: TopBarItem, app: &OctantApp) -> &'static str {
         TopBarItem::Cache => tr(CommonKey::Cache),
         TopBarItem::Voice => tr(CommonKey::Voice),
         TopBarItem::Language => crate::i18n::language().code(),
-        TopBarItem::Theme => theme_icon_label(app).1,
+        TopBarItem::Theme => theme_icon_label(ui).1,
     }
 }
 
-fn is_dark(app: &OctantApp) -> bool {
-    app.layout.theme_preference == egui::ThemePreference::Dark
+fn is_dark(ui: &egui::Ui) -> bool {
+    ui.visuals().dark_mode
 }
 
-fn theme_icon_label(app: &OctantApp) -> (Icon, &'static str) {
-    if is_dark(app) {
+fn theme_icon_label(ui: &egui::Ui) -> (Icon, &'static str) {
+    if is_dark(ui) {
         (Icon::Sun, tr(CommonKey::Light))
     } else {
         (Icon::Moon, tr(CommonKey::Dark))
@@ -71,7 +71,7 @@ pub(super) fn item_widths(item: TopBarItem, app: &OctantApp, ui: &egui::Ui) -> I
     };
     // Width depends only on label and mode, so any glyph measures the same.
     let measure = |compact| {
-        ToolbarButton::new(Icon::Settings, label(item, app))
+        ToolbarButton::new(Icon::Settings, label(item, app, ui))
             .compact(compact)
             .width(ui)
     };
@@ -159,7 +159,7 @@ fn panel_button(
     ui: &mut egui::Ui,
     compact: bool,
 ) -> (egui::Response, Stop) {
-    let mut btn = ToolbarButton::new(icon, label(item, app))
+    let mut btn = ToolbarButton::new(icon, label(item, app, ui))
         .compact(compact)
         .active(app.layout.panel_shown(panel))
         .shortcut(Action::GoToPanel(panel));
@@ -195,8 +195,8 @@ pub(super) fn show_theme_toggle(
     ui: &mut egui::Ui,
     compact: bool,
 ) -> egui::Response {
-    let dark = is_dark(app);
-    let (icon, text) = theme_icon_label(app);
+    let dark = is_dark(ui);
+    let (icon, text) = theme_icon_label(ui);
     let hover = if dark {
         tr(CommonKey::SwitchToLightHover)
     } else {

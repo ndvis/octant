@@ -117,6 +117,8 @@ impl SpeechToText for WorkerStt {
 
 impl Drop for WorkerStt {
     fn drop(&mut self) {
+        self.worker.set_onmessage(None);
+        self.worker.set_onerror(None);
         self.worker.terminate();
     }
 }

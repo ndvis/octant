@@ -54,6 +54,10 @@ impl OctantApp {
                     if let Err(e) = crate::export::save_exported_file(&data, path, req.format) {
                         self.notify(Severity::Error, tr(ExportKey::ExportFailed), e);
                     } else {
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if let Some(snapshot) = &self.snapshot {
+                            snapshot.on_export_saved(path);
+                        }
                         let filename = path
                             .file_name()
                             .map(|s| s.to_string_lossy().to_string())

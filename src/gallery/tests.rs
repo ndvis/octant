@@ -35,15 +35,24 @@ fn another_version_or_a_bad_entry_is_refused() {
         format!(r#"{{"key":"{key}","title":"T","store":"{store}","format":"{format}","new":1}}"#)
     };
     let json = format!(
-        r#"{{"version":1,"entries":[{},{},{},{},{{"key":"no-store"}}]}}"#,
+        r#"{{"version":1,"entries":[{},{},{},{},{},{},{{"key":"no-store"}}]}}"#,
         entry("a", "https://x/a.zarr", "zarr"),
         entry("a", "https://x/b.zarr", "zarr"),
         entry("local", "/etc/passwd", "zarr"),
         entry("future", "s3://x/c", "laz"),
+        entry("ice", "icechunk+https://x/repo", "icechunk"),
+        entry("bad-ice", "icechunk+file:///etc/passwd", "icechunk"),
     );
     let entries = parse(json.as_bytes()).expect("version 1");
     let kept: Vec<(&str, Format)> = entries.iter().map(|e| (e.key.as_str(), e.format)).collect();
-    assert_eq!(kept, [("a", Format::Zarr), ("future", Format::Other)]);
+    assert_eq!(
+        kept,
+        [
+            ("a", Format::Zarr),
+            ("future", Format::Other),
+            ("ice", Format::Icechunk),
+        ]
+    );
 }
 
 #[test]
@@ -118,23 +127,40 @@ fn a_thumbnail_is_a_path_on_the_docs_site() {
 }
 
 #[test]
-fn pages_and_licenses_are_remote_addresses() {
+fn open_src_cannot_override_entry_store() {
+    let entry = super::GalleryEntry {
+        key: "x".into(),
+        label: "X".into(),
+        store: "https://x.org/good.zarr".into(),
+        open: [
+            ("src".to_string(), "file:///etc/passwd".to_string()),
+            ("var".to_string(), "t2m".to_string()),
+        ]
+        .into(),
+        ..Default::default()
+    };
+    let link = entry.link();
+    assert!(!link.contains("etc/passwd"), "{link}");
+    let actions = parse_share(&link).expect("valid share link");
+    let expected = parse_share("?src=https://x.org/good.zarr").expect("expected share link");
+    assert_eq!(actions[0], expected[0]);
+}
+
+#[test]
+fn pages_and_licenses_are_http_urls() {
     let json = |page: &str| {
         format!(
             r#"{{"version":1,"entries":[{{"key":"a","title":"T","store":"https://x/a","format":"zarr","source_page":"{page}","license_url":"{page}"}}]}}"#
         )
     };
-    for kept in [
-        "https://x.org/a",
-        "http://x.org/a",
-        "gs://bucket/README",
-        "s3://bucket/a",
-    ] {
+    for kept in ["https://x.org/a", "http://x.org/a", "HTTPS://x.org/a"] {
         let entries = parse(json(kept).as_bytes()).expect("version 1");
         assert_eq!(entries[0].source_page.as_deref(), Some(kept));
         assert_eq!(entries[0].license_url.as_deref(), Some(kept));
     }
     for dropped in [
+        "gs://bucket/README",
+        "s3://bucket/a",
         "javascript:alert(1)",
         "file:///etc/passwd",
         "data:text/html,x",

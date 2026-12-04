@@ -6,6 +6,22 @@ use crate::app::layers::LayerId;
 use crate::data::OctantBlock;
 
 impl OctantApp {
+    /// Clears pending load state on any layer that was waiting for `key`,
+    /// returning whether at least one layer was awaiting it.
+    pub(super) fn clear_failed_request(&mut self, key: &crate::data::BlockCacheKey) -> bool {
+        let mut awaited = false;
+        for layer in self.layers.iter_mut() {
+            if layer.load.block_key.as_ref() == Some(key) {
+                layer.load.block_key = None;
+                layer.load.requested = None;
+                layer.load.pending_target_step = None;
+                layer.load.failed = true;
+                awaited = true;
+            }
+        }
+        awaited
+    }
+
     /// Marks whether the last fetch of the layers reading blocks like `key`
     /// (its dataset and variable) failed; arrivals clear only failed layers.
     pub(super) fn mark_failed(&mut self, key: &crate::data::BlockCacheKey, failed: bool) {

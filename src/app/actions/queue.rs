@@ -47,9 +47,9 @@ pub struct CommandQueue {
     opening: Option<(Origin, String)>,
     /// Where the action running came from.
     running: Origin,
-    /// Whether a `Plot` the queue ran still waits for its block: the
+    /// Origin of a `Plot` the queue ran that still waits for its block: the
     /// commands after it wait too, or its arrival would replace their colors.
-    plotting: bool,
+    plotting: Option<Origin>,
     /// Whether the first action waits for something being read.
     reading: bool,
     /// Whether the action running waited for a read: it asks for nothing
@@ -92,6 +92,9 @@ impl CommandQueue {
         self.waiting.retain(|(o, _)| *o != origin);
         if self.opening.as_ref().is_some_and(|(o, _)| *o == origin) {
             self.opening = None;
+        }
+        if self.plotting == Some(origin) {
+            self.plotting = None;
         }
         if self.waiting.is_empty() {
             self.reading = false;
@@ -174,7 +177,9 @@ impl OctantApp {
             self.commands.retrying = false;
             // A SetLevel that plotted again holds the rest as a Plot does.
             let plotted = plots || (levels && self.new_plot_pending());
-            self.commands.plotting |= plotted && outcome.is_ok();
+            if plotted && outcome.is_ok() {
+                self.commands.plotting = Some(origin);
+            }
             match outcome {
                 Err(Failure::Reading) => {
                     self.commands
@@ -191,14 +196,18 @@ impl OctantApp {
             }
         }
         // Nothing left waits on a plot: one started by hand holds nothing.
-        self.commands.plotting &= !self.commands.waiting.is_empty();
+        if self.commands.waiting.is_empty() {
+            self.commands.plotting = None;
+        }
         outcomes
     }
 
     /// Whether no `Plot` the queue ran still waits for its block.
     fn plot_settled(&mut self) -> bool {
-        self.commands.plotting = self.commands.plotting && self.new_plot_pending();
-        !self.commands.plotting
+        if self.commands.plotting.is_some() && !self.new_plot_pending() {
+            self.commands.plotting = None;
+        }
+        self.commands.plotting.is_none()
     }
 
     /// Whether nothing an action waits for (coordinates, a plate's wells) is

@@ -157,12 +157,17 @@ impl OctantApp {
             match res.result {
                 Ok(block) => self.accept_fetched(res.key, block),
                 Err(e) => {
+                    let awaited = self.clear_failed_request(&res.key);
                     self.mark_failed(&res.key, true);
-                    self.notify(
-                        crate::ui::toast::Severity::Error,
-                        crate::i18n::tr(crate::i18n::NoticesKey::CouldntLoadData),
-                        &e,
-                    );
+                    if awaited {
+                        self.notify(
+                            crate::ui::toast::Severity::Error,
+                            crate::i18n::tr(crate::i18n::NoticesKey::CouldntLoadData),
+                            &e,
+                        );
+                    } else {
+                        log::warn!("Background prefetch of {:?} failed: {e}", res.key);
+                    }
                 }
             }
         }

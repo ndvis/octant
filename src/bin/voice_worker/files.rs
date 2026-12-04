@@ -24,11 +24,13 @@ pub async fn fetch(
 ) -> Result<Vec<u8>, String> {
     let url = models::url(size, file);
     let scope: WorkerGlobalScope = js_sys::global().unchecked_into();
-    let caches = scope.caches().map_err(js_text)?;
-    let cache: Cache = wait(caches.open(CACHE)).await?.unchecked_into();
-    let cached = wait(cache.match_with_str(&url)).await?;
-    if let Some(response) = cached.dyn_ref::<Response>() {
-        return bytes(response).await;
+    let cache = open_cache(&scope).await;
+    if let Some(cache) = &cache
+        && let Ok(cached) = wait(cache.match_with_str(&url)).await
+        && let Some(response) = cached.dyn_ref::<Response>()
+        && let Ok(cached_bytes) = bytes(response).await
+    {
+        return Ok(cached_bytes);
     }
     let response: Response = wait(scope.fetch_with_str(&url)).await?.unchecked_into();
     if !response.ok() {
@@ -51,9 +53,22 @@ pub async fn fetch(
     if got != sha256 {
         return Err(format!("{url}: checksum {got}, expected {sha256}"));
     }
-    let stored = Response::new_with_opt_u8_array(Some(&mut body)).map_err(js_text)?;
-    wait(cache.put_with_str(&url, &stored)).await?;
+    if let Some(cache) = cache
+        && let Ok(stored) = Response::new_with_opt_u8_array(Some(&mut body))
+    {
+        wait(cache.put_with_str(&url, &stored)).await.ok();
+    }
     Ok(body)
+}
+
+/// Opens the browser cache if available (private browsing and insecure HTTP
+/// may reject `CacheStorage`, in which case downloads still succeed uncached).
+async fn open_cache(scope: &WorkerGlobalScope) -> Option<Cache> {
+    let caches = scope.caches().ok()?;
+    wait(caches.open(CACHE))
+        .await
+        .ok()
+        .and_then(|v| v.dyn_into::<Cache>().ok())
 }
 
 /// The body of `response` read as it arrives into room for `capacity` bytes

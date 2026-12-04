@@ -93,7 +93,7 @@ fn a_plot_last_in_the_queue_leaves_nothing_waiting_on_it() {
     app.queue_actions(plot_t2m(), Origin::Link);
     app.run_commands();
     assert!(
-        !app.commands.plotting,
+        app.commands.plotting.is_none(),
         "a plot started by hand later must not hold questions"
     );
 }

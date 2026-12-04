@@ -122,7 +122,7 @@ impl OctantApp {
     /// What the plot still waits for, `NO_PLOT` when nothing loads or
     /// waits; `None` once it is ready.
     fn snapshot_waiting_for(&self) -> Option<&'static str> {
-        if self.layers.base.load.block_key.is_some() {
+        if self.layers.iter().any(|l| l.load.block_key.is_some()) {
             Some("the plot's data")
         } else if self.coordinate_loader.pending_count() > 0 {
             Some("coordinates")

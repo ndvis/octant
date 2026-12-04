@@ -58,17 +58,18 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    let started = std::time::SystemTime::now();
+    let snapshot_saved = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let snapshot_flag = std::sync::Arc::clone(&snapshot_saved);
     eframe::run_native(
         "Octant",
         native_options,
         Box::new(|cc| {
             let mut app = OctantApp::new(cc);
-            app.start(startup);
+            app.start(startup, snapshot_flag);
             Ok(Box::new(app))
         }),
     )?;
-    app::snapshot::exit_unless_saved(snapshot.as_deref(), started);
+    app::snapshot::exit_unless_saved(snapshot.as_deref(), &snapshot_saved);
     Ok(())
 }
 
