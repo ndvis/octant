@@ -108,3 +108,45 @@ fn a_miss_next_to_the_last_one_fetches_blocks_again() {
     assert_eq!(fetches[2], (20 * BLOCK, BLOCK), "near: a block");
     assert_eq!(fetches[3], (21 * BLOCK, 2 * BLOCK), "then a growing run");
 }
+
+#[test]
+fn overflow_and_past_eof_fail_without_fetching() {
+    let file = File::new(1024);
+    let ahead = file.ahead();
+    let mut buf = [0u8; 16];
+
+    let overflow = ahead.read_at(u64::MAX, &mut buf).unwrap_err();
+    assert!(
+        matches!(&overflow, hdf5_pure::FormatError::Source(msg) if msg == "Read past the end of the file"),
+        "unexpected error: {overflow:?}"
+    );
+    let past_eof = ahead.read_at(1020, &mut buf).unwrap_err();
+    assert!(
+        matches!(&past_eof, hdf5_pure::FormatError::Source(msg) if msg == "Read past the end of the file"),
+        "unexpected error: {past_eof:?}"
+    );
+    assert_eq!(file.count(), 0);
+}
+
+#[test]
+fn short_read_errors_without_poisoning_cache() {
+    let calls = std::cell::Cell::new(0usize);
+    let ahead = ReadAhead::new(1024, |offset, length| {
+        let n = calls.get();
+        calls.set(n + 1);
+        if n == 0 {
+            Ok(vec![1u8; (length as usize).saturating_sub(10)])
+        } else {
+            Ok((offset..offset + length).map(|i| (i % 251) as u8).collect())
+        }
+    });
+    let mut buf = [0u8; 16];
+    let err = ahead.read_at(0, &mut buf).unwrap_err();
+    assert!(
+        matches!(&err, hdf5_pure::FormatError::Source(msg) if msg == "Short read"),
+        "unexpected error: {err:?}"
+    );
+    ahead.read_at(0, &mut buf).expect("retry succeeds");
+    assert_eq!(buf, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    assert_eq!(calls.get(), 2);
+}

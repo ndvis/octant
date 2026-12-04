@@ -100,9 +100,35 @@ fn announce(args: &Args, mount: &Mount, base: &str, inside: &str, port: u16) {
     println!("or paste into desktop Octant's Dataset panel:\n\n  {target}");
 }
 
-/// Answers requests, each on its own thread, until `--idle-timeout` passes
+/// Maximum concurrent request worker threads and queued pending requests.
+const WORKERS: usize = 32;
+const QUEUE_CAPACITY: usize = 128;
+
+/// Answers requests on a bounded worker pool until `--idle-timeout` passes
 /// without one.
 fn serve(server: &Server, mount: Arc<Mount>, args: &Args) -> Result<(), String> {
+    let (tx, rx) = std::sync::mpsc::sync_channel::<tiny_http::Request>(QUEUE_CAPACITY);
+    let rx = Arc::new(std::sync::Mutex::new(rx));
+    for _ in 0..WORKERS {
+        let rx = Arc::clone(&rx);
+        let mount = Arc::clone(&mount);
+        std::thread::Builder::new()
+            .name("octant-serve-worker".into())
+            .spawn(move || {
+                loop {
+                    let req = {
+                        let guard = rx.lock().unwrap_or_else(|p| p.into_inner());
+                        guard.recv()
+                    };
+                    match req {
+                        Ok(request) => handle(request, &mount),
+                        Err(_) => break,
+                    }
+                }
+            })
+            .map_err(|e| format!("cannot start worker thread: {e}"))?;
+    }
+
     let mut last = Instant::now();
     loop {
         let request = match args.idle_timeout {
@@ -121,8 +147,13 @@ fn serve(server: &Server, mount: Arc<Mount>, args: &Args) -> Result<(), String> 
         .map_err(|e| format!("cannot accept requests: {e}"))?;
         let Some(request) = request else { continue };
         last = Instant::now();
-        let mount = Arc::clone(&mount);
-        std::thread::spawn(move || handle(request, &mount));
+        if let Err(
+            std::sync::mpsc::TrySendError::Full(request)
+            | std::sync::mpsc::TrySendError::Disconnected(request),
+        ) = tx.try_send(request)
+        {
+            request.respond(octant_serve::empty(503)).ok();
+        }
     }
 }
 

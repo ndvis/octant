@@ -64,11 +64,14 @@ pub(super) fn catalog(
     let (mut found, mut too_large) = (Vec::new(), Vec::new());
     walk(&root, "", &mut found, &mut too_large)?;
     report_left_out(DatasetKey::VariablesTooLargeForBrowser, &too_large);
-    let dimids: HashMap<i64, String> = (found.iter())
+    let dimids: HashMap<(&str, i64), String> = (found.iter())
         .filter(|f| f.is_scale())
         .filter_map(|f| {
             Some((
-                *f.attrs.get("_Netcdf4Dimid").and_then(ints)?.first()?,
+                (
+                    group_of(&f.path),
+                    *f.attrs.get("_Netcdf4Dimid").and_then(ints)?.first()?,
+                ),
                 leaf(&f.path),
             ))
         })
@@ -131,11 +134,16 @@ fn walk(
 /// the one scale of its length up the group chain; else `dim_N`.
 fn dimensions(
     f: &Found,
-    dimids: &HashMap<i64, String>,
+    dimids: &HashMap<(&str, i64), String>,
     scales: &[(&str, String, usize)],
 ) -> Vec<(String, usize)> {
     let ids = f.attrs.get("_Netcdf4Coordinates").and_then(ints);
-    let by_id = |i: usize| Some(dimids.get(ids.as_ref()?.get(i)?)?.clone());
+    let by_id = |i: usize| {
+        let id = *ids.as_ref()?.get(i)?;
+        group_ancestors(group_of(&f.path))
+            .find_map(|g| dimids.get(&(g, id)))
+            .cloned()
+    };
     let own = (f.is_scale() && f.shape.len() == 1).then(|| leaf(&f.path));
     let by_length = |len: usize| {
         let mut visible = (scales.iter()).filter(|(group, _, l)| {

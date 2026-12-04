@@ -13,7 +13,11 @@ const CACHE: &str = "private, max-age=86400";
 /// The app's file at `rel` (a folder: its `index.html`).
 pub fn file(web: &Path, rel: &str, range: Option<&str>) -> Reply {
     let path = match within(web, rel, false) {
-        Ok(path) if path.is_dir() => path.join("index.html"),
+        Ok(path) if path.is_dir() => match path.join("index.html").canonicalize() {
+            Ok(index) if index.starts_with(web) => index,
+            Ok(_) => return empty(403),
+            Err(_) => return empty(404),
+        },
         Ok(path) => path,
         Err(code) => return empty(code),
     };

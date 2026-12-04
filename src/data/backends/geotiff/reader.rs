@@ -25,8 +25,9 @@ impl MemoryTiffReader {
 #[cfg_attr(not(target_arch = "wasm32"), async_trait)]
 impl AsyncFileReader for MemoryTiffReader {
     async fn get_bytes(&self, range: Range<u64>) -> AsyncTiffResult<Bytes> {
-        let start = (range.start as usize).min(self.data.len());
-        let end = (range.end as usize).min(self.data.len());
+        let len = self.data.len();
+        let start = usize::try_from(range.start).unwrap_or(len).min(len);
+        let end = usize::try_from(range.end).unwrap_or(len).min(len);
         if start >= end {
             return Ok(Bytes::new());
         }

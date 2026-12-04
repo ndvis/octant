@@ -65,7 +65,7 @@ pub fn blit_chunk_to_window(
                     };
                     let val = read_sample(
                         raw,
-                        chunk_w,
+                        (chunk_w, chunk_h),
                         samples,
                         is_planar,
                         linear_idx,
@@ -76,11 +76,13 @@ pub fn blit_chunk_to_window(
                         bits,
                         is_white_zero,
                     );
-                    out_slice[dst_idx] = if is_nodata(val, win.nodata_val) {
-                        f32::NAN
-                    } else {
-                        val
-                    };
+                    if let Some(cell) = out_slice.get_mut(dst_idx) {
+                        *cell = if is_nodata(val, win.nodata_val) {
+                            f32::NAN
+                        } else {
+                            val
+                        };
+                    }
                 }
             }
         }
@@ -91,7 +93,7 @@ pub fn blit_chunk_to_window(
 #[allow(clippy::too_many_arguments)]
 fn read_sample(
     raw: &[u8],
-    w: usize,
+    (w, h): (usize, usize),
     samples: usize,
     is_planar: bool,
     idx: usize,
@@ -148,10 +150,10 @@ fn read_sample(
             .map(|v| v as f32)
             .unwrap_or(f32::NAN),
         (SampleFormat::Uint, 1) => {
-            read_bit(raw, w, samples, is_planar, (r, c, band), is_white_zero)
+            read_bit(raw, (w, h), samples, is_planar, (r, c, band), is_white_zero)
         }
-        (SampleFormat::Uint, 4) => read_nibble(raw, w, samples, is_planar, (r, c, band)),
-        (SampleFormat::Uint, 12) => read_12bit(raw, w, samples, is_planar, (r, c, band)),
+        (SampleFormat::Uint, 4) => read_nibble(raw, (w, h), samples, is_planar, (r, c, band)),
+        (SampleFormat::Uint, 12) => read_12bit(raw, (w, h), samples, is_planar, (r, c, band)),
         _ => raw.get(idx).map(|&b| b as f32).unwrap_or(f32::NAN),
     }
 }
@@ -159,16 +161,21 @@ fn read_sample(
 #[inline(always)]
 fn read_bit(
     raw: &[u8],
-    w: usize,
+    (w, h): (usize, usize),
     samples: usize,
     is_planar: bool,
     (r, c, band): (usize, usize, usize),
     is_white_zero: bool,
 ) -> f32 {
     let row_bytes = (w * if is_planar { 1 } else { samples }).div_ceil(8);
+    let plane_offset = if is_planar {
+        band.saturating_mul(h).saturating_mul(row_bytes)
+    } else {
+        0
+    };
     let s_in_row = if is_planar { c } else { c * samples + band };
     let bit = raw
-        .get(r * row_bytes + s_in_row / 8)
+        .get(plane_offset.saturating_add(r * row_bytes + s_in_row / 8))
         .map(|&b| (b >> (7 - (s_in_row % 8))) & 1)
         .unwrap_or(0);
     if is_white_zero {
@@ -181,14 +188,22 @@ fn read_bit(
 #[inline(always)]
 fn read_nibble(
     raw: &[u8],
-    w: usize,
+    (w, h): (usize, usize),
     samples: usize,
     is_planar: bool,
     (r, c, band): (usize, usize, usize),
 ) -> f32 {
     let row_bytes = (w * if is_planar { 1 } else { samples }).div_ceil(2);
+    let plane_offset = if is_planar {
+        band.saturating_mul(h).saturating_mul(row_bytes)
+    } else {
+        0
+    };
     let s_in_row = if is_planar { c } else { c * samples + band };
-    let byte = raw.get(r * row_bytes + s_in_row / 2).copied().unwrap_or(0);
+    let byte = raw
+        .get(plane_offset.saturating_add(r * row_bytes + s_in_row / 2))
+        .copied()
+        .unwrap_or(0);
     let nibble = if s_in_row % 2 == 0 {
         byte >> 4
     } else {
@@ -200,25 +215,38 @@ fn read_nibble(
 #[inline(always)]
 fn read_12bit(
     raw: &[u8],
-    w: usize,
+    (w, h): (usize, usize),
     samples: usize,
     is_planar: bool,
     (r, c, band): (usize, usize, usize),
 ) -> f32 {
     let row_bytes = ((w * if is_planar { 1 } else { samples }) * 12).div_ceil(8);
+    let plane_offset = if is_planar {
+        band.saturating_mul(h).saturating_mul(row_bytes)
+    } else {
+        0
+    };
     let s_in_row = if is_planar { c } else { c * samples + band };
-    let byte_idx = r * row_bytes + (s_in_row / 2) * 3;
+    let byte_idx = plane_offset.saturating_add(r * row_bytes + (s_in_row / 2) * 3);
     if s_in_row % 2 == 0 {
-        let (b0, b1) = (
-            raw.get(byte_idx).copied().unwrap_or(0) as u16,
-            raw.get(byte_idx + 1).copied().unwrap_or(0) as u16,
-        );
+        let b0 = raw.get(byte_idx).copied().unwrap_or(0) as u16;
+        let b1 = byte_idx
+            .checked_add(1)
+            .and_then(|i| raw.get(i))
+            .copied()
+            .unwrap_or(0) as u16;
         ((b0 << 4) | (b1 >> 4)) as f32
     } else {
-        let (b1, b2) = (
-            raw.get(byte_idx + 1).copied().unwrap_or(0) as u16,
-            raw.get(byte_idx + 2).copied().unwrap_or(0) as u16,
-        );
+        let b1 = byte_idx
+            .checked_add(1)
+            .and_then(|i| raw.get(i))
+            .copied()
+            .unwrap_or(0) as u16;
+        let b2 = byte_idx
+            .checked_add(2)
+            .and_then(|i| raw.get(i))
+            .copied()
+            .unwrap_or(0) as u16;
         (((b1 & 0x0F) << 8) | b2) as f32
     }
 }

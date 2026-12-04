@@ -66,15 +66,28 @@ impl Tunnels {
     /// when no live tunnel has it. Blocks while connecting: call it off the
     /// UI thread.
     pub fn resolve(&self, url: &str) -> Result<String, TunnelError> {
-        let target = SshTarget::parse(url).map_err(TunnelError::Failed)?;
-        let slot = self.slot(url.trim())?;
+        let trimmed = url.trim();
+        let target = SshTarget::parse(trimmed).map_err(TunnelError::Failed)?;
+        let slot = self.slot(trimmed)?;
         let mut entry = lock(&slot.entry);
         if let Some(tunnel) = entry.tunnel.as_mut()
             && tunnel.alive()
         {
             return Ok(tunnel.url.clone());
         }
-        self.connect(&target, &slot, &mut entry)
+        let result = self.connect(&target, &slot, &mut entry);
+        let never_opened = entry.port.is_none();
+        drop(entry);
+        if result.is_err() && never_opened {
+            let mut open = lock(&self.open);
+            // Re-check under `self.open` with non-blocking `try_lock`: another caller may
+            // have acquired `slot.entry` and opened a live tunnel after we dropped `entry`.
+            let still_unused = slot.entry.try_lock().is_ok_and(|e| e.port.is_none());
+            if still_unused && open.get(trimmed).is_some_and(|s| Arc::ptr_eq(s, &slot)) {
+                open.remove(trimmed);
+            }
+        }
+        result
     }
 
     /// Whether a live tunnel serves `url` now, so [`Self::resolve`] returns
@@ -118,31 +131,50 @@ impl Tunnels {
     }
 
     /// Reconnects the tunnels that died while their address is still in use.
+    /// Reconnects run concurrently so one unreachable host cannot starve others.
     pub(crate) fn reconnect_dead(&self) {
         let slots: Vec<(String, Slot)> = (lock(&self.open).iter())
             .map(|(url, slot)| (url.clone(), Arc::clone(slot)))
             .collect();
-        for (url, slot) in slots {
-            let mut entry = match slot.entry.try_lock() {
-                Ok(entry) => entry,
-                Err(TryLockError::Poisoned(p)) => p.into_inner(),
-                // Connecting right now.
-                Err(TryLockError::WouldBlock) => continue,
-            };
-            let due = match entry.tunnel.as_mut() {
-                Some(tunnel) => !tunnel.alive(),
-                None => entry.retry_at.is_some_and(|at| Instant::now() >= at),
-            };
-            if !(entry.port.is_some() && due) {
-                continue;
-            }
-            if let Ok(target) = SshTarget::parse(&url) {
-                match self.connect(&target, &slot, &mut entry) {
-                    Ok(_) => log::info!("reconnected to {}", target.destination),
-                    Err(e) => log::warn!("reconnecting to {}: {e}", target.destination),
+        let dead: Vec<(SshTarget, Slot)> = slots
+            .into_iter()
+            .filter_map(|(url, slot)| {
+                let mut entry = match slot.entry.try_lock() {
+                    Ok(entry) => entry,
+                    Err(TryLockError::Poisoned(p)) => p.into_inner(),
+                    // Connecting right now.
+                    Err(TryLockError::WouldBlock) => return None,
+                };
+                let due = needs_reconnect(&mut entry);
+                drop(entry);
+                if due {
+                    SshTarget::parse(&url).ok().map(|target| (target, slot))
+                } else {
+                    None
                 }
-            }
+            })
+            .collect();
+        if dead.is_empty() {
+            return;
         }
+        std::thread::scope(|scope| {
+            for (target, slot) in dead {
+                scope.spawn(move || {
+                    let mut entry = match slot.entry.try_lock() {
+                        Ok(entry) => entry,
+                        Err(TryLockError::Poisoned(p)) => p.into_inner(),
+                        Err(TryLockError::WouldBlock) => return,
+                    };
+                    if !needs_reconnect(&mut entry) {
+                        return;
+                    }
+                    match self.connect(&target, &slot, &mut entry) {
+                        Ok(_) => log::info!("reconnected to {}", target.destination),
+                        Err(e) => log::warn!("reconnecting to {}: {e}", target.destination),
+                    }
+                });
+            }
+        });
     }
 
     /// The entry for `url`, made (with a new token) when there is none.
@@ -197,6 +229,14 @@ fn new_token() -> Result<String, TunnelError> {
     getrandom::fill(&mut bytes)
         .map_err(|e| TunnelError::Failed(format!("no random token: {e}")))?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+fn needs_reconnect(entry: &mut Entry) -> bool {
+    let due = match entry.tunnel.as_mut() {
+        Some(tunnel) => !tunnel.alive(),
+        None => entry.retry_at.is_some_and(|at| Instant::now() >= at),
+    };
+    entry.port.is_some() && due
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

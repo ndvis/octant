@@ -132,6 +132,9 @@ pub async fn fetch_url_bytes(url: &str) -> Result<Vec<u8>, String> {
 /// Fetches a specific byte range from a remote URL using HTTP Range headers.
 #[cfg(target_arch = "wasm32")]
 pub async fn fetch_url_byte_range(url: &str, offset: u64, length: u64) -> Result<Vec<u8>, String> {
+    if length == 0 {
+        return Ok(Vec::new());
+    }
     if url.starts_with(crate::data::backends::local::SCHEME) {
         return crate::data::backends::local::read_range(url, offset, length).await;
     }
@@ -152,13 +155,28 @@ pub async fn fetch_url_byte_range(url: &str, offset: u64, length: u64) -> Result
         return Err(format!("HTTP {status} fetching byte range from '{url}'"));
     }
 
+    // Mirror desktop: if the server ignores `Range` and replies `200`, refuse before
+    // buffering the whole body when `offset != 0` or `Content-Length` (if CORS-exposed)
+    // already exceeds `length`.
+    if status == 200 {
+        let content_length = resp
+            .headers()
+            .get("Content-Length")
+            .ok()
+            .flatten()
+            .and_then(|v| v.trim().parse::<u64>().ok());
+        if offset != 0 || content_length.is_some_and(|n| n > length) {
+            return Err(format!(
+                "'{url}': the server does not support range requests"
+            ));
+        }
+    }
+
     let bytes = body(resp).await?;
     if status == 200 && (bytes.len() as u64) > length {
-        let start = offset as usize;
-        let slice_end = (offset + length) as usize;
-        if start < bytes.len() {
-            return Ok(bytes[start..slice_end.min(bytes.len())].to_vec());
-        }
+        return Err(format!(
+            "'{url}': the server does not support range requests"
+        ));
     }
     Ok(bytes)
 }
@@ -195,6 +213,9 @@ pub async fn fetch_url_bytes(url: &str) -> Result<Vec<u8>, String> {
 /// Fetches a specific byte range from a remote URL on desktop targets via `reqwest`.
 #[cfg(not(target_arch = "wasm32"))]
 pub async fn fetch_url_byte_range(url: &str, offset: u64, length: u64) -> Result<Vec<u8>, String> {
+    if length == 0 {
+        return Ok(Vec::new());
+    }
     let client = get_http_client();
     let end = offset.saturating_add(length).saturating_sub(1);
     let resp = client
@@ -257,5 +278,7 @@ mod tests {
         assert!(range.is_err_and(|e| e.contains("range requests")));
         let whole = runtime.block_on(super::fetch_url_byte_range(&url, 0, 1000));
         assert_eq!(whole.expect("whole object").len(), 1000);
+        let empty = runtime.block_on(super::fetch_url_byte_range(&url, 10, 0));
+        assert_eq!(empty.expect("empty range"), Vec::<u8>::new());
     }
 }

@@ -1,6 +1,10 @@
 //! Pure-Rust WebAssembly symbols shim for zstd C API to satisfy `icechunk-format` linking
 //! when compiling on toolchains without a C compiler for `wasm32-unknown-unknown`.
 
+#[cfg(any(target_arch = "wasm32", test))]
+#[path = "zstd_stream.rs"]
+mod stream_core;
+
 /// A decoder holding the zstd dictionary `dict` (`ZSTD_DCtx_loadDictionary`): Icechunk 2
 /// manifests compress their virtual chunks' locations against one. `Ok(None)` for an empty
 /// `dict`, which as in zstd means none (`zstd::Decoder` loads one with every stream: async-tiff's
@@ -24,16 +28,10 @@ pub(crate) fn dictionary_decoder(
 
 #[cfg(target_arch = "wasm32")]
 mod shim {
-    use std::io::Read;
+    use super::stream_core::{StreamState, ZSTD_ERR, decompress_exact};
 
     pub struct ZstdDCtx {
-        decoder: Option<
-            ruzstd::decoding::StreamingDecoder<
-                std::io::Cursor<Vec<u8>>,
-                ruzstd::decoding::FrameDecoder,
-            >,
-        >,
-        input_accum: Vec<u8>,
+        stream: StreamState,
         /// The dictionary `ZSTD_DCtx_loadDictionary` loaded, for `ZSTD_decompressDCtx`.
         dict: Option<ruzstd::decoding::FrameDecoder>,
     }
@@ -69,15 +67,15 @@ mod shim {
     #[unsafe(no_mangle)]
     pub extern "C" fn ZSTD_createDCtx() -> *mut ZstdDCtx {
         Box::into_raw(Box::new(ZstdDCtx {
-            decoder: None,
-            input_accum: Vec::new(),
+            stream: StreamState::default(),
             dict: None,
         }))
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn ZSTD_freeDCtx(dctx: *mut ZstdDCtx) -> usize {
+    pub unsafe extern "C" fn ZSTD_freeDCtx(dctx: *mut ZstdDCtx) -> usize {
         if !dctx.is_null() {
+            // SAFETY: Caller passes a pointer returned by `ZSTD_createDCtx` that has not been freed.
             unsafe {
                 drop(Box::from_raw(dctx));
             }
@@ -91,23 +89,25 @@ mod shim {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn ZSTD_freeDStream(zds: *mut ZstdDCtx) -> usize {
-        ZSTD_freeDCtx(zds)
+    pub unsafe extern "C" fn ZSTD_freeDStream(zds: *mut ZstdDCtx) -> usize {
+        // SAFETY: Same contract as `ZSTD_freeDCtx`.
+        unsafe { ZSTD_freeDCtx(zds) }
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn ZSTD_initDStream(zds: *mut ZstdDCtx) -> usize {
+    pub unsafe extern "C" fn ZSTD_initDStream(zds: *mut ZstdDCtx) -> usize {
         if !zds.is_null() {
+            // SAFETY: `zds` is a valid, uniquely-accessed `ZstdDCtx` allocated by `ZSTD_createDCtx`.
             let ctx = unsafe { &mut *zds };
-            ctx.decoder = None;
-            ctx.input_accum.clear();
+            ctx.stream.reset();
         }
         0
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn ZSTD_DCtx_reset(zds: *mut ZstdDCtx, _reset: u32) -> usize {
-        ZSTD_initDStream(zds)
+    pub unsafe extern "C" fn ZSTD_DCtx_reset(zds: *mut ZstdDCtx, _reset: u32) -> usize {
+        // SAFETY: Same contract as `ZSTD_initDStream`.
+        unsafe { ZSTD_initDStream(zds) }
     }
 
     #[unsafe(no_mangle)]
@@ -121,17 +121,19 @@ mod shim {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn ZSTD_DCtx_loadDictionary(
+    pub unsafe extern "C" fn ZSTD_DCtx_loadDictionary(
         dctx: *mut ZstdDCtx,
         dict: *const core::ffi::c_void,
         dict_size: usize,
     ) -> usize {
         if dctx.is_null() || (dict.is_null() && dict_size > 0) {
-            return (-(1isize)) as usize;
+            return ZSTD_ERR;
         }
+        // SAFETY: `dctx` is non-null and points to a live `ZstdDCtx`.
         let ctx = unsafe { &mut *dctx };
         let raw: &[u8] = match dict_size {
             0 => &[],
+            // SAFETY: Caller guarantees `dict` is valid for `dict_size` readable bytes.
             n => unsafe { core::slice::from_raw_parts(dict as *const u8, n) },
         };
         match super::dictionary_decoder(raw) {
@@ -141,69 +143,62 @@ mod shim {
             }
             Err(_) => {
                 ctx.dict = None;
-                (-(1isize)) as usize
+                ZSTD_ERR
             }
         }
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn ZSTD_decompressStream(
+    pub unsafe extern "C" fn ZSTD_decompressStream(
         zds: *mut ZstdDCtx,
         output: *mut ZstdOutBuffer,
         input: *mut ZstdInBuffer,
     ) -> usize {
         if zds.is_null() || output.is_null() || input.is_null() {
-            return (-(1isize)) as usize;
+            return ZSTD_ERR;
         }
 
+        // SAFETY: Caller passes a valid, uniquely-accessed `ZstdDCtx` pointer.
         let ctx = unsafe { &mut *zds };
+        // SAFETY: Caller passes a valid, non-aliasing `ZstdOutBuffer` pointer.
         let out_buf = unsafe { &mut *output };
+        // SAFETY: Caller passes a valid, non-aliasing `ZstdInBuffer` pointer.
         let in_buf = unsafe { &mut *input };
 
-        if in_buf.pos < in_buf.size && !in_buf.src.is_null() {
-            let chunk_len = in_buf.size - in_buf.pos;
-            let src_bytes = unsafe {
-                core::slice::from_raw_parts((in_buf.src as *const u8).add(in_buf.pos), chunk_len)
-            };
-            ctx.input_accum.extend_from_slice(src_bytes);
+        let src_bytes: &[u8] = if in_buf.pos < in_buf.size && !in_buf.src.is_null() {
+            let start = in_buf.pos;
+            let chunk_len = in_buf.size - start;
             in_buf.pos = in_buf.size;
-        }
-
-        if ctx.decoder.is_none() {
-            let cursor = std::io::Cursor::new(std::mem::take(&mut ctx.input_accum));
-            match ruzstd::decoding::StreamingDecoder::new(cursor) {
-                Ok(dec) => {
-                    ctx.decoder = Some(dec);
-                }
-                Err(_) => return (-(1isize)) as usize,
-            }
-        }
-
-        let Some(ref mut dec) = ctx.decoder else {
-            return (-(1isize)) as usize;
+            // SAFETY: Caller guarantees `in_buf.src` is valid for `in_buf.size` readable bytes.
+            unsafe { core::slice::from_raw_parts((in_buf.src as *const u8).add(start), chunk_len) }
+        } else {
+            &[]
         };
 
-        if out_buf.pos >= out_buf.size || out_buf.dst.is_null() {
-            return 0;
-        }
-
-        let avail_out = out_buf.size - out_buf.pos;
-        let dst_slice = unsafe {
-            core::slice::from_raw_parts_mut((out_buf.dst as *mut u8).add(out_buf.pos), avail_out)
+        let dst_slice: &mut [u8] = if out_buf.pos < out_buf.size && !out_buf.dst.is_null() {
+            let avail_out = out_buf.size - out_buf.pos;
+            // SAFETY: Caller guarantees `out_buf.dst` is valid for `out_buf.size` writable bytes.
+            unsafe {
+                core::slice::from_raw_parts_mut(
+                    (out_buf.dst as *mut u8).add(out_buf.pos),
+                    avail_out,
+                )
+            }
+        } else {
+            &mut []
         };
 
-        match dec.read(dst_slice) {
-            Ok(0) => 0,
-            Ok(n) => {
-                out_buf.pos += n;
-                0
+        match ctx.stream.step(src_bytes, dst_slice) {
+            Ok((written, done)) => {
+                out_buf.pos += written;
+                if done { 0 } else { 1 }
             }
-            Err(_) => (-(1isize)) as usize,
+            Err(()) => ZSTD_ERR,
         }
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn ZSTD_decompressDCtx(
+    pub unsafe extern "C" fn ZSTD_decompressDCtx(
         dctx: *mut ZstdDCtx,
         dst: *mut core::ffi::c_void,
         dst_capacity: usize,
@@ -211,32 +206,18 @@ mod shim {
         src_size: usize,
     ) -> usize {
         if src.is_null() || dst.is_null() {
-            return (-(1isize)) as usize;
+            return ZSTD_ERR;
         }
+        // SAFETY: Caller guarantees `src` is valid for `src_size` readable bytes.
         let src_slice = unsafe { core::slice::from_raw_parts(src as *const u8, src_size) };
+        // SAFETY: Caller guarantees `dst` is valid for `dst_capacity` writable non-overlapping bytes.
+        let dst_slice = unsafe { core::slice::from_raw_parts_mut(dst as *mut u8, dst_capacity) };
         if !dctx.is_null()
+            // SAFETY: `dctx` is non-null and points to a live `ZstdDCtx`.
             && let Some(frames) = unsafe { &mut *dctx }.dict.as_mut()
         {
-            let dst_slice =
-                unsafe { core::slice::from_raw_parts_mut(dst as *mut u8, dst_capacity) };
-            return frames
-                .decode_all(src_slice, dst_slice)
-                .unwrap_or((-(1isize)) as usize);
+            return frames.decode_all(src_slice, dst_slice).unwrap_or(ZSTD_ERR);
         }
-        let mut cursor = std::io::Cursor::new(src_slice);
-        let mut decoder = match ruzstd::decoding::StreamingDecoder::new(&mut cursor) {
-            Ok(d) => d,
-            Err(_) => return (-(1isize)) as usize,
-        };
-        let dst_slice = unsafe { core::slice::from_raw_parts_mut(dst as *mut u8, dst_capacity) };
-        let mut total = 0;
-        while total < dst_capacity {
-            match decoder.read(&mut dst_slice[total..]) {
-                Ok(0) => break,
-                Ok(n) => total += n,
-                Err(_) => return (-(1isize)) as usize,
-            }
-        }
-        total
+        decompress_exact(src_slice, dst_slice)
     }
 }

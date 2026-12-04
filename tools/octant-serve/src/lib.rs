@@ -115,7 +115,7 @@ fn data(mount: &Mount, rest: &str, query: &str, range: Option<&str>) -> Reply {
     }
     match mount.resolve(rel) {
         Err(code) => empty(code),
-        Ok(file) if query.split('&').any(|q| q == "octant=list") => listing(&file),
+        Ok(file) if query.split('&').any(|q| q == "octant=list") => listing(&file, mount),
         // The data may change while it is served: never cached.
         Ok(file) => send_file(&file, range, "application/octet-stream", "no-store")
             .unwrap_or_else(|_| empty(404)),
@@ -155,8 +155,9 @@ pub(crate) fn send_file(
 }
 
 /// The entries of the folder at `path` as JSON: `[{ name, is_dir, size }]`.
-/// Symlinks are followed; broken ones are left out.
-fn listing(path: &Path) -> Reply {
+/// Broken symlinks, and symlinks leaving `mount.root` when `!mount.follow_symlinks`,
+/// are omitted.
+fn listing(path: &Path, mount: &Mount) -> Reply {
     let entries = match std::fs::read_dir(path) {
         Ok(entries) => entries,
         Err(e) if e.kind() == io::ErrorKind::NotADirectory => return empty(400),
@@ -165,7 +166,17 @@ fn listing(path: &Path) -> Reply {
     let list: Vec<serde_json::Value> = entries
         .filter_map(|entry| {
             let entry = entry.ok()?;
-            let meta = std::fs::metadata(entry.path()).ok()?;
+            let entry_path = entry.path();
+            let stat_path = if mount.follow_symlinks {
+                entry_path
+            } else {
+                let canonical = entry_path.canonicalize().ok()?;
+                if !canonical.starts_with(&mount.root) {
+                    return None;
+                }
+                canonical
+            };
+            let meta = std::fs::metadata(&stat_path).ok()?;
             let size = if meta.is_file() { meta.len() } else { 0 };
             let name = entry.file_name().to_string_lossy().into_owned();
             Some(serde_json::json!({ "name": name, "is_dir": meta.is_dir(), "size": size }))
@@ -178,7 +189,7 @@ fn listing(path: &Path) -> Reply {
         .header("Cache-Control", "no-store")
 }
 
-pub(crate) fn empty(status: u16) -> Reply {
+pub fn empty(status: u16) -> Reply {
     reply(status, io::empty(), 0).header("Cache-Control", "no-store")
 }
 
