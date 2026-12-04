@@ -45,6 +45,7 @@ fn edit_spec(ui: &mut egui::Ui, editor: &mut EditorState) {
     let spec = &mut editor.spec;
     egui::Grid::new(("colormap_editor_grid", 0))
         .num_columns(2)
+        .striped(false)
         .spacing([8.0, 4.0])
         .show(ui, |ui| {
             ui.label(tr(K::Name));

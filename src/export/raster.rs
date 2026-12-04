@@ -84,7 +84,7 @@ pub fn request_pixels(
     for row in 0..crop_h {
         let row_start = (crop_y + row) as usize * (w as usize) + crop_x as usize;
         let row_end = row_start + crop_w as usize;
-        if let Some(pixels) = image.pixels.get(row_start..row_end) {
+        if let Some(pixels) = image.pixels().get(row_start..row_end) {
             for c in pixels {
                 part.extend_from_slice(&c.to_array());
             }
