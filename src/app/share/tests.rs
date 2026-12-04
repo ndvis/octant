@@ -200,7 +200,10 @@ pub(super) fn replay(app: &mut crate::app::OctantApp, link: &str) {
     let ctx = egui::Context::default();
     app.submit_or_activate_source(link, None);
     let deadline = web_time::Instant::now() + std::time::Duration::from_secs(10);
-    while app.plotted().metadata.is_none() || !app.commands_idle() {
+    while app.plotted().metadata.is_none()
+        || !app.commands_idle()
+        || app.coordinate_loader.pending_count() > 0
+    {
         assert!(web_time::Instant::now() < deadline, "never plotted");
         app.poll_inspection(&ctx);
         app.poll_coordinate_results();
