@@ -147,7 +147,11 @@ fn serve(server: &Server, mount: Arc<Mount>, args: &Args) -> Result<(), String> 
         .map_err(|e| format!("cannot accept requests: {e}"))?;
         let Some(request) = request else { continue };
         last = Instant::now();
-        if let Err(std::sync::mpsc::TrySendError::Full(request)) = tx.try_send(request) {
+        if let Err(
+            std::sync::mpsc::TrySendError::Full(request)
+            | std::sync::mpsc::TrySendError::Disconnected(request),
+        ) = tx.try_send(request)
+        {
             request
                 .respond(tiny_http::Response::empty(tiny_http::StatusCode(503)))
                 .ok();

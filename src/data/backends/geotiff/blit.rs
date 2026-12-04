@@ -229,16 +229,24 @@ fn read_12bit(
     let s_in_row = if is_planar { c } else { c * samples + band };
     let byte_idx = plane_offset.saturating_add(r * row_bytes + (s_in_row / 2) * 3);
     if s_in_row % 2 == 0 {
-        let (b0, b1) = (
-            raw.get(byte_idx).copied().unwrap_or(0) as u16,
-            raw.get(byte_idx + 1).copied().unwrap_or(0) as u16,
-        );
+        let b0 = raw.get(byte_idx).copied().unwrap_or(0) as u16;
+        let b1 = byte_idx
+            .checked_add(1)
+            .and_then(|i| raw.get(i))
+            .copied()
+            .unwrap_or(0) as u16;
         ((b0 << 4) | (b1 >> 4)) as f32
     } else {
-        let (b1, b2) = (
-            raw.get(byte_idx + 1).copied().unwrap_or(0) as u16,
-            raw.get(byte_idx + 2).copied().unwrap_or(0) as u16,
-        );
+        let b1 = byte_idx
+            .checked_add(1)
+            .and_then(|i| raw.get(i))
+            .copied()
+            .unwrap_or(0) as u16;
+        let b2 = byte_idx
+            .checked_add(2)
+            .and_then(|i| raw.get(i))
+            .copied()
+            .unwrap_or(0) as u16;
         (((b1 & 0x0F) << 8) | b2) as f32
     }
 }

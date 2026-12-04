@@ -156,7 +156,8 @@ pub async fn fetch_url_byte_range(url: &str, offset: u64, length: u64) -> Result
     }
 
     // Mirror desktop: if the server ignores `Range` and replies `200`, refuse before
-    // buffering the whole body unless the caller asked for the entire object from 0.
+    // buffering the whole body when `offset != 0` or `Content-Length` (if CORS-exposed)
+    // already exceeds `length`.
     if status == 200 {
         let content_length = resp
             .headers()
@@ -164,7 +165,7 @@ pub async fn fetch_url_byte_range(url: &str, offset: u64, length: u64) -> Result
             .ok()
             .flatten()
             .and_then(|v| v.trim().parse::<u64>().ok());
-        if offset != 0 || content_length.is_none_or(|n| n > length) {
+        if offset != 0 || content_length.is_some_and(|n| n > length) {
             return Err(format!(
                 "'{url}': the server does not support range requests"
             ));

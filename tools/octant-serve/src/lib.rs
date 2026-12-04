@@ -167,13 +167,16 @@ fn listing(path: &Path, mount: &Mount) -> Reply {
         .filter_map(|entry| {
             let entry = entry.ok()?;
             let entry_path = entry.path();
-            if !mount.follow_symlinks {
+            let stat_path = if mount.follow_symlinks {
+                entry_path
+            } else {
                 let canonical = entry_path.canonicalize().ok()?;
                 if !canonical.starts_with(&mount.root) {
                     return None;
                 }
-            }
-            let meta = std::fs::metadata(&entry_path).ok()?;
+                canonical
+            };
+            let meta = std::fs::metadata(&stat_path).ok()?;
             let size = if meta.is_file() { meta.len() } else { 0 };
             let name = entry.file_name().to_string_lossy().into_owned();
             Some(serde_json::json!({ "name": name, "is_dir": meta.is_dir(), "size": size }))

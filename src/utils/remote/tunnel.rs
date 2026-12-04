@@ -80,7 +80,10 @@ impl Tunnels {
         drop(entry);
         if result.is_err() && never_opened {
             let mut open = lock(&self.open);
-            if open.get(trimmed).is_some_and(|s| Arc::ptr_eq(s, &slot)) {
+            // Re-check under `self.open` with non-blocking `try_lock`: another caller may
+            // have acquired `slot.entry` and opened a live tunnel after we dropped `entry`.
+            let still_unused = slot.entry.try_lock().is_ok_and(|e| e.port.is_none());
+            if still_unused && open.get(trimmed).is_some_and(|s| Arc::ptr_eq(s, &slot)) {
                 open.remove(trimmed);
             }
         }
@@ -133,27 +136,44 @@ impl Tunnels {
         let slots: Vec<(String, Slot)> = (lock(&self.open).iter())
             .map(|(url, slot)| (url.clone(), Arc::clone(slot)))
             .collect();
+        let dead: Vec<(SshTarget, Slot)> = slots
+            .into_iter()
+            .filter_map(|(url, slot)| {
+                let mut entry = match slot.entry.try_lock() {
+                    Ok(entry) => entry,
+                    Err(TryLockError::Poisoned(p)) => p.into_inner(),
+                    // Connecting right now.
+                    Err(TryLockError::WouldBlock) => return None,
+                };
+                let due = match entry.tunnel.as_mut() {
+                    Some(tunnel) => !tunnel.alive(),
+                    None => entry.retry_at.is_some_and(|at| Instant::now() >= at),
+                };
+                drop(entry);
+                if due {
+                    SshTarget::parse(&url).ok().map(|target| (target, slot))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        if dead.is_empty() {
+            return;
+        }
         std::thread::scope(|scope| {
-            for (url, slot) in slots {
+            for (target, slot) in dead {
                 scope.spawn(move || {
                     let mut entry = match slot.entry.try_lock() {
                         Ok(entry) => entry,
                         Err(TryLockError::Poisoned(p)) => p.into_inner(),
-                        // Connecting right now.
                         Err(TryLockError::WouldBlock) => return,
                     };
-                    let due = match entry.tunnel.as_mut() {
-                        Some(tunnel) => !tunnel.alive(),
-                        None => entry.retry_at.is_some_and(|at| Instant::now() >= at),
-                    };
-                    if !(entry.port.is_some() && due) {
+                    if entry.port.is_none() {
                         return;
                     }
-                    if let Ok(target) = SshTarget::parse(&url) {
-                        match self.connect(&target, &slot, &mut entry) {
-                            Ok(_) => log::info!("reconnected to {}", target.destination),
-                            Err(e) => log::warn!("reconnecting to {}: {e}", target.destination),
-                        }
+                    match self.connect(&target, &slot, &mut entry) {
+                        Ok(_) => log::info!("reconnected to {}", target.destination),
+                        Err(e) => log::warn!("reconnecting to {}: {e}", target.destination),
                     }
                 });
             }
