@@ -310,3 +310,36 @@ fn blosc_malformed_header_errors_without_panicking() {
     zero_ts[12..16].copy_from_slice(&32u32.to_le_bytes());
     assert!(codec.decode(zero_ts.into(), &rep, &opts).is_err());
 }
+
+/// Regression test for CAMS Icechunk (`float16`, 451x900 = 405,900 elements, % 8 == 4):
+/// c-blosc1 skips bitshuffle for blocks whose element count is not a multiple of 8, so
+/// `BluscCodec` must match `zarrs`'s C Blosc1 codec byte-for-byte.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn blosc1_bitshuffle_non_multiple_of_8_matches_c_blosc() {
+    let nelems = 451 * 900;
+    let raw: Vec<u8> = (0..nelems)
+        .flat_map(|i| (((i * 37) ^ (i >> 3)) as u16).to_le_bytes())
+        .collect();
+    let cfg: zarrs::metadata_ext::codec::blosc::BloscCodecConfiguration = serde_json::from_str(
+        r#"{"typesize":2,"cname":"zstd","clevel":9,"shuffle":"bitshuffle","blocksize":0}"#,
+    )
+    .expect("blosc config");
+    let c_blosc =
+        zarrs::array::codec::BloscCodec::new_with_configuration(&cfg).expect("zarrs blosc");
+    let opts = CodecOptions::default();
+    let rep = BytesRepresentation::FixedSize(raw.len() as u64);
+
+    let encoded = c_blosc
+        .encode(raw.clone().into(), &opts)
+        .expect("c-blosc encode");
+    let c_decoded = c_blosc
+        .decode(encoded.clone(), &rep, &opts)
+        .expect("c-blosc decode");
+    assert_eq!(c_decoded.as_ref(), raw.as_slice());
+
+    let blusc_decoded = BluscCodec::new()
+        .decode(encoded, &rep, &opts)
+        .expect("blusc decode");
+    assert_eq!(blusc_decoded.as_ref(), raw.as_slice());
+}
