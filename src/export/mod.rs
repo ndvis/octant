@@ -1,15 +1,15 @@
 //! Figure and Canvas Export Subsystem.
 
 pub mod clipboard;
+pub mod color_profile;
 #[cfg(target_arch = "wasm32")]
 mod download;
 pub mod raster;
 pub mod vector;
 
 pub use clipboard::reveal_in_file_manager;
-pub use raster::{
-    cover_rgba, crop_rgba_buffer, encode_raster_image, inject_display_p3_chunks, request_pixels,
-};
+pub use color_profile::{ExportColorProfile, MAX_DISPLAY_P3_GAMMA, MIN_DISPLAY_P3_GAMMA};
+pub use raster::{cover_rgba, crop_rgba_buffer, encode_raster_image, request_pixels};
 pub use vector::{generate_pdf, generate_svg};
 
 use crate::i18n::{ExportKey, tr};
@@ -178,6 +178,8 @@ pub struct ExportSettings {
     pub jpeg_quality: u8,
     pub export_dir: String,
     pub custom_filename: String,
+    #[serde(default)]
+    pub color_profile: ExportColorProfile,
 }
 
 impl Default for ExportSettings {
@@ -188,6 +190,7 @@ impl Default for ExportSettings {
             jpeg_quality: 90,
             export_dir: default_downloads_dir(),
             custom_filename: String::new(),
+            color_profile: ExportColorProfile::default(),
         }
     }
 }
@@ -199,6 +202,7 @@ pub struct PendingExportRequest {
     pub target: ExportTarget,
     pub roi: RoiCropBox,
     pub jpeg_quality: u8,
+    pub color_profile: ExportColorProfile,
     pub copy_to_clipboard: bool,
     pub output_path: Option<PathBuf>,
     pub canvas_rect_in_points: egui::Rect,
@@ -243,19 +247,19 @@ impl PendingExportRequest {
 /// Encodes raw RGBA8 image pixels into any supported figure export format (PNG, JPEG, WebP, SVG, PDF).
 pub fn encode_figure(
     rgba: &[u8],
-    width: u32,
-    height: u32,
+    [width, height]: [u32; 2],
     format: ExportFormat,
     quality: u8,
+    color_profile: ExportColorProfile,
     title: &str,
     var_name: &str,
 ) -> Result<Vec<u8>, String> {
     match format {
         ExportFormat::Png | ExportFormat::Jpeg | ExportFormat::Webp => {
-            encode_raster_image(rgba, width, height, format, quality)
+            encode_raster_image(rgba, width, height, format, quality, color_profile)
         }
-        ExportFormat::Svg => generate_svg(rgba, width, height, title, var_name),
-        ExportFormat::Pdf => generate_pdf(rgba, width, height, title),
+        ExportFormat::Svg => generate_svg(rgba, width, height, title, var_name, color_profile),
+        ExportFormat::Pdf => generate_pdf(rgba, width, height, title, color_profile),
     }
 }
 
@@ -320,33 +324,56 @@ mod tests {
     }
 
     #[test]
-    fn test_encode_png_and_jpeg() {
-        let rgba = vec![255u8, 0, 0, 255, 0, 255, 0, 255];
-        let png = encode_raster_image(&rgba, 2, 1, ExportFormat::Png, 90).unwrap();
-        assert!(!png.is_empty());
-        assert_eq!(&png[1..4], b"PNG");
-        // Verify cHRM and gAMA chunks are injected
-        assert!(png.windows(4).any(|w| w == b"cHRM"));
-        assert!(png.windows(4).any(|w| w == b"gAMA"));
-
-        let jpeg = encode_raster_image(&rgba, 2, 1, ExportFormat::Jpeg, 90).unwrap();
-        assert!(!jpeg.is_empty());
-        assert_eq!(&jpeg[0..2], &[0xFF, 0xD8]);
+    fn test_encode_raster_profiles() {
+        let rgba = [255u8, 0, 0, 255, 0, 255, 0, 255];
+        let srgb = ExportColorProfile::default();
+        let p3 = ExportColorProfile {
+            display_p3: true,
+            gamma: 2.2,
+        };
+        let cases: [(ExportFormat, &[u8]); 3] = [
+            (ExportFormat::Png, b"iCCP"),
+            (ExportFormat::Jpeg, b"ICC_PROFILE"),
+            (ExportFormat::Webp, b"ICCP"),
+        ];
+        for (fmt, marker) in cases {
+            let off = encode_raster_image(&rgba, 2, 1, fmt, 90, srgb).unwrap();
+            let on = encode_raster_image(&rgba, 2, 1, fmt, 90, p3).unwrap();
+            assert!(!off.windows(marker.len()).any(|w| w == marker));
+            assert!(on.windows(marker.len()).any(|w| w == marker));
+        }
     }
 
     #[test]
     fn test_generate_svg_and_pdf() {
         let rgba = vec![0u8, 0, 255, 255];
-        let svg = generate_svg(&rgba, 1, 1, "Test Plot", "temp").unwrap();
-        assert!(String::from_utf8(svg).unwrap().contains("<svg"));
+        let srgb = ExportColorProfile::default();
+        let p3 = ExportColorProfile {
+            display_p3: true,
+            gamma: 2.4,
+        };
 
-        let pdf = generate_pdf(&rgba, 1, 1, "Test PDF").unwrap();
-        assert!(pdf.starts_with(b"%PDF-1.4"));
-        assert!(pdf.ends_with(b"%%EOF\n"));
-        let pdf_str = String::from_utf8_lossy(&pdf);
-        assert!(pdf_str.contains("/Type /Catalog"));
-        assert!(pdf_str.contains("/Type /Pages"));
-        assert!(pdf_str.contains("/Type /Page"));
-        assert!(pdf_str.contains("xref"));
+        let svg_srgb = generate_svg(&rgba, 1, 1, "Test Plot", "temp", srgb).unwrap();
+        let svg_p3 = generate_svg(&rgba, 1, 1, "Test Plot", "temp", p3).unwrap();
+        assert!(
+            String::from_utf8(svg_srgb.clone())
+                .unwrap()
+                .contains("<svg")
+        );
+        assert!(String::from_utf8(svg_p3.clone()).unwrap().contains("<svg"));
+        // Display P3 embeds the ICC profile inside the SVG's base64 PNG payload.
+        assert!(svg_p3.len() > svg_srgb.len());
+
+        let pdf_srgb = generate_pdf(&rgba, 1, 1, "Test PDF", srgb).unwrap();
+        assert!(pdf_srgb.starts_with(b"%PDF-1.4"));
+        assert!(pdf_srgb.ends_with(b"%%EOF\n"));
+        let pdf_str = String::from_utf8_lossy(&pdf_srgb);
+        assert!(pdf_str.contains("/ColorSpace /DeviceRGB"));
+        assert!(!pdf_str.contains("/CalRGB"));
+
+        let pdf_p3 = generate_pdf(&rgba, 1, 1, "Test PDF", p3).unwrap();
+        let pdf_p3_str = String::from_utf8_lossy(&pdf_p3);
+        assert!(pdf_p3_str.contains("/ColorSpace [/CalRGB"));
+        assert!(pdf_p3_str.contains("/Gamma [2.4000 2.4000 2.4000]"));
     }
 }

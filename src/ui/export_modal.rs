@@ -1,5 +1,5 @@
 use crate::app::OctantApp;
-use crate::export::{ExportFormat, ExportTarget};
+use crate::export::{ExportFormat, ExportTarget, MAX_DISPLAY_P3_GAMMA, MIN_DISPLAY_P3_GAMMA};
 use crate::i18n::{CommonKey, ExportKey, tr};
 use crate::ui::icons::{Icon, UiIconExt};
 use crate::ui::keyboard::windows;
@@ -54,6 +54,27 @@ pub fn show_export_modal(app: &mut OctantApp, ctx: &egui::Context) {
                         egui::Slider::new(&mut app.export_settings.jpeg_quality, 10..=100)
                             .localized()
                             .suffix("%"),
+                    );
+                });
+            }
+
+            ui.checkbox(
+                &mut app.export_settings.color_profile.display_p3,
+                tr(ExportKey::DisplayP3),
+            )
+            .on_hover_text(tr(ExportKey::DisplayP3Hover));
+
+            if app.export_settings.color_profile.display_p3 {
+                ui.horizontal(|ui| {
+                    ui.label(tr(ExportKey::Gamma));
+                    ui.add(
+                        egui::Slider::new(
+                            &mut app.export_settings.color_profile.gamma,
+                            MIN_DISPLAY_P3_GAMMA..=MAX_DISPLAY_P3_GAMMA,
+                        )
+                        .step_by(0.05)
+                        .fixed_decimals(2)
+                        .localized(),
                     );
                 });
             }

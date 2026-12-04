@@ -39,10 +39,10 @@ impl OctantApp {
 
         match crate::export::encode_figure(
             &cropped_rgba,
-            final_w,
-            final_h,
+            [final_w, final_h],
             req.format,
             req.jpeg_quality,
+            req.color_profile,
             &title,
             var_name,
         ) {

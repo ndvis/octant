@@ -57,6 +57,7 @@ fn controls_hide_during_export() {
         target: Default::default(),
         roi: Default::default(),
         jpeg_quality: 90,
+        color_profile: Default::default(),
         copy_to_clipboard: false,
         output_path: None,
         canvas_rect_in_points: Rect::NOTHING,
