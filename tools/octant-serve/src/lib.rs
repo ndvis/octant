@@ -189,7 +189,7 @@ fn listing(path: &Path, mount: &Mount) -> Reply {
         .header("Cache-Control", "no-store")
 }
 
-pub(crate) fn empty(status: u16) -> Reply {
+pub fn empty(status: u16) -> Reply {
     reply(status, io::empty(), 0).header("Cache-Control", "no-store")
 }
 

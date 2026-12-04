@@ -47,50 +47,59 @@ impl StreamState {
             self.input.extend_from_slice(src);
         }
 
-        if !self.frame_started {
-            if !self.skip_skippable_frames() {
-                return Ok((0, false));
-            }
-            if !frame_header_ready(&self.input) {
-                return Ok((0, false));
-            }
-            let mut slice: &[u8] = &self.input;
-            self.decoder.reset(&mut slice).map_err(|_| ())?;
-            let consumed = self.input.len() - slice.len();
-            self.has_checksum = self.input.get(4).is_some_and(|&fhd| (fhd & 0x04) != 0);
-            self.input.drain(..consumed);
-            self.frame_started = true;
-        }
-
-        if self.decoder.can_collect() == 0 && !self.decoder.is_finished() {
-            while !self.decoder.is_finished() && next_block_ready(&self.input, self.has_checksum) {
+        loop {
+            if !self.frame_started {
+                if !self.skip_skippable_frames() {
+                    return Ok((0, false));
+                }
+                if !frame_header_ready(&self.input) {
+                    return Ok((0, false));
+                }
                 let mut slice: &[u8] = &self.input;
-                self.decoder
-                    .decode_blocks(&mut slice, BlockDecodingStrategy::UptoBlocks(1))
-                    .map_err(|_| ())?;
+                self.decoder.reset(&mut slice).map_err(|_| ())?;
                 let consumed = self.input.len() - slice.len();
+                self.has_checksum = self.input.get(4).is_some_and(|&fhd| (fhd & 0x04) != 0);
                 self.input.drain(..consumed);
-                if self.decoder.can_collect() > 0 {
-                    break;
+                self.frame_started = true;
+            }
+
+            if self.decoder.can_collect() == 0 && !self.decoder.is_finished() {
+                while !self.decoder.is_finished()
+                    && next_block_ready(&self.input, self.has_checksum)
+                {
+                    let mut slice: &[u8] = &self.input;
+                    self.decoder
+                        .decode_blocks(&mut slice, BlockDecodingStrategy::UptoBlocks(1))
+                        .map_err(|_| ())?;
+                    let consumed = self.input.len() - slice.len();
+                    self.input.drain(..consumed);
+                    if self.decoder.can_collect() > 0 {
+                        break;
+                    }
                 }
             }
-        }
 
-        let written = if dst.is_empty() || self.decoder.can_collect() == 0 {
-            0
-        } else {
-            self.decoder.read(dst).map_err(|_| ())?
-        };
+            let written = if dst.is_empty() || self.decoder.can_collect() == 0 {
+                0
+            } else {
+                self.decoder.read(dst).map_err(|_| ())?
+            };
 
-        let frame_done = self.decoder.is_finished() && self.decoder.can_collect() == 0;
-        if frame_done {
-            self.frame_started = false;
-            self.has_checksum = false;
-            self.skip_skippable_frames();
+            let frame_done = self.decoder.is_finished() && self.decoder.can_collect() == 0;
+            if frame_done {
+                self.frame_started = false;
+                self.has_checksum = false;
+                self.skip_skippable_frames();
+                // Advance immediately into the next buffered frame if an empty frame
+                // produced 0 bytes, so callers don't stall on `(0, false)`.
+                if written == 0 && !self.input.is_empty() {
+                    continue;
+                }
+            }
+            // Only signal frame completion (`0`) once no buffered trailing bytes remain,
+            // so callers never drop concatenated frames already consumed from `in_buf`.
+            return Ok((written, frame_done && self.input.is_empty()));
         }
-        // Only signal frame completion (`0`) once no buffered trailing bytes remain,
-        // so callers never drop concatenated frames already consumed from `in_buf`.
-        Ok((written, frame_done && self.input.is_empty()))
     }
 
     /// Consumes any complete RFC 8878 §3.1.2 skippable frames at the front of `self.input`.

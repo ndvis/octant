@@ -152,9 +152,7 @@ fn serve(server: &Server, mount: Arc<Mount>, args: &Args) -> Result<(), String> 
             | std::sync::mpsc::TrySendError::Disconnected(request),
         ) = tx.try_send(request)
         {
-            request
-                .respond(tiny_http::Response::empty(tiny_http::StatusCode(503)))
-                .ok();
+            request.respond(octant_serve::empty(503)).ok();
         }
     }
 }

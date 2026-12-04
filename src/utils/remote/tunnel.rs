@@ -145,10 +145,7 @@ impl Tunnels {
                     // Connecting right now.
                     Err(TryLockError::WouldBlock) => return None,
                 };
-                let due = match entry.tunnel.as_mut() {
-                    Some(tunnel) => !tunnel.alive(),
-                    None => entry.retry_at.is_some_and(|at| Instant::now() >= at),
-                };
+                let due = needs_reconnect(&mut entry);
                 drop(entry);
                 if due {
                     SshTarget::parse(&url).ok().map(|target| (target, slot))
@@ -168,7 +165,7 @@ impl Tunnels {
                         Err(TryLockError::Poisoned(p)) => p.into_inner(),
                         Err(TryLockError::WouldBlock) => return,
                     };
-                    if entry.port.is_none() {
+                    if !needs_reconnect(&mut entry) {
                         return;
                     }
                     match self.connect(&target, &slot, &mut entry) {
@@ -232,6 +229,14 @@ fn new_token() -> Result<String, TunnelError> {
     getrandom::fill(&mut bytes)
         .map_err(|e| TunnelError::Failed(format!("no random token: {e}")))?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+fn needs_reconnect(entry: &mut Entry) -> bool {
+    let due = match entry.tunnel.as_mut() {
+        Some(tunnel) => !tunnel.alive(),
+        None => entry.retry_at.is_some_and(|at| Instant::now() >= at),
+    };
+    entry.port.is_some() && due
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
