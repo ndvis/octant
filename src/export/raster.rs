@@ -13,24 +13,45 @@ pub fn crop_rgba_buffer(
     crop_w: u32,
     crop_h: u32,
 ) -> (Vec<u8>, u32, u32) {
+    if src_w == 0 || src_h == 0 {
+        return (Vec::new(), 0, 0);
+    }
     let crop_x = crop_x.min(src_w.saturating_sub(1));
     let crop_y = crop_y.min(src_h.saturating_sub(1));
     let crop_w = crop_w.min(src_w.saturating_sub(crop_x)).max(1);
     let crop_h = crop_h.min(src_h.saturating_sub(crop_y)).max(1);
 
     let bytes_per_pixel = 4usize;
-    let mut out = vec![0u8; (crop_w as usize) * (crop_h as usize) * bytes_per_pixel];
+    let Some(row_bytes) = (crop_w as usize).checked_mul(bytes_per_pixel) else {
+        return (Vec::new(), 0, 0);
+    };
+    let Some(total_bytes) = row_bytes.checked_mul(crop_h as usize) else {
+        return (Vec::new(), 0, 0);
+    };
+    let mut out = vec![0u8; total_bytes];
 
     for row in 0..crop_h {
-        let src_row = crop_y + row;
-        let src_start = ((src_row * src_w + crop_x) as usize) * bytes_per_pixel;
-        let src_end = src_start + (crop_w as usize) * bytes_per_pixel;
+        let Some(src_row) = crop_y.checked_add(row) else {
+            break;
+        };
+        let Some(src_start) = (src_row as usize)
+            .checked_mul(src_w as usize)
+            .and_then(|n| n.checked_add(crop_x as usize))
+            .and_then(|n| n.checked_mul(bytes_per_pixel))
+        else {
+            break;
+        };
+        let Some(src_end) = src_start.checked_add(row_bytes) else {
+            break;
+        };
+        let dst_start = (row as usize) * row_bytes;
+        let dst_end = dst_start + row_bytes;
 
-        let dst_start = (row as usize) * (crop_w as usize) * bytes_per_pixel;
-        let dst_end = dst_start + (crop_w as usize) * bytes_per_pixel;
-
-        if src_end <= source.len() && dst_end <= out.len() {
-            out[dst_start..dst_end].copy_from_slice(&source[src_start..src_end]);
+        if let (Some(src), Some(dst)) = (
+            source.get(src_start..src_end),
+            out.get_mut(dst_start..dst_end),
+        ) {
+            dst.copy_from_slice(src);
         }
     }
 
@@ -44,9 +65,31 @@ pub fn request_pixels(
     image: &egui::ColorImage,
 ) -> (Vec<u8>, u32, u32) {
     let (w, h) = (image.width() as u32, image.height() as u32);
+    if w == 0 || h == 0 {
+        return (Vec::new(), 0, 0);
+    }
     let (x, y, crop_w, crop_h) = req.compute_crop_rect(w, h);
-    let rgba: Vec<u8> = image.pixels.iter().flat_map(|c| c.to_array()).collect();
-    let (part, crop_w, crop_h) = crop_rgba_buffer(&rgba, w, h, x, y, crop_w, crop_h);
+    let crop_x = x.min(w.saturating_sub(1));
+    let crop_y = y.min(h.saturating_sub(1));
+    let crop_w = crop_w.min(w.saturating_sub(crop_x)).max(1);
+    let crop_h = crop_h.min(h.saturating_sub(crop_y)).max(1);
+
+    let Some(total_bytes) = (crop_w as usize)
+        .checked_mul(crop_h as usize)
+        .and_then(|n| n.checked_mul(4))
+    else {
+        return (Vec::new(), 0, 0);
+    };
+    let mut part = Vec::with_capacity(total_bytes);
+    for row in 0..crop_h {
+        let row_start = (crop_y + row) as usize * (w as usize) + crop_x as usize;
+        let row_end = row_start + crop_w as usize;
+        if let Some(pixels) = image.pixels.get(row_start..row_end) {
+            for c in pixels {
+                part.extend_from_slice(&c.to_array());
+            }
+        }
+    }
     match req.size {
         Some(size) => cover_rgba(part, crop_w, crop_h, size),
         None => (part, crop_w, crop_h),
@@ -88,15 +131,21 @@ pub fn encode_raster_image(
     format: ExportFormat,
     quality: u8,
 ) -> Result<Vec<u8>, String> {
-    if rgba.len() != (width as usize) * (height as usize) * 4 {
+    let expected = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|n| n.checked_mul(4));
+    if expected != Some(rgba.len()) {
+        let expected_u64 = u64::from(width)
+            .saturating_mul(u64::from(height))
+            .saturating_mul(4);
         return Err(format!(
             "Invalid RGBA buffer length: expected {}, got {}",
-            width * height * 4,
+            expected_u64,
             rgba.len()
         ));
     }
 
-    let img = image::RgbaImage::from_raw(width, height, rgba.to_vec())
+    let img = image::ImageBuffer::<image::Rgba<u8>, &[u8]>::from_raw(width, height, rgba)
         .ok_or_else(|| "Failed to construct RGBA image".to_string())?;
     let mut buffer = Vec::new();
     let cursor = Cursor::new(&mut buffer);
@@ -108,11 +157,16 @@ pub fn encode_raster_image(
             buffer = inject_display_p3_chunks(&buffer)?;
         }
         ExportFormat::Jpeg => {
-            let rgb = image::DynamicImage::ImageRgba8(img).to_rgb8();
+            let mut rgb = Vec::with_capacity((width as usize) * (height as usize) * 3);
+            for &[r, g, b, _] in rgba.as_chunks::<4>().0 {
+                rgb.extend_from_slice(&[r, g, b]);
+            }
+            let rgb_img = image::RgbImage::from_raw(width, height, rgb)
+                .ok_or_else(|| "Failed to construct RGB image".to_string())?;
             let mut encoder =
                 image::codecs::jpeg::JpegEncoder::new_with_quality(cursor, quality.clamp(1, 100));
             encoder
-                .encode_image(&rgb)
+                .encode_image(&rgb_img)
                 .map_err(|e| format!("JPEG encoding error: {}", e))?;
         }
         ExportFormat::Webp => {
@@ -184,10 +238,7 @@ fn build_png_chunk(chunk_type: &[u8; 4], data: &[u8]) -> Vec<u8> {
     chunk.extend_from_slice(chunk_type);
     chunk.extend_from_slice(data);
 
-    let mut crc_buf = Vec::with_capacity(4 + data.len());
-    crc_buf.extend_from_slice(chunk_type);
-    crc_buf.extend_from_slice(data);
-    let crc = png_crc32(&crc_buf);
+    let crc = png_crc32(&chunk[4..]);
     chunk.extend_from_slice(&crc.to_be_bytes());
 
     chunk

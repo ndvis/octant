@@ -30,11 +30,19 @@ pub(super) struct Encoding {
 }
 
 impl Encoding {
-    /// The value f16 bits `h` stand for on the GPU (NaN where missing).
+    /// The value f16 bits `h` stand for on the GPU (NaN where missing;
+    /// for a byte atlas, mirrors `to_unorm8`'s clamp and 0 fallback).
     pub fn decode(self, h: u16) -> f32 {
         let x = half::f16::from_bits(h).to_f32();
         match self.byte {
-            true => (x * 255.0).round() * (self.scale / 255.0) + self.offset,
+            true => {
+                let byte = if x.is_finite() {
+                    (x * 255.0).round().clamp(0.0, 255.0)
+                } else {
+                    0.0
+                };
+                byte * (self.scale / 255.0) + self.offset
+            }
             false => x * self.scale + self.offset,
         }
     }

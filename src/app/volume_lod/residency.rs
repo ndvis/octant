@@ -55,6 +55,12 @@ impl<T> Residency<T> {
         self.by_key.contains_key(key)
     }
 
+    /// Whether `insert` for `key` at `generation` would succeed (already
+    /// resident, or a free/evictable slot exists).
+    pub fn can_insert(&self, key: &BrickKey, generation: u64) -> bool {
+        self.by_key.contains_key(key) || self.free_slot(generation).is_some()
+    }
+
     /// Marks `key` as wanted by selection `generation`.
     pub fn touch(&mut self, key: &BrickKey, generation: u64) {
         if let Some(&s) = self.by_key.get(key)

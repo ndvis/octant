@@ -24,6 +24,9 @@ impl Lod {
         generation: u64,
         (gpu, cache): (Gpu, &crate::data::blocks::BlockCache),
     ) -> bool {
+        if !self.residency.can_insert(&key, generation) {
+            return true;
+        }
         let Some(mut cube) = brick_values(self, key, read, &block) else {
             return false;
         };

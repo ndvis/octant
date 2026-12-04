@@ -78,7 +78,10 @@ impl Mesh3DRenderer {
             source: wgpu::ShaderSource::Wgsl(shader_source.into()),
         });
 
-        let num_instances = (width * height) as u32;
+        let num_instances = width
+            .checked_mul(height)
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(0);
 
         let initial_uniforms = Mesh3DUniforms {
             camera: super::camera::OrbitCamera::default().uniform(),
@@ -103,11 +106,13 @@ impl Mesh3DRenderer {
             &initial_uniforms,
         );
 
-        let data_buffer = super::common::create_storage_buffer(
-            device,
-            "Mesh 3D Data Storage Buffer",
-            matrix_data,
-        );
+        let safe_data = if matrix_data.is_empty() {
+            &[0.0f32][..]
+        } else {
+            matrix_data
+        };
+        let data_buffer =
+            super::common::create_storage_buffer(device, "Mesh 3D Data Storage Buffer", safe_data);
 
         let padded_coords_x = pad_coord_buffer(coord_x, width.max(128));
         let padded_coords_y = pad_coord_buffer(coord_y, height.max(128));

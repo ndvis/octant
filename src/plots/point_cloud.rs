@@ -44,13 +44,13 @@ impl PointCloudRenderer {
             source: wgpu::ShaderSource::Wgsl(shader_source.into()),
         });
 
-        let initial_data_safe = if initial_data.is_empty() {
-            vec![50.0; 64 * 64 * 16]
+        let initial_data_safe: std::borrow::Cow<'_, [f32]> = if initial_data.is_empty() {
+            std::borrow::Cow::Owned(vec![50.0; 64 * 64 * 16])
         } else {
-            initial_data.to_vec()
+            std::borrow::Cow::Borrowed(initial_data)
         };
 
-        let instance_count = initial_data_safe.len() as u32;
+        let instance_count = u32::try_from(initial_data_safe.len()).unwrap_or(u32::MAX);
         let depth = super::common::calculate_3d_depth(initial_data_safe.len(), width, height);
 
         let initial_uniforms = PointCloudUniforms {

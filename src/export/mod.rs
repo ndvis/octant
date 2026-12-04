@@ -274,7 +274,9 @@ pub fn save_exported_file(data: &[u8], path: &Path, format: ExportFormat) -> Res
     #[cfg(not(target_arch = "wasm32"))]
     {
         let _ = format;
-        if let Some(parent) = path.parent() {
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
             std::fs::create_dir_all(parent)
                 .map_err(|e| crate::i18n::filled(tr(ExportKey::CreateDirFailed), &[&e]))?;
         }
