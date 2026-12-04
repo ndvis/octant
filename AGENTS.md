@@ -8,6 +8,11 @@ When developing and reviewing code in this repository:
    - Forbid `unwrap()` and `expect()` in production code (use `?`, `let Some(...) = ... else`, or `f32::total_cmp`). The one exception is `expect()` on a value the app cannot run without and nothing could recover from, such as building the shared Tokio runtime at startup (`utils/executor.rs`); never on data, files, the network or user input.
    - Use poison-resilient lock handling (`if let Ok(guard) = ...` or `.unwrap_or_else(|p| p.into_inner())`).
    - Always use checked arithmetic when computing multi-dimensional tensor shape volumes (`shape.iter().try_fold(...)`).
+   - Treat file, network, and user offsets/lengths as untrusted: use `.get()` / `.get_mut()`, checked arithmetic, and `usize::try_from` (never raw `u64 as usize`) so 32-bit `wasm32` never truncates or panics.
+   - When hashing, keying cache state, or copying most fields of a struct, destructure it (`let Self { a, b, c } = self;`) without `..` so adding a field is a compile error wherever it must be accounted for.
+   - Drop a `Result` deliberately with `.ok()`, never `let _ = f();` (so a return-type change breaks the build instead of silently discarding a `Future` or value).
+   - Use `BTreeMap`/`BTreeSet` wherever iteration order reaches hashes, serialized output, exports, or test assertions.
+   - In tests, assert the exact error variant or message (and full expected values) rather than bare `assert!(r.is_err())` or `assert!(r.is_ok())`.
    - Run `cargo fmt --all -- --check` and `cargo clippy --all-targets -- -D warnings`.
    - Development tools kept though nothing calls them: `utils/diagnostics.rs` (`log_gpu_diagnostics`, `log_lod_tile_upload`, called by hand while debugging). Dead-code audits leave it alone.
    - Future work kept though nothing uses it yet: `utils/error.rs` `OctantError`, the typed error meant to replace `BlockStoreError` (`Box<dyn Error>`) and `Result<_, String>`; adopt it backend by backend, starting where callers need to tell failures apart.
