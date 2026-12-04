@@ -1322,8 +1322,7 @@ dependencies = [
 [[package]]
 name = "blusc"
 version = "0.0.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "87bdea4c45eeca575a61391d1e0366102dea6d8b07c34e27d2a1aa2616c0fc67"
+source = "git+https://github.com/lazarusA/blusc?branch=fix%2Fblosc1-bitshuffle-non-mult8#fca811af23e06ddcdee566b84f08b26d63f19567"
 dependencies = [
  "flate2",
  "lz4_flex",
