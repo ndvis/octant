@@ -1,6 +1,7 @@
 //! Vector export generators for SVG (XML) and publication PDF (ISO 32000).
 
 use super::ExportFormat;
+use super::color_profile::{ExportColorProfile, pdf_cal_rgb_color_space};
 use super::raster::encode_raster_image;
 
 /// Generates a clean hybrid or pure vector SVG XML document.
@@ -10,8 +11,10 @@ pub fn generate_svg(
     height: u32,
     title: &str,
     var_name: &str,
+    color_profile: ExportColorProfile,
 ) -> Result<Vec<u8>, String> {
-    let png_bytes = encode_raster_image(rgba, width, height, ExportFormat::Png, 100)?;
+    let png_bytes =
+        encode_raster_image(rgba, width, height, ExportFormat::Png, 100, color_profile)?;
     let base64_png = format!("data:image/png;base64,{}", base64_encode(&png_bytes));
 
     let svg = format!(
@@ -33,8 +36,22 @@ pub fn generate_svg(
 }
 
 /// Generates a standard single-page publication PDF embedding the figure.
-pub fn generate_pdf(rgba: &[u8], width: u32, height: u32, title: &str) -> Result<Vec<u8>, String> {
-    let jpeg_bytes = encode_raster_image(rgba, width, height, ExportFormat::Jpeg, 95)?;
+pub fn generate_pdf(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+    title: &str,
+    color_profile: ExportColorProfile,
+) -> Result<Vec<u8>, String> {
+    // Keep the embedded JPEG stream untagged; PDF declares the color space on the XObject.
+    let jpeg_bytes = encode_raster_image(
+        rgba,
+        width,
+        height,
+        ExportFormat::Jpeg,
+        95,
+        ExportColorProfile::default(),
+    )?;
 
     let mut pdf = Vec::new();
     pdf.extend_from_slice(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n");
@@ -62,8 +79,12 @@ pub fn generate_pdf(rgba: &[u8], width: u32, height: u32, title: &str) -> Result
 
     // 4 0 obj: Image XObject (JPEG)
     offsets.push(pdf.len());
+    let color_space = match color_profile.display_p3_gamma() {
+        Some(gamma) => pdf_cal_rgb_color_space(gamma),
+        None => "/DeviceRGB".to_string(),
+    };
     let img_header = format!(
-        "4 0 obj\n<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length {len} >>\nstream\n",
+        "4 0 obj\n<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace {color_space} /BitsPerComponent 8 /Filter /DCTDecode /Length {len} >>\nstream\n",
         w = width,
         h = height,
         len = jpeg_bytes.len()

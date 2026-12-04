@@ -1,6 +1,8 @@
 //! Raster image encoding (PNG, JPEG, WebP) and color profile chunk injection.
 
 use super::ExportFormat;
+use super::color_profile::{ExportColorProfile, display_p3_icc_profile};
+use image::{ExtendedColorType, ImageEncoder};
 use std::io::Cursor;
 
 /// Crops a sub-rectangle from a raw RGBA8 image buffer.
@@ -123,6 +125,27 @@ pub fn cover_rgba(rgba: Vec<u8>, src_w: u32, src_h: u32, [w, h]: [u32; 2]) -> (V
     )
 }
 
+fn attach_profile<E: ImageEncoder>(
+    encoder: &mut E,
+    color_profile: ExportColorProfile,
+    format_name: &str,
+) -> Result<(), String> {
+    if let Some(gamma) = color_profile.display_p3_gamma() {
+        encoder
+            .set_icc_profile(display_p3_icc_profile(gamma))
+            .map_err(|e| format!("{format_name} ICC profile error: {e}"))?;
+    }
+    Ok(())
+}
+
+fn rgba_to_rgb(rgba: &[u8]) -> Vec<u8> {
+    let mut rgb = Vec::with_capacity((rgba.len() / 4) * 3);
+    for &[r, g, b, _] in rgba.as_chunks::<4>().0 {
+        rgb.extend_from_slice(&[r, g, b]);
+    }
+    rgb
+}
+
 /// Encodes raw RGBA8 image pixels into PNG, JPEG, or WebP byte streams.
 pub fn encode_raster_image(
     rgba: &[u8],
@@ -130,6 +153,7 @@ pub fn encode_raster_image(
     height: u32,
     format: ExportFormat,
     quality: u8,
+    color_profile: ExportColorProfile,
 ) -> Result<Vec<u8>, String> {
     let expected = (width as usize)
         .checked_mul(height as usize)
@@ -145,101 +169,35 @@ pub fn encode_raster_image(
         ));
     }
 
-    let img = image::ImageBuffer::<image::Rgba<u8>, &[u8]>::from_raw(width, height, rgba)
-        .ok_or_else(|| "Failed to construct RGBA image".to_string())?;
     let mut buffer = Vec::new();
     let cursor = Cursor::new(&mut buffer);
-
     match format {
         ExportFormat::Png => {
-            img.write_to(&mut Cursor::new(&mut buffer), image::ImageFormat::Png)
-                .map_err(|e| format!("PNG encoding error: {}", e))?;
-            buffer = inject_display_p3_chunks(&buffer)?;
+            let mut encoder = image::codecs::png::PngEncoder::new(cursor);
+            attach_profile(&mut encoder, color_profile, "PNG")?;
+            encoder
+                .write_image(rgba, width, height, ExtendedColorType::Rgba8)
+                .map_err(|e| format!("PNG encoding error: {e}"))?;
         }
         ExportFormat::Jpeg => {
-            let mut rgb = Vec::with_capacity((width as usize) * (height as usize) * 3);
-            for &[r, g, b, _] in rgba.as_chunks::<4>().0 {
-                rgb.extend_from_slice(&[r, g, b]);
-            }
-            let rgb_img = image::RgbImage::from_raw(width, height, rgb)
-                .ok_or_else(|| "Failed to construct RGB image".to_string())?;
+            let rgb = rgba_to_rgb(rgba);
             let mut encoder =
                 image::codecs::jpeg::JpegEncoder::new_with_quality(cursor, quality.clamp(1, 100));
+            attach_profile(&mut encoder, color_profile, "JPEG")?;
             encoder
-                .encode_image(&rgb_img)
-                .map_err(|e| format!("JPEG encoding error: {}", e))?;
+                .write_image(&rgb, width, height, ExtendedColorType::Rgb8)
+                .map_err(|e| format!("JPEG encoding error: {e}"))?;
         }
         ExportFormat::Webp => {
-            img.write_to(&mut Cursor::new(&mut buffer), image::ImageFormat::WebP)
-                .map_err(|e| format!("WebP encoding error: {}", e))?;
+            let mut encoder = image::codecs::webp::WebPEncoder::new_lossless(cursor);
+            attach_profile(&mut encoder, color_profile, "WebP")?;
+            encoder
+                .write_image(rgba, width, height, ExtendedColorType::Rgba8)
+                .map_err(|e| format!("WebP encoding error: {e}"))?;
         }
         ExportFormat::Svg | ExportFormat::Pdf => {
             return Err("Vector formats (SVG/PDF) use dedicated generators".to_string());
         }
     }
-
     Ok(buffer)
-}
-
-/// Injects Apple Display P3 color primaries (`cHRM`) and Gamma 2.2 (`gAMA`) chunks into a raw PNG byte stream.
-pub fn inject_display_p3_chunks(raw_png: &[u8]) -> Result<Vec<u8>, String> {
-    const PNG_HEADER: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
-    if raw_png.len() < 33 || &raw_png[0..8] != PNG_HEADER {
-        return Err("Invalid PNG data header".to_string());
-    }
-
-    let ihdr_end = 33;
-    if raw_png.len() < ihdr_end || &raw_png[12..16] != b"IHDR" {
-        return Err("Corrupted or unexpected PNG IHDR chunk structure".to_string());
-    }
-
-    let mut chrm_data = Vec::with_capacity(32);
-    chrm_data.extend_from_slice(&31270u32.to_be_bytes());
-    chrm_data.extend_from_slice(&32900u32.to_be_bytes());
-    chrm_data.extend_from_slice(&68000u32.to_be_bytes());
-    chrm_data.extend_from_slice(&32000u32.to_be_bytes());
-    chrm_data.extend_from_slice(&26500u32.to_be_bytes());
-    chrm_data.extend_from_slice(&69000u32.to_be_bytes());
-    chrm_data.extend_from_slice(&15000u32.to_be_bytes());
-    chrm_data.extend_from_slice(&6000u32.to_be_bytes());
-    let chrm_chunk = build_png_chunk(b"cHRM", &chrm_data);
-
-    let mut gama_data = Vec::with_capacity(4);
-    gama_data.extend_from_slice(&45455u32.to_be_bytes());
-    let gama_chunk = build_png_chunk(b"gAMA", &gama_data);
-
-    let mut output = Vec::with_capacity(raw_png.len() + chrm_chunk.len() + gama_chunk.len());
-    output.extend_from_slice(&raw_png[..ihdr_end]);
-    output.extend_from_slice(&chrm_chunk);
-    output.extend_from_slice(&gama_chunk);
-    output.extend_from_slice(&raw_png[ihdr_end..]);
-
-    Ok(output)
-}
-
-fn png_crc32(data: &[u8]) -> u32 {
-    let mut crc: u32 = 0xFFFF_FFFF;
-    for &byte in data {
-        crc ^= byte as u32;
-        for _ in 0..8 {
-            if (crc & 1) != 0 {
-                crc = (crc >> 1) ^ 0xEDB8_8320;
-            } else {
-                crc >>= 1;
-            }
-        }
-    }
-    !crc
-}
-
-fn build_png_chunk(chunk_type: &[u8; 4], data: &[u8]) -> Vec<u8> {
-    let mut chunk = Vec::with_capacity(4 + 4 + data.len() + 4);
-    chunk.extend_from_slice(&(data.len() as u32).to_be_bytes());
-    chunk.extend_from_slice(chunk_type);
-    chunk.extend_from_slice(data);
-
-    let crc = png_crc32(&chunk[4..]);
-    chunk.extend_from_slice(&crc.to_be_bytes());
-
-    chunk
 }

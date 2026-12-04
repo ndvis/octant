@@ -58,6 +58,7 @@ impl OctantApp {
             target,
             roi: self.roi_crop_box,
             jpeg_quality: self.export_settings.jpeg_quality,
+            color_profile: self.export_settings.color_profile,
             copy_to_clipboard,
             output_path: if output_path.as_os_str().is_empty() {
                 None
