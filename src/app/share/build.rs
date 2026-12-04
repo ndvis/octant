@@ -80,6 +80,7 @@ impl OctantApp {
         pair(&mut q, "cmap", &cmap);
         self.composite_pairs(sel, &mut q);
         self.style_pairs(&mut q);
+        self.coastlines_pair(sel.plot_type, &mut q);
         if let Some(view) = self.view_value(sel) {
             pair(&mut q, "view", &view);
         }
@@ -230,7 +231,7 @@ fn base() -> String {
 }
 
 /// `v` with at most `places` decimals, without trailing zeros (`-0` as `0`).
-fn round(v: f32, places: i32) -> f32 {
+pub(super) fn round(v: f32, places: i32) -> f32 {
     let scale = 10f32.powi(places);
     let r = (v * scale).round() / scale;
     if r == 0.0 { 0.0 } else { r }

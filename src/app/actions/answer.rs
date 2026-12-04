@@ -4,7 +4,7 @@
 use super::{DimRole, Done, Failure, NameKind};
 use crate::app::layers::LevelChoice;
 use crate::i18n::{
-    DatasetKey, ExportKey, KeymapKey, PlaybackKey, PlotKey, VariablesKey, filled, tr,
+    DatasetKey, ExportKey, KeymapKey, PlaybackKey, PlotKey, SettingsKey, VariablesKey, filled, tr,
 };
 use crate::ui::toast::{Notice, Severity};
 
@@ -62,6 +62,7 @@ pub(super) fn done_text(done: &Done) -> String {
         Done::LevelSet(LevelChoice::Pinned(n)) => filled(tr(VariablesKey::LevelN), &[n]),
         Done::CompositeSet => tr(PlaybackKey::VoiceDidComposite).to_string(),
         Done::ColorStyleSet => tr(PlaybackKey::VoiceDidColors).to_string(),
+        Done::CoastlinesSet => tr(SettingsKey::Coastlines).to_string(),
     }
 }
 

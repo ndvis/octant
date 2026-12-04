@@ -38,6 +38,7 @@ impl eframe::App for OctantApp {
         // 1. Drain completed block-cache prefetch results and arrived coordinates.
         self.poll_block_prefetch_results();
         self.poll_coordinate_results();
+        self.poll_coastline_receiver();
 
         // 2. Playback Animation Timer Loop
         let is_minimized = ctx.input(|i| {
@@ -88,6 +89,9 @@ impl eframe::App for OctantApp {
 
         // 4. Drawing Canvas Area with Aspect Data Ratio
         super::canvas::render_canvas(self, ui, canvas_rect);
+        if self.coastline_is_loading {
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+        }
         crate::ui::keyboard::focus::end_frame(&ctx);
     }
 }

@@ -84,6 +84,7 @@ pub enum Done {
     LevelSet(crate::app::layers::LevelChoice),
     CompositeSet,
     ColorStyleSet,
+    CoastlinesSet,
     ViewReset,
 }
 
