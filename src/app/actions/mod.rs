@@ -15,6 +15,7 @@ mod ask_tests;
 mod axes;
 mod camera;
 mod candidates;
+mod coastlines;
 mod coord_match;
 #[cfg(test)]
 mod dates_tests;
@@ -49,6 +50,7 @@ mod view;
 use serde::{Deserialize, Serialize};
 
 pub(crate) use candidates::plot_type_id;
+pub use coastlines::CoastlineSetting;
 pub(crate) use coord_match::value_text;
 use outcome::resolved;
 pub use outcome::{Done, Failure, NameKind, Outcome};
@@ -183,6 +185,12 @@ pub enum AppAction {
     SetColorStyle {
         #[serde(flatten)]
         style: ColorSetting,
+    },
+    /// Geographic coastline overlay: on or off, resolution, color, width and
+    /// domain cropping.
+    SetCoastlines {
+        #[serde(flatten)]
+        coastlines: CoastlineSetting,
     },
     ResetView,
     /// Zooms the heatmap to show dimension x from `x_from` to `x_to` and y

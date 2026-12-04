@@ -128,6 +128,8 @@ impl OctantApp {
             Some("coordinates")
         } else if self.metadata_rx.is_some() {
             Some("metadata")
+        } else if self.coastline_is_loading {
+            Some("coastlines")
         } else if !self.view_settled() {
             Some("the view's finer detail")
         } else if !self.commands_idle() {

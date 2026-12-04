@@ -77,8 +77,8 @@ pub struct OctantApp {
     pub coastline_3d_renderer: Option<Arc<Coastline3DRenderer>>,
     /// Current LOD loaded in the GPU buffer.
     pub coastline_current_lod: crate::plots::CoastlineLod,
-    /// Receiver for background coastline LOD downloads.
-    pub coastline_rx: Option<crate::plots::CoastlineReceiver>,
+    /// In-flight coastline LOD download and its receiver.
+    pub coastline_rx: Option<(crate::plots::CoastlineLod, crate::plots::CoastlineReceiver)>,
     /// Whether a higher LOD coastline is currently downloading.
     pub coastline_is_loading: bool,
     /// Whether to clip coastlines strictly to the spatial boundary of the active dataset.

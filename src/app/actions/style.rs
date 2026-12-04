@@ -242,7 +242,7 @@ fn switchable(text: Option<&str>, what: &str) -> Result<Option<Option<[f32; 4]>>
 }
 
 /// `rrggbb` or `rrggbbaa` as RGBA fractions.
-fn rgba(hex: &str) -> Option<[f32; 4]> {
+pub(super) fn rgba(hex: &str) -> Option<[f32; 4]> {
     let hex = hex.trim().trim_start_matches('#');
     if !hex.is_ascii() || !matches!(hex.len(), 6 | 8) {
         return None;

@@ -5,7 +5,7 @@
 use super::parse_share;
 use super::tests::{app_of, apply, replay};
 use crate::app::OctantApp;
-use crate::app::actions::{AppAction, ChannelSetting, CompositeSetting};
+use crate::app::actions::{AppAction, ChannelSetting, CoastlineSetting, CompositeSetting};
 use crate::data::ome::ChannelFamily;
 use crate::utils::colormap::ColorScale;
 
@@ -199,4 +199,157 @@ fn a_log_scale_over_a_range_through_zero_stays_linear() {
         warned.eq([crate::ui::toast::Severity::Warning]),
         "and says why"
     );
+}
+
+/// `t2m(lat, lon)` geographic grid (no channel axis, so coastlines draw).
+fn geo_app(target: &str) -> OctantApp {
+    use crate::app::test_support::{write_array, write_coordinate};
+    use serde_json::json;
+    let store = std::sync::Arc::new(zarrs::storage::store::MemoryStore::new());
+    write_array(&store, "t2m", &["lat", "lon"], &[5, 4], &[5, 4]);
+    write_coordinate(&store, "lat", &[10.0, 20.0, 30.0, 40.0, 50.0], json!({}));
+    write_coordinate(&store, "lon", &[0.0, 90.0, 180.0, 270.0], json!({}));
+    app_of(store, target)
+}
+
+#[test]
+fn coastlines_round_trip_in_share_links() {
+    let src = "https://share.test/geo.zarr";
+    let mut first = geo_app(src);
+    apply(&mut first, &format!("?src={src}&var=t2m"));
+    assert!(
+        !first
+            .share_link()
+            .unwrap_or_default()
+            .contains("coastlines="),
+        "off by default"
+    );
+
+    first.show_coastlines = true;
+    let default_link = first.share_link().unwrap_or_default();
+    assert!(
+        default_link.contains("&coastlines=on"),
+        "default coastlines: {default_link}"
+    );
+    let mut second = geo_app(src);
+    apply(&mut second, &default_link);
+    assert!(second.show_coastlines);
+    assert_eq!(second.coastline_color, None);
+    assert_eq!(second.coastline_line_width, 1.0);
+    assert!(second.coastline_crop_to_data_domain);
+    assert_eq!(second.share_link().unwrap_or_default(), default_link);
+
+    first.coastline_color = Some([1.0, 0.0, 0.0, 1.0]);
+    first.coastline_line_width = 2.5;
+    first.coastline_crop_to_data_domain = false;
+    let custom_link = first.share_link().unwrap_or_default();
+    assert!(
+        custom_link.contains("&coastlines=ff0000ff:2.5:full"),
+        "custom coastlines: {custom_link}"
+    );
+    let mut third = geo_app(src);
+    apply(&mut third, &custom_link);
+    assert!(third.show_coastlines);
+    assert_eq!(third.coastline_color, Some([1.0, 0.0, 0.0, 1.0]));
+    assert_eq!(third.coastline_line_width, 2.5);
+    assert!(!third.coastline_crop_to_data_domain);
+    assert_eq!(third.share_link().unwrap_or_default(), custom_link);
+
+    apply(&mut third, &format!("?src={src}&var=t2m&coastlines=off"));
+    assert!(!third.show_coastlines);
+}
+
+#[test]
+fn coastlines_parse_lod_and_options() {
+    let coastline = |link: &str| {
+        parse_share(link)?.into_iter().find_map(|a| match a {
+            AppAction::SetCoastlines { coastlines } => Some(coastlines),
+            _ => None,
+        })
+    };
+    assert_eq!(
+        coastline("?src=https://x/a.zarr&var=r&coastlines=on"),
+        Some(CoastlineSetting {
+            enabled: true,
+            ..CoastlineSetting::default()
+        })
+    );
+    assert_eq!(
+        coastline("?src=https://x/a.zarr&var=r&coastlines=off"),
+        Some(CoastlineSetting {
+            enabled: false,
+            ..CoastlineSetting::default()
+        })
+    );
+    assert_eq!(
+        coastline("?src=https://x/a.zarr&var=r&coastlines=10m:00ff0080:2:full"),
+        Some(CoastlineSetting {
+            enabled: true,
+            lod: Some("10m".into()),
+            color: Some("00ff0080".into()),
+            width: Some(2.0),
+            crop: Some(false),
+        })
+    );
+    assert_eq!(
+        coastline("?src=https://x/a.zarr&var=r&coastlines=%23ff0000"),
+        Some(CoastlineSetting {
+            enabled: true,
+            color: Some("ff0000".into()),
+            ..CoastlineSetting::default()
+        })
+    );
+    assert_eq!(
+        coastline("?src=https://x/a.zarr&var=r&coastlines=:::"),
+        None
+    );
+    // An invalid token is preserved even when followed by a valid LOD so
+    // `set_coastlines` rejects it instead of silently accepting it.
+    let bogus = coastline("?src=https://x/a.zarr&var=r&coastlines=bogus:50m").expect("action");
+    assert_eq!(bogus.lod.as_deref(), Some("bogus"));
+    let mut app = geo_app("https://share.test/geo.zarr");
+    assert_eq!(
+        app.dispatch(AppAction::SetCoastlines { coastlines: bogus }),
+        Err(crate::app::actions::Failure::NoValue {
+            dim: "coastlines".into(),
+            value: "bogus".into(),
+        })
+    );
+}
+
+#[test]
+fn coastlines_lod_serialization_and_reload_cancellation() {
+    let src = "https://share.test/geo.zarr";
+    let mut app = geo_app(src);
+    apply(&mut app, &format!("?src={src}&var=t2m"));
+    app.show_coastlines = true;
+    app.coastline_current_lod = crate::plots::CoastlineLod::Lod50m;
+    assert!(
+        app.share_link()
+            .unwrap_or_default()
+            .contains("&coastlines=50m")
+    );
+    app.coastline_current_lod = crate::plots::CoastlineLod::Lod10m;
+    assert!(
+        app.share_link()
+            .unwrap_or_default()
+            .contains("&coastlines=10m")
+    );
+
+    // Requesting the already-active LOD cancels any stale in-flight download.
+    let (_tx, rx) = std::sync::mpsc::channel();
+    app.coastline_rx = Some((crate::plots::CoastlineLod::Lod50m, rx));
+    app.coastline_is_loading = true;
+    app.reload_coastline_lod(crate::plots::CoastlineLod::Lod10m);
+    assert!(!app.coastline_is_loading);
+    assert!(app.coastline_rx.is_none());
+
+    // A disconnected channel clears loading state instead of stalling forever.
+    let (tx, rx) = std::sync::mpsc::channel();
+    drop(tx);
+    app.coastline_rx = Some((crate::plots::CoastlineLod::Lod50m, rx));
+    app.coastline_is_loading = true;
+    app.poll_coastline_receiver();
+    assert!(!app.coastline_is_loading);
+    assert!(app.coastline_rx.is_none());
 }

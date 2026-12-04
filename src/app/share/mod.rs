@@ -26,6 +26,7 @@ mod build;
 pub(crate) use build::pair;
 #[cfg(test)]
 mod camera_tests;
+mod coastlines;
 #[cfg(test)]
 mod level_tests;
 mod loopback;
@@ -45,7 +46,7 @@ mod values;
 mod view_tests;
 
 /// Keys that are no dimension; `dim.<key>` names a dimension called so.
-const KEYS: [&str; 21] = [
+const KEYS: [&str; 22] = [
     "src",
     "var",
     "multiscale_level",
@@ -64,6 +65,7 @@ const KEYS: [&str; 21] = [
     "nan",
     "low",
     "high",
+    "coastlines",
     "view",
     "camera",
     "overlay",
@@ -168,6 +170,7 @@ fn look_actions(pairs: &[(String, String)]) -> Vec<AppAction> {
         });
     }
     actions.extend(style::style_action(|key| last(key).cloned()));
+    actions.extend(coastlines::coastlines_action(text("coastlines")));
     if let Some(view) = last("view").and_then(|v| view_action(v)) {
         actions.push(view);
     }

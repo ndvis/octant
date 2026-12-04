@@ -63,8 +63,7 @@ impl OctantApp {
         self.ensure_coastline_renderer();
     }
 
-    /// Builds the 2D coastline renderer once, at the coarsest LOD (finer
-    /// ones load in the background).
+    /// Builds the 2D coastline renderer once, at the active coastline LOD.
     fn ensure_coastline_renderer(&mut self) {
         if self.coastline_renderer.is_some() {
             return;
@@ -72,10 +71,9 @@ impl OctantApp {
         let Some(rs) = &self.wgpu_render_state else {
             return;
         };
-        let buf = crate::plots::load_coastline_sync(CoastlineLod::Lod110m);
+        let buf = crate::plots::load_coastline_sync(self.coastline_current_lod);
         let renderer = CoastlineRenderer::new(&rs.device, rs.target_format, buf.as_slice());
         self.coastline_renderer = Some(Arc::new(renderer));
-        self.coastline_current_lod = CoastlineLod::Lod110m;
     }
 }
 

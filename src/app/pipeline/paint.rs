@@ -184,12 +184,13 @@ impl OctantApp {
     }
 
     /// Polls the asynchronous coastline receiver and hot-swaps GPU buffers upon completion.
-    fn poll_coastline_receiver(&mut self) {
-        let Some(rx) = &self.coastline_rx else { return };
+    pub(crate) fn poll_coastline_receiver(&mut self) {
+        let Some((_, rx)) = &self.coastline_rx else {
+            return;
+        };
         match rx.try_recv() {
             Ok(result) => {
-                self.coastline_rx = None;
-                self.coastline_is_loading = false;
+                self.cancel_coastline_load();
                 match result {
                     Ok((lod, verts)) => {
                         if let Some(wgpu_state) = &self.wgpu_render_state {
@@ -214,8 +215,7 @@ impl OctantApp {
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                self.coastline_rx = None;
-                self.coastline_is_loading = false;
+                self.cancel_coastline_load();
                 log::warn!("Coastline loader channel disconnected before delivering vertices");
             }
         }
@@ -231,7 +231,6 @@ impl OctantApp {
         gpu_zoom: f32,
         gpu_aspect_scale: [f32; 2],
     ) {
-        self.poll_coastline_receiver();
         let canvas_plot_type = self.effective_canvas_plot_type();
         self.release_idle_oit_frames(canvas_plot_type);
 
