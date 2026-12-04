@@ -28,8 +28,8 @@ exclude = [
 [dependencies]
 # Random tunnel tokens (`utils/remote/tunnel.rs`); the web build adds `wasm_js`.
 getrandom = "0.4"
-egui = { version = "0.37.0", features = ["default_fonts"] }
-eframe = { version = "0.37.0", features = ["persistence", "wgpu"] }
+egui = { version = "0.38.0", features = ["default_fonts"] }
+eframe = { version = "0.38.0", features = ["persistence", "wgpu"] }
 wgpu = { version = "30.0.1", features = ["webgpu", "webgl"] }
 bytemuck = { version = "1.25", features = ["derive"] }
 glam = { version = "0.33", features = ["bytemuck"] }
@@ -91,7 +91,7 @@ md-5 = "0.11"
 sys-locale = "0.3"
 # System fonts for characters no loaded font draws, asked for the Han font's
 # locale (`ui/fonts/system_provider.rs`); eframe's own instance is turned off.
-egui_system_font_provider = "0.37.0"
+egui_system_font_provider = "0.38.0"
 # Only for `cargo run --features font-tools --bin subset_fonts`.
 allsorts = { version = "0.17", default-features = false, features = ["flate2_rust"], optional = true }
 crc32fast = "1.5"

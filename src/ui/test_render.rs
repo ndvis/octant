@@ -17,14 +17,15 @@ fn premul(c: Color32) -> [f32; 4] {
 
 /// Bilinear sample of the font atlas (egui draws small discs from it).
 fn sample(atlas: &egui::ColorImage, u: f32, v: f32) -> [f32; 4] {
-    let [w, h] = atlas.size;
+    let [w, h] = atlas.resolution();
     let (x, y) = (u * w as f32 - 0.5, v * h as f32 - 0.5);
     let (x0, y0) = (x.floor(), y.floor());
     let (fx, fy) = (x - x0, y - y0);
+    let pixels = atlas.pixels();
     let at = |dx: f32, dy: f32| {
         let xi = ((x0 + dx).max(0.0) as usize).min(w - 1);
         let yi = ((y0 + dy).max(0.0) as usize).min(h - 1);
-        premul(atlas.pixels[yi * w + xi])
+        premul(pixels[yi * w + xi])
     };
     let (a, b, c, d) = (at(0.0, 0.0), at(1.0, 0.0), at(0.0, 1.0), at(1.0, 1.0));
     std::array::from_fn(|k| {

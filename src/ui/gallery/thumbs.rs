@@ -163,7 +163,7 @@ mod tests {
         let encoder = image::codecs::webp::WebPEncoder::new_lossless(&mut bytes);
         let encoded = picture.write_with_encoder(encoder);
         assert!(encoded.is_ok(), "{encoded:?}");
-        let decoded = super::decode(&bytes).map(|i| i.size);
+        let decoded = super::decode(&bytes).map(|i| i.resolution());
         assert_eq!(decoded, Ok([400, 225]));
         assert!(super::decode(b"not a picture").is_err());
     }

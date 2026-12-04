@@ -22,7 +22,7 @@ impl SwatchAtlas {
         let mut image = ColorImage::filled([LUT_SIZE, rows], Color32::BLACK);
         registry::for_each_lut(|id, lut| {
             let start = id as usize * LUT_SIZE;
-            if let Some(dst) = image.pixels.get_mut(start..start + LUT_SIZE) {
+            if let Some(dst) = image.pixels_mut().get_mut(start..start + LUT_SIZE) {
                 fill_row(dst, lut);
             }
         });
@@ -63,7 +63,7 @@ pub struct PreviewSwatch {
 impl PreviewSwatch {
     pub fn set(&mut self, ctx: &egui::Context, lut: &Lut) {
         let mut image = ColorImage::filled([LUT_SIZE, 1], Color32::BLACK);
-        fill_row(&mut image.pixels, lut);
+        fill_row(image.pixels_mut(), lut);
         match &mut self.texture {
             Some(tex) => tex.set(image, TextureOptions::LINEAR),
             None => {
