@@ -138,6 +138,9 @@ fn march(
     let step = (0..3)
         .map(|i| place.aspect[i] / n[i].max(1) as f32)
         .fold(f32::MAX, f32::min);
+    if !(step > 0.0 && step.is_finite()) {
+        return;
+    }
     let steps = step / REFERENCE_STEP;
     let (mut t, mut acc) = (t0.max(0.0), 0.0);
     while t < t1 && acc < OPAQUE {

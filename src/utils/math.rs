@@ -56,7 +56,8 @@ pub fn xorshift64_f32(seed: &mut u64) -> f32 {
 /// Infers 3D volume/grid depth dimension from total elements count and 2D grid dimensions.
 #[inline]
 pub fn calculate_3d_depth(total_len: usize, width: u32, height: u32) -> u32 {
-    (total_len as u32 / (width.max(1) * height.max(1))).max(1)
+    let area = u64::from(width.max(1)).saturating_mul(u64::from(height.max(1)));
+    ((total_len as u64) / area.max(1)).clamp(1, u64::from(u32::MAX)) as u32
 }
 
 /// Zoom factor of `scroll` points of smoothed mouse wheel scrolling.

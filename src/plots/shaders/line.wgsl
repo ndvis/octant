@@ -3,6 +3,7 @@ struct LineVertexOutput {
     @location(0) @interpolate(flat) cell_index: u32,
     @location(1) @interpolate(flat) line_index: u32,
     @location(2) raw_val: f32,
+    @location(3) valid: f32,
 };
 
 struct ScatterVertexOutput {
@@ -44,6 +45,11 @@ const CORNERS = array<vec2<f32>, 6>(
     vec2<f32>(-1.0,  1.0),
 );
 
+/// IEEE-754 finiteness check (rejects NaN and +/-Inf while accepting large finite floats).
+fn is_finite_f32(bits: u32) -> bool {
+    return (bits & 0x7f800000u) != 0x7f800000u;
+}
+
 @vertex
 fn vs_main(
     @builtin(vertex_index) vertex_idx: u32,
@@ -56,10 +62,12 @@ fn vs_main(
     let max_data_idx = arrayLength(&data_buffer) - 1u;
     out.line_index = data_buffer[min(line_offset, max_data_idx)];
     let safe_idx = min(line_offset + 1u + vertex_idx, max_data_idx);
-    let raw_val = bitcast<f32>(data_buffer[safe_idx]);
+    let raw_bits = data_buffer[safe_idx];
+    let raw_val = bitcast<f32>(raw_bits);
     out.raw_val = raw_val;
 
-    let is_valid = raw_val == raw_val && abs(raw_val) < 1e30;
+    let is_valid = is_finite_f32(raw_bits);
+    out.valid = select(0.0, 1.0, is_valid);
 
     let cmin = uniforms.color.cmin;
     let cmax = uniforms.color.cmax;
@@ -71,16 +79,16 @@ fn vs_main(
         uniforms.profile_length > 1u
     );
 
-    let norm_y = select(-1.0, clamp(((raw_val - cmin) / range) * 2.0 - 1.0, -1.0, 1.0), is_valid);
+    let norm_y = select(0.0, clamp(((raw_val - cmin) / range) * 2.0 - 1.0, -1.0, 1.0), is_valid);
     let pos = vec2<f32>(norm_x, norm_y);
 
     // Apply dynamic viewport padding: map NDC [-1.0, 1.0] within padded region
     let padded_pos = pos * (vec2<f32>(1.0, 1.0) - uniforms.viewport_padding);
     let transformed_pos = padded_pos * uniforms.zoom + uniforms.pan;
 
-    // Hardware clipping: if vertex value is NaN or infinite, place clip_z outside [0, 1] NDC range to cull
-    let clip_z = select(2.0, 0.0, is_valid);
-    out.clip_position = vec4<f32>(transformed_pos, clip_z, 1.0);
+    // Keep clip_z inside [0, 1] so hardware clipping does not draw partial spikes
+    // toward an invalid neighbour; `fs_main` discards any segment with `valid < 1.0`.
+    out.clip_position = vec4<f32>(transformed_pos, 0.0, 1.0);
 
     return out;
 }
@@ -98,6 +106,9 @@ fn series_t(i: u32) -> f32 {
 
 @fragment
 fn fs_main(in: LineVertexOutput) -> @location(0) vec4<f32> {
+    if (in.valid < 0.999) {
+        discard;
+    }
     if (uniforms.use_custom_color != 0u) {
         return uniforms.line_color;
     }
@@ -122,10 +133,11 @@ fn vs_scatter(
     let max_data_idx = arrayLength(&data_buffer) - 1u;
     out.line_index = data_buffer[min(line_offset, max_data_idx)];
     let safe_idx = min(line_offset + 1u + pt_idx, max_data_idx);
-    let raw_val = bitcast<f32>(data_buffer[safe_idx]);
+    let raw_bits = data_buffer[safe_idx];
+    let raw_val = bitcast<f32>(raw_bits);
     out.raw_val = raw_val;
 
-    let is_valid = raw_val == raw_val && abs(raw_val) < 1e30;
+    let is_valid = is_finite_f32(raw_bits);
 
     let cmin = uniforms.color.cmin;
     let cmax = uniforms.color.cmax;

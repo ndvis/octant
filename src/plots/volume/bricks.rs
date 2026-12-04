@@ -138,16 +138,25 @@ impl BrickTextures {
         self.version.fetch_add(1, Ordering::Relaxed);
     }
 
-    /// Linear slot index (`x` fastest).
-    fn slot_index(&self, slot: [u32; 3]) -> u64 {
-        let [sx, sy, _] = self.slots;
-        u64::from(slot[0] + sx * (slot[1] + sy * slot[2]))
+    /// Linear slot index (`x` fastest), or `None` if `slot` is out of bounds.
+    fn checked_slot_index(&self, slot: [u32; 3]) -> Option<u64> {
+        let [sx, sy, sz] = self.slots;
+        if slot[0] >= sx || slot[1] >= sy || slot[2] >= sz {
+            return None;
+        }
+        let yz = u64::from(slot[2])
+            .checked_mul(u64::from(sy))?
+            .checked_add(u64::from(slot[1]))?;
+        yz.checked_mul(u64::from(sx))?
+            .checked_add(u64::from(slot[0]))
     }
 
     /// Records `slot`'s value range (`min`, `max`) and whether it has
     /// missing voxels, which rays skip it by.
     pub fn write_range(&self, queue: &wgpu::Queue, slot: [u32; 3], range: [f32; 2], missing: bool) {
-        let index = self.slot_index(slot);
+        let Some(index) = self.checked_slot_index(slot) else {
+            return;
+        };
         let texel = [range[0], range[1], f32::from(u8::from(missing)), 0.0];
         queue.write_buffer(&self.ranges, index * 16, bytemuck::bytes_of(&texel));
         self.version.fetch_add(1, Ordering::Relaxed);
@@ -156,7 +165,13 @@ impl BrickTextures {
     /// Records `slot`'s sub-block ranges (`SUBS_PER_BRICK` of
     /// `[min, max, missing, 0]`, x fastest).
     pub fn write_subs(&self, queue: &wgpu::Queue, slot: [u32; 3], subs: &[[f32; 4]]) {
-        let offset = self.slot_index(slot) * SUBS_PER_BRICK * 16;
+        if (subs.len() as u64) > SUBS_PER_BRICK {
+            return;
+        }
+        let Some(index) = self.checked_slot_index(slot) else {
+            return;
+        };
+        let offset = index * SUBS_PER_BRICK * 16;
         queue.write_buffer(&self.subs, offset, bytemuck::cast_slice(subs));
         self.version.fetch_add(1, Ordering::Relaxed);
     }
@@ -182,13 +197,30 @@ impl BrickTextures {
         self.slots == slots && self.grid == grid && self.kind == texel
     }
 
-    /// Points every table cell at nothing (bricks are placed anew).
+    /// Points every table cell at nothing (bricks are placed anew),
+    /// streaming zeros in bounded Z-slabs so clearing never allocates
+    /// the full 3D table on the CPU.
     pub fn clear_table(&self, queue: &wgpu::Queue) {
-        let cells = self.grid.map(|g| 0..g);
-        let Some(count) = table_cells(self.grid) else {
+        const CLEAR_BUDGET_TEXELS: usize = 1 << 18; // 1 MiB of [u8; 4]
+        let [gx, gy, gz] = self.grid;
+        if table_cells(self.grid).is_none() || gx == 0 || gy == 0 || gz == 0 {
+            return;
+        }
+        let Some(plane) = (gx as usize).checked_mul(gy as usize) else {
             return;
         };
-        self.write_table(queue, &cells, &vec![[0u8; 4]; count]);
+        let slab_z = (CLEAR_BUDGET_TEXELS / plane.max(1)).max(1).min(gz as usize);
+        let Some(buf_len) = plane.checked_mul(slab_z) else {
+            return;
+        };
+        let zeros = vec![[0u8; 4]; buf_len];
+        let mut z = 0u32;
+        while z < gz {
+            let z_end = z.saturating_add(slab_z as u32).min(gz);
+            let texels = plane * (z_end - z) as usize;
+            self.write_table(queue, &[0..gx, 0..gy, z..z_end], &zeros[..texels]);
+            z = z_end;
+        }
     }
 
     /// Whether the atlas holds a composite's colors.
