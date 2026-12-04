@@ -3678,7 +3678,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure"
 version = "0.48.0"
-source = "git+https://github.com/lazarusA/hdf5-pure?branch=chunk-index-window#956c138057974367261e758b9bf954910dbe079f"
+source = "git+https://github.com/lazarusA/hdf5-pure?branch=chunk-index-window#ba0033314b424488d7df9c840897acb780b49b4a"
 dependencies = [
  "hdf5-pure-core",
  "hdf5-pure-filter",
@@ -3689,12 +3689,12 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-core"
 version = "0.48.0"
-source = "git+https://github.com/lazarusA/hdf5-pure?branch=chunk-index-window#956c138057974367261e758b9bf954910dbe079f"
+source = "git+https://github.com/lazarusA/hdf5-pure?branch=chunk-index-window#ba0033314b424488d7df9c840897acb780b49b4a"
 
 [[package]]
 name = "hdf5-pure-filter"
 version = "0.48.0"
-source = "git+https://github.com/lazarusA/hdf5-pure?branch=chunk-index-window#956c138057974367261e758b9bf954910dbe079f"
+source = "git+https://github.com/lazarusA/hdf5-pure?branch=chunk-index-window#ba0033314b424488d7df9c840897acb780b49b4a"
 dependencies = [
  "flate2",
  "hdf5-pure-core",
@@ -3703,7 +3703,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-format"
 version = "0.48.0"
-source = "git+https://github.com/lazarusA/hdf5-pure?branch=chunk-index-window#956c138057974367261e758b9bf954910dbe079f"
+source = "git+https://github.com/lazarusA/hdf5-pure?branch=chunk-index-window#ba0033314b424488d7df9c840897acb780b49b4a"
 dependencies = [
  "byteorder",
  "hdf5-pure-core",
@@ -3712,7 +3712,7 @@ dependencies = [
 [[package]]
 name = "hdf5-pure-space"
 version = "0.48.0"
-source = "git+https://github.com/lazarusA/hdf5-pure?branch=chunk-index-window#956c138057974367261e758b9bf954910dbe079f"
+source = "git+https://github.com/lazarusA/hdf5-pure?branch=chunk-index-window#ba0033314b424488d7df9c840897acb780b49b4a"
 dependencies = [
  "hdf5-pure-core",
 ]
