@@ -12,7 +12,9 @@ is bricked (`setup.rs` `volume_lod_context`) when it is a volume of a
 multiscale variable at the Auto level, x, y and z resolved, not playing or
 animated along x, y or z. Any mode, composites included. It stays dense,
 with a notice once per variable and reason (`reset.rs` `warn_lod_off`,
-`setup.rs` `Off`), when the roots would fill more than half the atlas,
+`setup.rs` `Off`), when even the coarsest aligned level's roots would fill more
+than half the atlas (when the plotted level's do, `choose_roots` steps to a
+coarser aligned level),
 when the levels do not brick the table (`Bricks::aligned`: whole factors,
 brick edges within half a level cell of a table cell's), for integer ids
 spanning more than f16 holds apart (`placement.rs` `wide_integers`), or
@@ -44,7 +46,9 @@ renderer and its atlas are kept when they fit (`composite.rs`
   offset by half a cell partition exactly; `cells(key)` are the table cells
   a brick covers, `children(key)` the next level's bricks over them.
 - The roots are the plotted level's bricks over the window (`select.rs`
-  `root_bricks`), pinned in the atlas.
+  `root_bricks`), or the finest coarser aligned level's when the plotted
+  level's would fill more than half the atlas (`setup.rs` `choose_roots`),
+  pinned in the atlas.
 
 ## Residency (`residency.rs`)
 
@@ -109,7 +113,7 @@ bricks no longer wanted are cancelled (`fetch.rs` `drop_unwanted_reads`).
   and never asked again (`Lod::unreadable`).
 - Arrivals wait in `arrived` and are placed every `PLACE_EVERY` (0.1 s)
   within `PLACE_BUDGET` (6 ms) of the frame.
-- Encoding (`setup.rs` `atlas_encoding`): scalar bricks as f16 of
+- Encoding (`placement.rs` `atlas_encoding`): scalar bricks as f16 of
   `(v - offset) / scale` over the plotted volume's range in an `R16Float`
   atlas, NaN where missing, saturating past f16's range; 8-bit integer data whose plotted values are
   all whole and within the type's 256, none missing (packed data is not), as
@@ -191,9 +195,8 @@ the dense one with `sample_bricked.wgsl` and `walk_bricked.wgsl` in place of
 ## Drawing (`draw.rs`, `render.rs`, `paint_layer.rs`)
 
 - `volume_draw` picks the bricked renderer once ready: moving (the view, or
-  any widget such as a slider being dragged), rays step at the plotted
-  (root) level and frames draw whole so they keep up; at rest, at
-  `finest`.
+  any widget such as a slider being dragged), rays step at the root level and
+  frames draw whole so they keep up; at rest, at `finest`.
 - A resting frame is built in `RESTING_BANDS` (16) bands of rows over as
   many egui frames into a second frame, shown once complete; bricks arriving
   mid-build join the remaining bands instead of restarting it, and the

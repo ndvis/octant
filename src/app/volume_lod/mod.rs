@@ -103,7 +103,8 @@ pub(crate) struct Lod {
     dims: [usize; 3],
     /// Atlas slots along x, y, z.
     slots: [u32; 3],
-    /// The plotted level, whose bricks are the roots (pinned).
+    /// The root level (the plotted level, or coarser when its roots exceed
+    /// half the atlas), whose bricks are pinned.
     root_level: usize,
     roots: Vec<BrickKey>,
     place: Placement,
@@ -132,7 +133,7 @@ pub(crate) struct Lod {
     unreadable: HashSet<BrickKey>,
     /// How a composite's bricks are colored (`composite.rs`).
     composite: Option<composite::CompositeLod>,
-    /// What the atlas holds (`setup.rs` `atlas_encoding`).
+    /// What the atlas holds (`placement.rs` `atlas_encoding`).
     texel: crate::plots::volume::bricks::AtlasTexel,
 }
 
