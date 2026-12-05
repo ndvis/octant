@@ -4,11 +4,15 @@
 
 use std::sync::Arc;
 
+use super::residency::Residency;
 use super::setup::Off;
 use super::{Lod, VolumeLodState};
 use crate::app::OctantApp;
+use crate::data::multiscale::Multiscale;
+use crate::data::multiscale::bricks::Bricks;
 use crate::i18n::{NoticesKey, filled, tr};
 use crate::plots::VolumeRenderer;
+use crate::plots::volume::bricks::AtlasTexel;
 use crate::ui::toast::Severity;
 
 /// Storage buffers the bricked shader reads in its fragment stage (slot
@@ -134,5 +138,57 @@ impl OctantApp {
             bricks.set_uniforms(&rs.queue, &lod.uniforms());
         }
         Ok(renderer)
+    }
+}
+
+impl Lod {
+    /// Bricks of `set` over `dims` with roots at `root_level`, in an atlas
+    /// of `slots` holding `texel`s, before any is read: placed over the
+    /// whole level 0, values stored as they are (offset 0, scale 1), no
+    /// roots yet (`build_lod` sets what its plot needs).
+    pub(super) fn new(
+        set: Arc<Multiscale>,
+        dims: [usize; 3],
+        root_level: usize,
+        slots: [u32; 3],
+        texel: AtlasTexel,
+    ) -> Self {
+        let grid = Bricks { set: &set, dims }.grid();
+        let hi = dims.map(|d| set.base().shape.get(d).copied().unwrap_or(1) as f64);
+        Self {
+            dims,
+            slots,
+            root_level,
+            roots: Vec::new(),
+            place: super::select::Placement {
+                lo: [0.0; 3],
+                hi,
+                mirror: [false, true, true],
+                aspect: [1.0; 3],
+            },
+            flip: [false; 3],
+            window: grid.map(|g| 0..g),
+            offset: 0.0,
+            scale: 1.0,
+            residency: Residency::new(grid, slots, set.len()),
+            pending: Default::default(),
+            queue: Default::default(),
+            arrived: Default::default(),
+            placed_at: f64::NEG_INFINITY,
+            wanted: Default::default(),
+            finest: root_level,
+            failure_reported: false,
+            unreadable: Default::default(),
+            composite: None,
+            texel,
+            set,
+        }
+    }
+
+    /// `new`'s bricks with roots at `set`'s coarsest level.
+    #[cfg(test)]
+    pub(super) fn bare(set: Arc<Multiscale>, dims: [usize; 3]) -> Self {
+        let root = set.len() - 1;
+        Self::new(set, dims, root, super::setup::SLOTS, AtlasTexel::Half)
     }
 }

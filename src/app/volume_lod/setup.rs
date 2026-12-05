@@ -1,15 +1,14 @@
 //! When the base volume is bricked, and building its bricks for a plot: the
-//! plotted window on level 0's grid, the root bricks (the plotted level's),
-//! the atlas and the uniforms placing it all for the shader.
+//! plotted window on level 0's grid, the root bricks (the plotted level's, or
+//! coarser when they would fill more than half the atlas), the atlas and the
+//! uniforms placing it all for the shader.
 
 use super::Lod;
-use super::placement::{byte_offset, bytes_hold, table_window, value_encoding, wide_integers};
-use super::residency::Residency;
+use super::placement::table_window;
 use super::select::root_bricks;
 use crate::app::OctantApp;
 use crate::app::detail::plot_hash;
-use crate::data::multiscale::Multiscale;
-use crate::data::multiscale::bricks::{BRICK, Bricks, table_cells};
+use crate::data::multiscale::bricks::{BRICK, BrickKey, Bricks, table_cells};
 use crate::plots::PlotType;
 use crate::plots::volume::bricks::AtlasTexel;
 use crate::plots::volume::bricks::MAX_LEVELS;
@@ -32,9 +31,6 @@ pub(super) enum Off {
     /// The table of `grid` cells is past the GPU's 3D texture size (`max`).
     TooLarge([u32; 3], u32),
 }
-
-/// What an atlas holds and its values' `(offset, scale)`.
-type Encoded = (AtlasTexel, (f32, f32));
 
 /// Atlas slots per axis: 384 bricks (220 MiB) on the desktop, 192 on the
 /// web's smaller memory; twice the desktop's on a GPU with its own memory
@@ -65,12 +61,43 @@ fn atlas_slots(adapter: Option<&wgpu::Adapter>, texel: AtlasTexel) -> [u32; 3] {
 /// blocks from the cache, so an atlas holding more than it keeps would
 /// show seams.
 fn cached_slots(slots: [u32; 3], cache_bytes: usize, channels: usize) -> [u32; 3] {
-    let brick = (BRICK as usize).pow(3) * std::mem::size_of::<f32>() * channels;
-    let layer = (slots[0] as usize * slots[1] as usize)
+    let brick = ((BRICK as usize).pow(3) * std::mem::size_of::<f32>()).saturating_mul(channels);
+    let layer = (slots[0] as usize)
+        .saturating_mul(slots[1] as usize)
         .saturating_mul(brick)
         .max(1);
     let z = (cache_bytes / 2 / layer).clamp(1, slots[2] as usize);
     [slots[0], slots[1], z as u32]
+}
+
+/// The finest level from `start` on (within `MAX_LEVELS`) that bricks the
+/// table and whose roots over `window` fit in half of `slot_count` slots.
+/// When none fits, reports `start`'s (the plotted level's) root count.
+fn choose_roots(
+    bricks: &Bricks<'_>,
+    start: usize,
+    window: &[std::ops::Range<u32>; 3],
+    slot_count: usize,
+) -> Result<(usize, Vec<BrickKey>), Off> {
+    let limit = bricks.set.len().min(MAX_LEVELS);
+    if start >= limit || !bricks.aligned(start + 1) {
+        return Err(Off::Uneven);
+    }
+    let cap = slot_count / 2;
+    let mut plotted_count = 0;
+    for level in start..limit {
+        if level > start && !bricks.aligned(level + 1) {
+            break;
+        }
+        let roots = root_bricks(bricks, level, window);
+        if roots.len() <= cap {
+            return Ok((level, roots));
+        }
+        if level == start {
+            plotted_count = roots.len();
+        }
+    }
+    Err(Off::Roots(plotted_count, slot_count))
 }
 
 impl OctantApp {
@@ -133,8 +160,7 @@ impl OctantApp {
             return Some(Err(Off::Uneven));
         }
         let window = table_window(&place, grid);
-        let roots = root_bricks(&bricks, r.level, &window);
-        if roots.is_empty() {
+        if window.iter().any(|r| r.is_empty()) {
             return None;
         }
         // A composite whose plotted block left the cache stays dense.
@@ -148,111 +174,41 @@ impl OctantApp {
                 Ok(encoding) => encoding,
                 Err(off) => return Some(Err(off)),
             };
-        let adapter = self.wgpu_render_state.as_ref().map(|rs| &rs.adapter);
-        // A composite brick's block holds every channel.
-        let channels = composite
-            .as_ref()
-            .and(self.layer_channel_dim(crate::app::layers::LayerId::BASE))
-            .and_then(|c| var.shape.get(c))
-            .map_or(1, |&n| n.max(1) as usize);
-        let slots = cached_slots(
-            atlas_slots(adapter, texel),
-            self.block_cache.max_bytes(),
-            channels,
-        );
-        let mut lod = Lod::new(r.set.clone(), dims, r.level, slots, texel);
-        if roots.len() > lod.residency.slot_count() / 2 {
-            return Some(Err(Off::Roots(roots.len(), lod.residency.slot_count())));
-        }
+        let slots = self.lod_slots(var, texel, composite.is_some());
+        let slot_count = table_cells(slots)?;
+        let (root_level, roots) = match choose_roots(&bricks, r.level, &window, slot_count) {
+            Ok(chosen) => chosen,
+            Err(off) => return Some(Err(off)),
+        };
+        let mut lod = Lod::new(r.set.clone(), dims, root_level, slots, texel);
         (lod.place, lod.flip, lod.window, lod.roots) = (place, flip, window, roots);
         (lod.offset, lod.scale, lod.composite) = (offset, scale, composite);
         Some(Ok(lod))
     }
 
-    /// What the atlas holds and how values encode into it, `(v - offset) /
-    /// scale`: a composite's colors; 8-bit integer data as bytes, exactly
-    /// (scale 255), when the plotted volume holds only whole values within
-    /// the type's 256 (packed data, `scale_factor`/`add_offset`, does not)
-    /// and misses none (a byte holds no NaN); else f16 over the plotted
-    /// range, a unit scale when it holds one value (a coarse level of a mask
-    /// can), so finer values stay finite; `Err` for integer ids too far
-    /// apart for f16 (they stay dense).
-    fn atlas_encoding(&self, data_type: &str, color: bool) -> Option<Result<Encoded, Off>> {
-        let v = self.layers.base.data.volume.as_ref()?;
-        if color {
-            return Some(Ok((AtlasTexel::Color, (0.0, 1.0))));
-        }
-        if let Some(offset) = byte_offset(data_type).filter(|&o| bytes_hold(&v.values, o)) {
-            return Some(Ok((AtlasTexel::Byte, (offset, 255.0))));
-        }
-        if wide_integers(data_type, &v.values, (v.min_val, v.max_val)) {
-            return Some(Err(Off::WideIntegers));
-        }
-        Some(Ok((AtlasTexel::Half, value_encoding(v.min_val, v.max_val))))
-    }
-}
-
-impl Lod {
-    /// Bricks of `set` over `dims` with roots at `root_level`, in an atlas
-    /// of `slots` holding `texel`s, before any is read: placed over the
-    /// whole level 0, values stored as they are (offset 0, scale 1), no
-    /// roots yet (`build_lod` sets what its plot needs).
-    pub(super) fn new(
-        set: std::sync::Arc<Multiscale>,
-        dims: [usize; 3],
-        root_level: usize,
-        slots: [u32; 3],
+    /// Atlas slots for `var` holding `texel`s (and all channels when
+    /// `composite`), bounded by the block cache.
+    fn lod_slots(
+        &self,
+        var: &crate::data::VariableInfo,
         texel: AtlasTexel,
-    ) -> Self {
-        let grid = Bricks { set: &set, dims }.grid();
-        let hi = dims.map(|d| set.base().shape.get(d).copied().unwrap_or(1) as f64);
-        Self {
-            dims,
-            slots,
-            root_level,
-            roots: Vec::new(),
-            place: super::select::Placement {
-                lo: [0.0; 3],
-                hi,
-                mirror: [false, true, true],
-                aspect: [1.0; 3],
-            },
-            flip: [false; 3],
-            window: grid.map(|g| 0..g),
-            offset: 0.0,
-            scale: 1.0,
-            residency: Residency::new(grid, slots, set.len()),
-            pending: Default::default(),
-            queue: Default::default(),
-            arrived: Default::default(),
-            placed_at: f64::NEG_INFINITY,
-            wanted: Default::default(),
-            finest: root_level,
-            failure_reported: false,
-            unreadable: Default::default(),
-            composite: None,
-            texel,
-            set,
-        }
-    }
-
-    /// `new`'s bricks with roots at `set`'s coarsest level.
-    #[cfg(test)]
-    pub(super) fn bare(set: std::sync::Arc<Multiscale>, dims: [usize; 3]) -> Self {
-        let root = set.len() - 1;
-        Self::new(set, dims, root, SLOTS, AtlasTexel::Half)
+        composite: bool,
+    ) -> [u32; 3] {
+        let adapter = self.wgpu_render_state.as_ref().map(|rs| &rs.adapter);
+        // A composite brick's block holds every channel.
+        let channels = composite
+            .then(|| self.layer_channel_dim(crate::app::layers::LayerId::BASE))
+            .flatten()
+            .and_then(|c| var.shape.get(c))
+            .map_or(1, |&n| usize::try_from(n).unwrap_or(usize::MAX).max(1));
+        cached_slots(
+            atlas_slots(adapter, texel),
+            self.block_cache.max_bytes(),
+            channels,
+        )
     }
 }
 
 #[cfg(test)]
-mod slot_tests {
-    #[test]
-    fn the_atlas_never_outgrows_the_block_cache() {
-        let gib = 1 << 30;
-        // 64 slots a layer of 1 MiB bricks: 8 layers fit in half a GiB.
-        assert_eq!(super::cached_slots([8, 8, 24], gib, 1), [8, 8, 8]);
-        assert_eq!(super::cached_slots([8, 8, 6], gib, 1), [8, 8, 6]);
-        assert_eq!(super::cached_slots([8, 8, 6], gib, 4), [8, 8, 2]);
-        assert_eq!(super::cached_slots([8, 8, 6], 0, 1), [8, 8, 1]);
-    }
-}
+#[path = "setup_tests.rs"]
+mod setup_tests;

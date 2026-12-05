@@ -27,7 +27,7 @@ impl OctantApp {
         let lod = layer.data.volume_lod.lod.as_ref().filter(|l| l.ready());
         let bricked = layer.renderers.volume_bricked.as_ref();
         if let (Some(lod), Some(renderer), LayerId::BASE) = (lod, bricked, layer.id()) {
-            // Moving, rays step as the plotted volume's: the frame keeps up;
+            // Moving, rays step at the root level: the frame keeps up;
             // at rest, as the finest level drawn.
             let level = match moving {
                 true => lod.root_level,

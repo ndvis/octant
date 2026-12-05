@@ -3,9 +3,13 @@
 
 use super::Lod;
 use super::select::Placement;
+use super::setup::Off;
 use crate::app::OctantApp;
 use crate::data::multiscale::bricks::BRICK;
-use crate::plots::volume::bricks::{BrickLevelGpu, BrickUniforms, MAX_LEVELS};
+use crate::plots::volume::bricks::{AtlasTexel, BrickLevelGpu, BrickUniforms, MAX_LEVELS};
+
+/// What an atlas holds and its values' `(offset, scale)`.
+pub(super) type Encoded = (AtlasTexel, (f32, f32));
 
 /// Table cells inside `place`'s window.
 pub(super) fn table_window(place: &Placement, grid: [u32; 3]) -> [std::ops::Range<u32>; 3] {
@@ -36,6 +40,32 @@ impl OctantApp {
             aspect: [ax, ay, az],
         };
         Some((place, flip))
+    }
+
+    /// What the atlas holds and how values encode into it, `(v - offset) /
+    /// scale`: a composite's colors; 8-bit integer data as bytes, exactly
+    /// (scale 255), when the plotted volume holds only whole values within
+    /// the type's 256 (packed data, `scale_factor`/`add_offset`, does not)
+    /// and misses none (a byte holds no NaN); else f16 over the plotted
+    /// range, a unit scale when it holds one value (a coarse level of a mask
+    /// can), so finer values stay finite; `Err` for integer ids too far
+    /// apart for f16 (they stay dense).
+    pub(super) fn atlas_encoding(
+        &self,
+        data_type: &str,
+        color: bool,
+    ) -> Option<Result<Encoded, Off>> {
+        let v = self.layers.base.data.volume.as_ref()?;
+        if color {
+            return Some(Ok((AtlasTexel::Color, (0.0, 1.0))));
+        }
+        if let Some(offset) = byte_offset(data_type).filter(|&o| bytes_hold(&v.values, o)) {
+            return Some(Ok((AtlasTexel::Byte, (offset, 255.0))));
+        }
+        if wide_integers(data_type, &v.values, (v.min_val, v.max_val)) {
+            return Some(Err(Off::WideIntegers));
+        }
+        Some(Ok((AtlasTexel::Half, value_encoding(v.min_val, v.max_val))))
     }
 }
 
