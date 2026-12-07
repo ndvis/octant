@@ -13,7 +13,7 @@ Libraries (Boost Software License 1.0).
 
 ## Overview
 
-- MIT License (680)
+- MIT License (682)
 - Apache License 2.0 (63)
 - ISC License (24)
 - BSD 3-Clause "New" or "Revised" License (22)
@@ -24,6 +24,7 @@ Libraries (Boost Software License 1.0).
 - Bitstream Vera Font License (1)
 - Creative Commons Zero v1.0 Universal (1)
 - Community Data License Agreement Permissive 2.0 (1)
+- MIT No Attribution (1)
 - SIL Open Font License 1.1 (1)
 - Ubuntu Font Licence v1.0 (1)
 
@@ -948,7 +949,7 @@ Used by:
 - safetensors 0.8.0 (https://github.com/huggingface/safetensors)
 - self_cell 1.3.0 (https://github.com/Voultapher/self_cell)
 - spm_precompiled 0.1.4 (https://github.com/huggingface/spm_precompiled)
-- tokenizers 0.22.2 (https://github.com/huggingface/tokenizers)
+- tokenizers 0.23.2 (https://github.com/huggingface/tokenizers)
 
 ```text
                                  Apache License
@@ -4283,83 +4284,6 @@ Used by:
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
-
-```
-
-## MIT License
-
-Used by:
-- onig_sys 69.9.3 (https://github.com/rust-onig/rust-onig)
-
-```text
-# Rust-Onig is Open Source!
-
-All source code in this repository is distributed under the terms of
-the *MIT License* unless otherwise stated. The Oniguruma source code
-remains the property of the original authors and is re-distributed
-under the original license, see [COPYING](oniguruma/COPYING) for more
-information.
-
-> The MIT License (MIT)
-> 
-> Copyright (c) 2015 Will Speak <will@willspeak.me>, Ivan Ivashchenko
-> <defuz@me.com>, and contributors.
-> 
-> Permission is hereby granted, free of charge, to any person obtaining a copy
-> of this software and associated documentation files (the "Software"), to deal
-> in the Software without restriction, including without limitation the rights
-> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-> copies of the Software, and to permit persons to whom the Software is
-> furnished to do so, subject to the following conditions:
-> 
-> The above copyright notice and this permission notice shall be included in all
-> copies or substantial portions of the Software.
-> 
-> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-> SOFTWARE.
-
-```
-
-## MIT License
-
-Used by:
-- onig 6.5.3 (https://github.com/iwillspeak/rust-onig)
-
-```text
-# Rust-Onig is Open Source!
-
-All source code in this repository is distributed under the terms of
-the *MIT License* unless otherwise stated. The Oniguruma source code
-remains the property of the original authors and is re-distributed
-under the original license.
-
-> The MIT License (MIT)
-> 
-> Copyright (c) 2015 Will Speak <will@willspeak.me>, Ivan Ivashchenko
-> <defuz@me.com>, and contributors.
-> 
-> Permission is hereby granted, free of charge, to any person obtaining a copy
-> of this software and associated documentation files (the "Software"), to deal
-> in the Software without restriction, including without limitation the rights
-> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-> copies of the Software, and to permit persons to whom the Software is
-> furnished to do so, subject to the following conditions:
-> 
-> The above copyright notice and this permission notice shall be included in all
-> copies or substantial portions of the Software.
-> 
-> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-> SOFTWARE.
 
 ```
 
@@ -8039,6 +7963,7 @@ DEALINGS IN THE SOFTWARE.
 
 Used by:
 - chacha20 0.10.2 (https://github.com/RustCrypto/stream-ciphers)
+- zeroize_derive 1.5.0 (https://github.com/RustCrypto/utils)
 
 ```text
 Copyright (c) 2019-2026 The RustCrypto Project Developers
@@ -11374,10 +11299,10 @@ Used by:
 - base64-simd 0.8.0 (https://github.com/Nugine/simd)
 - block2 0.5.1 (https://github.com/madsmtm/objc2)
 - block2 0.6.2 (https://github.com/madsmtm/objc2)
-- candle-core 0.11.0 (https://github.com/huggingface/candle)
-- candle-metal-kernels 0.11.0 (https://github.com/huggingface/candle)
-- candle-nn 0.11.0 (https://github.com/huggingface/candle)
-- candle-transformers 0.11.0 (https://github.com/huggingface/candle)
+- candle-core 0.11.1 (https://github.com/huggingface/candle)
+- candle-metal-kernels 0.11.1 (https://github.com/huggingface/candle)
+- candle-nn 0.11.1 (https://github.com/huggingface/candle)
+- candle-transformers 0.11.1 (https://github.com/huggingface/candle)
 - chrono 0.4.45 (https://github.com/chronotope/chrono)
 - crc32c 0.6.8 (https://github.com/zowens/crc32c)
 - dasp_sample 0.11.0 (https://github.com/rustaudio/sample.git)
@@ -11879,6 +11804,7 @@ Used by:
 - atomic-waker 1.1.2 (https://github.com/smol-rs/atomic-waker)
 - blocking 1.7.0 (https://github.com/smol-rs/blocking)
 - concurrent-queue 2.5.0 (https://github.com/smol-rs/concurrent-queue)
+- daachorse 3.0.3 (https://github.com/daac-tools/daachorse)
 - dary_heap 0.3.9 (https://github.com/hanmertens/dary_heap)
 - displaydoc 0.2.7 (https://github.com/yaahc/displaydoc)
 - dyn-clone 1.0.20 (https://github.com/dtolnay/dyn-clone)
@@ -11947,6 +11873,7 @@ Used by:
 - thiserror 1.0.69 (https://github.com/dtolnay/thiserror)
 - thiserror 2.0.21 (https://github.com/dtolnay/thiserror)
 - typed-path 0.12.3 (https://github.com/chipsenkbeil/typed-path)
+- typed-path 0.13.0 (https://github.com/chipsenkbeil/typed-path)
 - typeid 1.0.3 (https://github.com/dtolnay/typeid)
 - typetag-impl 0.2.23 (https://github.com/dtolnay/typetag)
 - typetag 0.2.23 (https://github.com/dtolnay/typetag)
@@ -12122,7 +12049,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ## MIT License
 
 Used by:
-- fancy-regex 0.18.0 (https://github.com/fancy-regex/fancy-regex)
+- fancy-regex 0.17.0 (https://github.com/fancy-regex/fancy-regex)
+- fancy-regex 0.19.2 (https://github.com/fancy-regex/fancy-regex)
 
 ```text
 The MIT License
@@ -12182,7 +12110,7 @@ SOFTWARE.
 
 Used by:
 - tracing-core 0.1.36 (https://github.com/tokio-rs/tracing)
-- zip 8.6.0 (https://github.com/zip-rs/zip2)
+- zip 9.9.0 (https://github.com/zip-rs/zip2)
 
 ```text
 The MIT License (MIT)
@@ -13244,6 +13172,29 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+```
+
+## MIT No Attribution
+
+Used by:
+- constant_time_eq 0.6.2 (https://codeberg.org/cesarb/constant_time_eq)
+
+```text
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ```
 
