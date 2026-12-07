@@ -244,6 +244,11 @@ impl OctantApp {
         // Panels the commands open or close leave focus in the command field.
         let panels_before = self.layout.panel_focus.len();
         if self.voice.is_open() {
+            if let Some(partial) = self.voice.take_partial() {
+                let hint =
+                    phrases::endpoint_hint(&partial, self.vocabulary(), crate::i18n::language());
+                self.voice.set_endpoint_hint(hint);
+            }
             for utterance in self.voice.take_utterances() {
                 self.queue_utterance(&utterance);
             }

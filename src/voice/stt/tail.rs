@@ -33,14 +33,14 @@ impl Tail {
                     self.samples -= samples.len();
                     self.inputs.pop_front();
                 }
-                Some(Input::Finish) => {
+                Some(Input::Finish | Input::Hint(_)) => {
                     self.inputs.pop_front();
                 }
                 None => break,
             }
         }
-        // A stop with no audio before it ends nothing.
-        while matches!(self.inputs.front(), Some(Input::Finish)) {
+        // A stop or hint with no audio before it ends nothing.
+        while matches!(self.inputs.front(), Some(Input::Finish | Input::Hint(_))) {
             self.inputs.pop_front();
         }
     }

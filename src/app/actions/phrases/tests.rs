@@ -1,7 +1,7 @@
 //! Utterances in every language read into actions over the in-memory
 //! dataset's names.
 
-use super::{Parsed, Verb, parse, table};
+use super::{Parsed, Verb, endpoint_hint, parse, table};
 use crate::app::actions::AppAction;
 use crate::app::actions::resolve::{Resolution, Vocabulary};
 use crate::app::test_support::memory_app;
@@ -217,4 +217,19 @@ fn the_language_covering_most_of_the_utterance_reads_it() {
         let parsed = parse(said, &vocab, lang);
         assert_eq!(parsed.last(), Some(&play), "{said}: {parsed:?}");
     }
+}
+
+#[test]
+fn endpoint_hints_read_how_complete_a_partial_text_is() {
+    use crate::voice::stt::EndpointHint::{Complete, Incomplete, Unknown};
+    let vocab = vocab();
+    let hint = |text: &str| endpoint_hint(text, &vocab, Language::English);
+    assert_eq!(hint("  "), Unknown);
+    assert_eq!(hint("select t2m"), Complete);
+    assert_eq!(
+        hint("select"),
+        Incomplete,
+        "a verb still waiting for its name"
+    );
+    assert_eq!(hint("bananas"), Unknown, "no verb: maybe not a command yet");
 }

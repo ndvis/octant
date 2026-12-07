@@ -2,7 +2,7 @@
 //! (audio goes as a transferred `Float32Array`): commands to the worker and
 //! [`SttEvent`]s back, each a one-letter kind and its payload.
 
-use super::{SttEvent, WhisperSize};
+use super::{EndpointHint, SttEvent, WhisperSize};
 
 /// The worker loads `size` and starts transcribing.
 pub fn load(size: WhisperSize) -> String {
@@ -15,6 +15,25 @@ pub const FINISH: &str = "finish";
 /// The worker is listening: its WASM starts after its script, so messages
 /// sent before this one would find no handler.
 pub const HELLO: &str = "hello";
+
+/// Encodes an [`EndpointHint`] command to the worker.
+pub fn hint(hint: EndpointHint) -> &'static str {
+    match hint {
+        EndpointHint::Unknown => "h:u",
+        EndpointHint::Complete => "h:c",
+        EndpointHint::Incomplete => "h:i",
+    }
+}
+
+/// Decodes an [`EndpointHint`] command from the app.
+pub fn parse_hint(command: &str) -> Option<EndpointHint> {
+    match command {
+        "h:u" => Some(EndpointHint::Unknown),
+        "h:c" => Some(EndpointHint::Complete),
+        "h:i" => Some(EndpointHint::Incomplete),
+        _ => None,
+    }
+}
 
 /// The model a `load` command names.
 pub fn loaded(command: &str) -> Option<WhisperSize> {
@@ -75,5 +94,17 @@ mod tests {
         }
         assert_eq!(loaded("load:huge"), None);
         assert_eq!(loaded(FINISH), None);
+    }
+
+    #[test]
+    fn hints_survive_the_trip() {
+        for h in [
+            EndpointHint::Unknown,
+            EndpointHint::Complete,
+            EndpointHint::Incomplete,
+        ] {
+            assert_eq!(parse_hint(hint(h)), Some(h));
+        }
+        assert_eq!(parse_hint("h:x"), None);
     }
 }

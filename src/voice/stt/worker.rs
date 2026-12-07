@@ -6,7 +6,7 @@
 //! Until then the worker has no handler and would drop what it is sent, so
 //! audio and stops wait in a [`Tail`].
 
-use super::{Input, SpeechToText, SttEvent, Tail, WhisperSize, wire};
+use super::{EndpointHint, Input, SpeechToText, SttEvent, Tail, WhisperSize, wire};
 use js_sys::{Array, Float32Array};
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -79,8 +79,13 @@ impl WorkerStt {
 fn post(worker: &Worker, input: &Input) {
     match input {
         Input::Audio(samples) => post_audio(worker, samples),
+        Input::Hint(hint) => {
+            worker
+                .post_message(&JsValue::from_str(wire::hint(*hint)))
+                .ok();
+        }
         Input::Finish => {
-            let _ = worker.post_message(&JsValue::from_str(wire::FINISH));
+            worker.post_message(&JsValue::from_str(wire::FINISH)).ok();
         }
     }
 }
@@ -89,6 +94,15 @@ fn post(worker: &Worker, input: &Input) {
 fn post_audio(worker: &Worker, samples: &[f32]) {
     let audio = Float32Array::from(samples);
     let _ = worker.post_message_with_transfer(&audio, &Array::of1(&audio.buffer()));
+}
+
+impl WorkerStt {
+    fn send(&self, input: Input) {
+        match self.early.try_borrow_mut().as_deref_mut() {
+            Ok(Some(tail)) => tail.push(input),
+            _ => post(&self.worker, &input),
+        }
+    }
 }
 
 impl SpeechToText for WorkerStt {
@@ -104,10 +118,11 @@ impl SpeechToText for WorkerStt {
     }
 
     fn finish(&mut self) {
-        match self.early.try_borrow_mut().as_deref_mut() {
-            Ok(Some(tail)) => tail.push(Input::Finish),
-            _ => post(&self.worker, &Input::Finish),
-        }
+        self.send(Input::Finish);
+    }
+
+    fn set_endpoint_hint(&mut self, hint: EndpointHint) {
+        self.send(Input::Hint(hint));
     }
 
     fn poll(&mut self) -> Option<SttEvent> {

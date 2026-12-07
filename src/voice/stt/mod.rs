@@ -7,6 +7,7 @@
 mod segment;
 mod session;
 mod tail;
+mod vad;
 pub mod wire;
 // Threads: the browser runs its model in the voice worker instead.
 #[cfg(not(target_arch = "wasm32"))]
@@ -22,6 +23,18 @@ pub use window::{Prep, Windowed};
 
 /// Samples per second every provider is given (mono).
 pub const SAMPLE_RATE: u32 = 16_000;
+
+/// How complete the current partial transcript looks as a command, used by
+/// the segmenter to tighten or relax its end-of-speech silence window.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum EndpointHint {
+    #[default]
+    Unknown,
+    /// Partial already parses as a complete command: end after a short pause.
+    Complete,
+    /// Partial ends mid-command (e.g. a verb expecting an argument): wait longer.
+    Incomplete,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SttEvent {
@@ -49,6 +62,9 @@ pub trait SpeechToText {
     fn push(&mut self, samples: &[f32]);
     /// The speaker stopped: the utterance under way ends with a final text.
     fn finish(&mut self);
+    /// Hints how complete the latest partial transcript looks, tuning the
+    /// end-of-speech silence window.
+    fn set_endpoint_hint(&mut self, _hint: EndpointHint) {}
     /// The next event, without waiting.
     fn poll(&mut self) -> Option<SttEvent>;
 }

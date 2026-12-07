@@ -85,3 +85,24 @@ fn whisper_cpu_speed() {
         }
     }
 }
+
+#[test]
+fn repetition_tail_detects_1_to_4_token_loops() {
+    assert_eq!(super::repetition_tail(&[1, 2, 3]), None);
+    assert_eq!(super::repetition_tail(&[9, 5, 5, 5]), Some(2));
+    assert_eq!(super::repetition_tail(&[1, 2, 3, 2, 3, 2, 3]), Some(4));
+    assert_eq!(
+        super::repetition_tail(&[1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4]),
+        Some(8)
+    );
+    assert_eq!(super::repetition_tail(&[1, 2, 1, 2]), None);
+}
+
+#[test]
+fn a_capped_transcript_drops_its_possibly_cut_last_word() {
+    assert_eq!(super::without_cut_word(" set time to 20"), " set time to");
+    assert_eq!(super::without_cut_word("zoom in "), "zoom");
+    assert_eq!(super::without_cut_word("viri"), "");
+    assert_eq!(super::without_cut_word("时间设为20"), "时间设为");
+    assert_eq!(super::without_cut_word("时间\u{FFFD}"), "时间");
+}

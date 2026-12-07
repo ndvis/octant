@@ -44,6 +44,8 @@ fn receive(data: &JsValue) {
     if let Some(command) = data.as_string() {
         if let Some(size) = wire::loaded(&command) {
             wasm_bindgen_futures::spawn_local(load(size));
+        } else if let Some(hint) = wire::parse_hint(&command) {
+            take(Input::Hint(hint));
         } else if command == wire::FINISH {
             take(Input::Finish);
         }

@@ -126,6 +126,36 @@ pub(super) fn parse_command(lang: Language, segment: &Segment, vocab: &Vocabular
     segment::parse_segment(segment, table(lang), vocab)
 }
 
+/// Evaluates a partial transcript against `vocab` to hint whether the user
+/// has finished a complete command or paused mid-command.
+pub(super) fn endpoint_hint(
+    utterance: &str,
+    vocab: &Vocabulary,
+    first: Language,
+) -> crate::voice::stt::EndpointHint {
+    use crate::voice::stt::EndpointHint;
+    if utterance.trim().is_empty() {
+        return EndpointHint::Unknown;
+    }
+    let cmds = commands(utterance, first);
+    if cmds.is_empty() {
+        return EndpointHint::Unknown;
+    }
+    let all_actions = cmds.iter().all(|(lang, seg)| {
+        let parsed = parse_command(*lang, seg, vocab);
+        !parsed.is_empty() && parsed.iter().all(|p| matches!(p, Parsed::Action(_)))
+    });
+    if all_actions {
+        return EndpointHint::Complete;
+    }
+    if let Some((lang, last)) = cmds.last()
+        && !verbs_in(table(*lang), last).is_empty()
+    {
+        return EndpointHint::Incomplete;
+    }
+    EndpointHint::Unknown
+}
+
 /// Every command of `utterance` read against one `vocab`.
 #[cfg(test)]
 pub(super) fn parse(utterance: &str, vocab: &Vocabulary, first: Language) -> Vec<Parsed> {

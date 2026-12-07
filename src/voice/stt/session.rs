@@ -9,7 +9,7 @@
 //! voice worker.
 
 use super::segment::{Segmenter, Step};
-use super::{SttEvent, WindowModel};
+use super::{EndpointHint, SttEvent, WindowModel};
 use web_time::{Duration, Instant};
 
 /// The longest a transcription may take for partial texts to keep coming.
@@ -17,6 +17,8 @@ pub const LIVE_BUDGET: Duration = Duration::from_secs(1);
 
 pub enum Input {
     Audio(Vec<f32>),
+    /// Endpointing hint derived from the latest partial transcript.
+    Hint(EndpointHint),
     /// The speaker stopped.
     Finish,
 }
@@ -25,6 +27,15 @@ pub struct Session<M> {
     model: M,
     seg: Segmenter,
     partial_due: bool,
+    speculate_due: bool,
+    /// Cached speculative text `(speech_samples, text)` valid if no more
+    /// speech arrives before `Step::Final`. Only `Ok` results are cached so
+    /// transient errors are never emitted twice.
+    speculative: Option<(usize, String)>,
+    /// A partial text of the utterance under way was given, so hints (read
+    /// from partial texts) are about it; a hint arriving before that is from
+    /// the previous utterance's text and is dropped.
+    hints_open: bool,
     /// The last transcription was quick enough for partial texts.
     live: bool,
     budget: Duration,
@@ -36,6 +47,9 @@ impl<M: WindowModel> Session<M> {
             model,
             seg: Segmenter::default(),
             partial_due: false,
+            speculate_due: false,
+            speculative: None,
+            hints_open: false,
             live: true,
             budget: LIVE_BUDGET,
         }
@@ -63,33 +77,51 @@ impl<M: WindowModel> Session<M> {
                     rest = &rest[used..];
                     match step {
                         Step::Final => self.finish_utterance(emit),
+                        Step::Speculate => self.speculate_due = true,
                         Step::Partial => self.partial_due = true,
                         Step::Wait => {}
                     }
                 }
             }
+            Input::Hint(hint) if self.hints_open => self.seg.set_hint(hint),
+            Input::Hint(_) => {}
             Input::Finish if self.seg.finish() == Step::Final => self.finish_utterance(emit),
             Input::Finish => {}
         }
     }
 
-    /// Transcribes the utterance under way for a partial text, if one is due.
+    /// Transcribes the utterance under way for a partial or speculative final
+    /// text, if one is due.
     pub fn partial(&mut self, emit: &mut impl FnMut(SttEvent)) {
-        if std::mem::take(&mut self.partial_due) && self.live {
-            let result = timed(
-                &mut self.model,
-                self.seg.audio(),
-                self.budget,
-                &mut self.live,
-            );
-            send(result, SttEvent::Partial, emit);
+        let speculate = std::mem::take(&mut self.speculate_due);
+        let partial = std::mem::take(&mut self.partial_due);
+        if !self.live || (!speculate && !partial) {
+            return;
         }
+        let speech = self.seg.speech_samples();
+        self.hints_open = true;
+        let result = timed(
+            &mut self.model,
+            self.seg.audio(),
+            self.budget,
+            &mut self.live,
+        );
+        if speculate && let Ok(text) = &result {
+            self.speculative = Some((speech, text.clone()));
+        }
+        send(result, SttEvent::Partial, emit);
     }
 
     fn finish_utterance(&mut self, emit: &mut impl FnMut(SttEvent)) {
         self.partial_due = false;
+        self.speculate_due = false;
+        self.hints_open = false;
+        let speech = self.seg.speech_samples();
         let audio = self.seg.take();
-        let result = timed(&mut self.model, &audio, self.budget, &mut self.live);
+        let result = match self.speculative.take() {
+            Some((cached_speech, text)) if cached_speech == speech => Ok(text),
+            _ => timed(&mut self.model, &audio, self.budget, &mut self.live),
+        };
         send(result, SttEvent::Final, emit);
     }
 }
@@ -122,80 +154,5 @@ fn send(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::voice::stt::SAMPLE_RATE;
-
-    /// Says "slow" or "quick" after taking that long.
-    struct Model {
-        delay: Duration,
-    }
-
-    impl WindowModel for Model {
-        fn transcribe(&mut self, _: &[f32]) -> Result<String, String> {
-            std::thread::sleep(self.delay);
-            Ok(if self.delay > Duration::ZERO {
-                "slow"
-            } else {
-                "quick"
-            }
-            .into())
-        }
-    }
-
-    /// The events of half a second of speech, then a partial.
-    fn half_second(session: &mut Session<Model>) -> Vec<SttEvent> {
-        let mut events = Vec::new();
-        let mut emit = |e| events.push(e);
-        session.take(Input::Audio(vec![0.3; SAMPLE_RATE as usize / 2]), &mut emit);
-        session.partial(&mut emit);
-        events
-    }
-
-    #[test]
-    fn a_slow_model_gives_final_texts_only() {
-        let mut session = Session::new(Model {
-            delay: Duration::from_millis(30),
-        });
-        session.budget = Duration::from_millis(10);
-        assert_eq!(
-            half_second(&mut session),
-            [SttEvent::Partial("slow".into())]
-        );
-        assert!(
-            half_second(&mut session).is_empty(),
-            "too slow for partials"
-        );
-        let mut events = Vec::new();
-        session.take(Input::Finish, &mut |e| events.push(e));
-        assert_eq!(events, [SttEvent::Final("slow".into())]);
-    }
-
-    #[test]
-    fn finals_first_waits_for_a_quick_transcription() {
-        let mut session = Session::finals_first(Model {
-            delay: Duration::ZERO,
-        });
-        assert!(half_second(&mut session).is_empty());
-        session.take(Input::Finish, &mut |_| {});
-        assert_eq!(
-            half_second(&mut session),
-            [SttEvent::Partial("quick".into())]
-        );
-    }
-
-    #[test]
-    fn a_quick_transcription_brings_partials_back() {
-        let mut session = Session::new(Model {
-            delay: Duration::from_millis(30),
-        });
-        session.budget = Duration::from_millis(10);
-        half_second(&mut session);
-        session.model.delay = Duration::ZERO;
-        session.take(Input::Finish, &mut |_| {});
-        assert_eq!(
-            half_second(&mut session),
-            [SttEvent::Partial("quick".into())]
-        );
-    }
-}
+#[path = "session_tests.rs"]
+mod tests;

@@ -21,6 +21,10 @@ use candle_nn::ops::log_softmax;
 use candle_transformers::models::whisper::{self as m, Config};
 use tokens::Tokens;
 
+/// Cap decoded tokens per command utterance so hallucinations cannot stall
+/// the decoder for hundreds of steps.
+const MAX_COMMAND_TOKENS: usize = 64;
+
 pub struct Whisper {
     model: network::Network,
     tokens: Tokens,
@@ -138,9 +142,11 @@ impl Whisper {
         let t = &self.tokens;
         let mut ids = vec![t.sot, language, t.transcribe, t.no_timestamps];
         let (prompt, eot, no_speech_token) = (ids.len(), t.eot, t.no_speech);
-        let (mut sum_logprob, mut no_speech) = (0.0f64, 0.0f64);
-        let max_tokens = self.model.config().max_target_positions;
-        for i in 0..max_tokens / 2 {
+        let (mut logprobs, mut no_speech) = (Vec::new(), 0.0f64);
+        let max_steps = (self.model.config().max_target_positions / 2).min(MAX_COMMAND_TOKENS);
+        // Stopped by the token cap rather than by the model: the last word may be cut.
+        let mut capped = true;
+        for i in 0..max_steps {
             let (ys, logits) = self.next_logits(&ids, &features, i == 0)?;
             if i == 0 {
                 // The chance of no speech is read where the text would start.
@@ -152,19 +158,63 @@ impl Whisper {
             let logits = logits.broadcast_add(&self.suppress)?;
             let next = logits.argmax(0)?.to_scalar::<u32>()?;
             if next == eot {
+                capped = false;
                 break;
             }
-            sum_logprob += log_softmax(&logits, 0)?
-                .i(next as usize)?
-                .to_scalar::<f32>()? as f64;
+            // Only compute full-vocab log_softmax when no_speech might reject.
+            if no_speech > m::NO_SPEECH_THRESHOLD {
+                let lp = log_softmax(&logits, 0)?
+                    .i(next as usize)?
+                    .to_scalar::<f32>()? as f64;
+                logprobs.push(lp);
+            }
             ids.push(next);
+            if let Some(trim) = repetition_tail(&ids[prompt..]) {
+                ids.truncate(ids.len() - trim);
+                logprobs.truncate(logprobs.len().saturating_sub(trim));
+                capped = false;
+                break;
+            }
         }
-        let avg_logprob = sum_logprob / (ids.len() - prompt).max(1) as f64;
+        let avg_logprob = logprobs.iter().sum::<f64>() / logprobs.len().max(1) as f64;
         if no_speech > m::NO_SPEECH_THRESHOLD && avg_logprob < m::LOGPROB_THRESHOLD {
             return Ok(String::new());
         }
-        Ok(self.tokens.decode(&ids[prompt..]))
+        let text = self.tokens.decode(&ids[prompt..]);
+        Ok(if capped {
+            without_cut_word(&text).to_string()
+        } else {
+            text
+        })
     }
+}
+
+/// `text` without its last word, which a token cap may have cut ("set time
+/// to 2024" read as "... to 20"); text without spaces (Chinese, Japanese)
+/// loses only its trailing ASCII letters and digits and broken characters.
+fn without_cut_word(text: &str) -> &str {
+    let text = text.trim_end();
+    match text.rsplit_once(char::is_whitespace) {
+        Some((head, _)) => head.trim_end(),
+        None => text.trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '\u{FFFD}'),
+    }
+}
+
+/// If `tokens` ends with 3 consecutive identical copies of a 1..=4 token
+/// cycle, returns the number of repeated trailing tokens to drop (`2 * n`).
+fn repetition_tail(tokens: &[u32]) -> Option<usize> {
+    for n in 1..=4 {
+        if tokens.len() >= n * 3 {
+            let len = tokens.len();
+            let a = &tokens[len - 3 * n..len - 2 * n];
+            let b = &tokens[len - 2 * n..len - n];
+            let c = &tokens[len - n..len];
+            if a == b && b == c {
+                return Some(2 * n);
+            }
+        }
+    }
+    None
 }
 
 impl WindowModel for Whisper {

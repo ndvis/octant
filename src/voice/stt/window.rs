@@ -8,7 +8,7 @@
 
 use super::session::{Input as Msg, Session};
 use super::tail::Tail;
-use super::{SpeechToText, SttEvent, WindowModel};
+use super::{EndpointHint, SpeechToText, SttEvent, WindowModel};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -94,6 +94,10 @@ impl SpeechToText for Windowed {
 
     fn finish(&mut self) {
         self.send(Msg::Finish);
+    }
+
+    fn set_endpoint_hint(&mut self, hint: EndpointHint) {
+        self.send(Msg::Hint(hint));
     }
 
     fn poll(&mut self) -> Option<SttEvent> {
@@ -185,8 +189,9 @@ mod tests {
         stt.push(&vec![0.3; second * 2]);
         stt.push(&vec![0.0; second]);
         let events = events_until_final(&mut stt);
-        // The pause ends the utterance after 0.8 s of it.
-        assert_eq!(events.last(), Some(&SttEvent::Final("2.8".into())));
+        // The pause ends after hangover (0.08 s) + default quiet (0.4 s),
+        // with trailing silence capped to 0.15 s (2.23 s -> "2.2").
+        assert_eq!(events.last(), Some(&SttEvent::Final("2.2".into())));
     }
 
     #[test]
