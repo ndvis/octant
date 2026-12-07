@@ -5,7 +5,7 @@
 //! Apple GPU when there is one; in the browser's voice worker on the CPU.
 
 #[cfg(not(target_arch = "wasm32"))]
-mod download;
+pub(crate) mod download;
 mod mel;
 pub mod models;
 mod network;

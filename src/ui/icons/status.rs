@@ -1,4 +1,5 @@
-//! Tool and status icons: scissors, padlocks, bolt, hourglass and microphone.
+//! Tool and status icons: scissors, padlocks, bolt, hourglass, microphone and
+//! speaker.
 //! Single-glyph marks (check, cross, warning, ...) live in `marks.rs`.
 
 use super::canvas::{IconCanvas, Shade, Weight};
@@ -152,5 +153,22 @@ pub fn draw_microphone(c: &IconCanvas) {
     c.line((12.0, 17.0), (12.0, 21.0), s);
     if !c.compact() {
         c.line((8.5, 21.0), (15.5, 21.0), s);
+    }
+}
+
+/// Speaker: a box and its cone, with two sound waves (one when compact).
+pub fn draw_speaker(c: &IconCanvas) {
+    let s = c.stroke(Weight::Base);
+    // The box, then the cone: `fill` takes only convex polygons.
+    let body = c.body();
+    c.polygon(&[(4.0, 9.5), (8.0, 9.5), (8.0, 14.5), (4.0, 14.5)], body, s);
+    c.polygon(
+        &[(8.0, 9.5), (13.0, 5.0), (13.0, 19.0), (8.0, 14.5)],
+        body,
+        s,
+    );
+    c.curve(c.arc((13.0, 12.0), (3.5, 3.5), -PI / 4.0, PI / 4.0), s);
+    if !c.compact() {
+        c.curve(c.arc((13.0, 12.0), (7.0, 7.0), -PI / 3.0, PI / 3.0), s);
     }
 }

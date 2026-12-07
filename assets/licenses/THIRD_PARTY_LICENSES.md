@@ -13,8 +13,8 @@ Libraries (Boost Software License 1.0).
 
 ## Overview
 
-- MIT License (682)
-- Apache License 2.0 (63)
+- MIT License (698)
+- Apache License 2.0 (64)
 - ISC License (24)
 - BSD 3-Clause "New" or "Revised" License (22)
 - Unicode License v3 (20)
@@ -946,6 +946,7 @@ Used by:
 - cpal 0.18.2 (https://github.com/RustAudio/cpal)
 - esaxx-rs 0.1.10 (https://github.com/Narsil/esaxx-rs)
 - mappers 0.7.2 (https://github.com/ScaleWeather/mappers)
+- safetensors 0.7.0 (https://github.com/huggingface/safetensors)
 - safetensors 0.8.0 (https://github.com/huggingface/safetensors)
 - self_cell 1.3.0 (https://github.com/Voultapher/self_cell)
 - spm_precompiled 0.1.4 (https://github.com/huggingface/spm_precompiled)
@@ -4445,6 +4446,7 @@ DEALINGS IN THE SOFTWARE.
 ## MIT License
 
 Used by:
+- metal 0.33.0 (https://github.com/gfx-rs/metal-rs)
 - rayon-core 1.13.0 (https://github.com/rayon-rs/rayon)
 - rayon 1.12.0 (https://github.com/rayon-rs/rayon)
 
@@ -4480,10 +4482,40 @@ DEALINGS IN THE SOFTWARE.
 ## MIT License
 
 Used by:
+- ebur128 0.1.11 (https://github.com/sdroege/ebur128)
+
+```text
+Copyright (c) 2011 Jan Kokemüller
+Copyright (c) 2020 Sebastian Dröge <sebastian@centricular.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+```
+
+## MIT License
+
+Used by:
 - core-foundation-sys 0.8.7 (https://github.com/servo/core-foundation-rs)
 - core-foundation 0.10.1 (https://github.com/servo/core-foundation-rs)
 - core-foundation 0.9.4 (https://github.com/servo/core-foundation-rs)
 - core-graphics-types 0.1.3 (https://github.com/servo/core-foundation-rs)
+- core-graphics-types 0.2.0 (https://github.com/servo/core-foundation-rs)
 - core-graphics 0.23.2 (https://github.com/servo/core-foundation-rs)
 - euclid 0.22.14 (https://github.com/servo/euclid)
 
@@ -10762,6 +10794,13 @@ Used by:
 - gemm-f64 0.19.0 (https://github.com/sarah-ek/gemm/)
 - gemm 0.19.0 (https://github.com/sarah-ek/gemm/)
 - pulp 0.22.3 (https://github.com/sarah-quinones/pulp/)
+- xn-gemm-c32 0.20.2 (https://github.com/gradium-ai/gemm/)
+- xn-gemm-c64 0.20.2 (https://github.com/gradium-ai/gemm/)
+- xn-gemm-common 0.20.2 (https://github.com/gradium-ai/gemm/)
+- xn-gemm-f16 0.20.2 (https://github.com/gradium-ai/gemm/)
+- xn-gemm-f32 0.20.2 (https://github.com/gradium-ai/gemm/)
+- xn-gemm-f64 0.20.2 (https://github.com/gradium-ai/gemm/)
+- xn-gemm 0.20.2 (https://github.com/gradium-ai/gemm/)
 
 ```text
 MIT License
@@ -11299,12 +11338,14 @@ Used by:
 - base64-simd 0.8.0 (https://github.com/Nugine/simd)
 - block2 0.5.1 (https://github.com/madsmtm/objc2)
 - block2 0.6.2 (https://github.com/madsmtm/objc2)
+- block 0.1.6 (http://github.com/SSheldon/rust-block)
 - candle-core 0.11.1 (https://github.com/huggingface/candle)
 - candle-metal-kernels 0.11.1 (https://github.com/huggingface/candle)
 - candle-nn 0.11.1 (https://github.com/huggingface/candle)
 - candle-transformers 0.11.1 (https://github.com/huggingface/candle)
 - chrono 0.4.45 (https://github.com/chronotope/chrono)
 - crc32c 0.6.8 (https://github.com/zowens/crc32c)
+- dasp_frame 0.11.0 (https://github.com/rustaudio/dasp.git)
 - dasp_sample 0.11.0 (https://github.com/rustaudio/sample.git)
 - dispatch2 0.3.1 (https://github.com/madsmtm/objc2)
 - dispatch 0.2.0 (http://github.com/SSheldon/rust-dispatch)
@@ -11323,6 +11364,7 @@ Used by:
 - gribberish 1.10.0 (https://github.com/mpiannucci/gribberish)
 - hdf5-metno-sys 0.12.4 (https://github.com/metno/hdf5-rust)
 - libm 0.2.16 (https://github.com/rust-lang/compiler-builtins)
+- malloc_buf 0.0.6 (https://github.com/SSheldon/malloc_buf)
 - netcdf 0.12.1 (https://github.com/georust/netcdf)
 - objc-sys 0.3.5 (https://github.com/madsmtm/objc2)
 - objc2-app-kit 0.2.2 (https://github.com/madsmtm/objc2)
@@ -11366,6 +11408,7 @@ Used by:
 - windows 0.62.2 (https://github.com/microsoft/windows-rs)
 - windows_x86_64_gnu 0.52.6 (https://github.com/microsoft/windows-rs)
 - windows_x86_64_msvc 0.52.6 (https://github.com/microsoft/windows-rs)
+- xn 0.2.15 (https://github.com/LaurentMazare/xn)
 - zarrs_plugin 0.4.1 (https://github.com/zarrs/zarrs/tree/main/zarrs_plugin)
 - zrip-core 0.11.1 (https://github.com/paddor/zrip)
 - zrip-decode 0.8.13 (https://github.com/paddor/zrip)
@@ -11390,6 +11433,36 @@ LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE A
 EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+```
+
+## MIT License
+
+Used by:
+- objc 0.2.7 (http://github.com/SSheldon/rust-objc)
+
+```text
+MIT License
+
+Copyright (c) Steven Sheldon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ```
 
@@ -11848,6 +11921,7 @@ Used by:
 - proc-macro-crate 1.3.1 (https://github.com/bkchr/proc-macro-crate)
 - proc-macro-crate 3.5.0 (https://github.com/bkchr/proc-macro-crate)
 - proc-macro2 1.0.107 (https://github.com/dtolnay/proc-macro2)
+- ptts 0.8.1 (https://github.com/gradium-ai/xn-ptts)
 - quote 1.0.47 (https://github.com/dtolnay/quote)
 - ref-cast-impl 1.0.27 (https://github.com/dtolnay/ref-cast)
 - ref-cast 1.0.27 (https://github.com/dtolnay/ref-cast)

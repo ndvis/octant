@@ -5,32 +5,34 @@
 //! commands in. It reads nothing from the app: each final utterance, said
 //! or typed, is handed out (`take_utterances`) for the app to run as
 //! commands (`app::actions`), and what the last one did is shown beside the
-//! transcript (`set_last_action`).
+//! transcript (`set_last_action`). On the desktop a second field speaks the
+//! text typed in it (`speech.rs`).
 
+mod bar;
 mod commands;
 mod listening;
 mod model_menu;
 mod pulsar;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod sheet;
+#[cfg(not(target_arch = "wasm32"))]
+mod speech;
 #[cfg(test)]
 mod tests;
 mod transcript;
 
 use crate::i18n::{Language, PlaybackKey, tr};
-use crate::ui::icons::{Icon, ToolbarButton, UiIconExt};
-use crate::ui::keyboard::regions::Region;
 use crate::ui::toast::{Severity, report};
-use crate::ui::toolbar::roving::{BarNav, Stop};
 use crate::voice::Capture;
 use crate::voice::resample::Resampler;
 use crate::voice::spectrum::Spectrum;
 use crate::voice::stt::{self, Provider, SpeechToText};
+pub use bar::show_voice_bar;
 pub use commands::field_id;
 use listening::Listening;
-use model_menu::model_menu;
 use pulsar::Pulsar;
 use transcript::Transcript;
 
-const BAR_HEIGHT: f32 = 42.0;
 /// Seconds the provider is still polled after the microphone stops (or the
 /// model it waited for gets ready), for the last final text.
 // shortcut: a fixed wait; a provider saying it has nothing left would end it
@@ -65,6 +67,16 @@ pub struct VoiceBar {
     utterances: Vec<(u64, String)>,
     /// The typed command field's text.
     typed: String,
+    /// Speaks the text to speak field's text; started by the first text,
+    /// dropped when the bar closes.
+    #[cfg(not(target_arch = "wasm32"))]
+    speaker: Option<crate::voice::tts::Speaker>,
+    /// The text to speak field's text.
+    #[cfg(not(target_arch = "wasm32"))]
+    to_speak: String,
+    /// The voice it is spoken in: `None`, the model's own. Session only.
+    #[cfg(not(target_arch = "wasm32"))]
+    tts_voice: Option<&'static crate::voice::tts::voices::Voice>,
 }
 
 impl VoiceBar {
@@ -81,6 +93,10 @@ impl VoiceBar {
         if self.open {
             self.open = false;
             self.release();
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                self.speaker = None;
+            }
         } else {
             self.open = true;
             self.listen();
@@ -89,7 +105,7 @@ impl VoiceBar {
 
     /// Stops the microphone at `now`; the utterance under way still ends
     /// with its final text.
-    fn stop(&mut self, now: f64) {
+    pub(super) fn stop(&mut self, now: f64) {
         if self.listening.take().is_some()
             && let Some(stt) = &mut self.stt
         {
@@ -107,7 +123,7 @@ impl VoiceBar {
         self.pulsar.reset();
     }
 
-    fn listen(&mut self) {
+    pub(super) fn listen(&mut self) {
         match Capture::start() {
             Ok(capture) => {
                 self.listening = Some(Listening::new(capture));
@@ -123,7 +139,7 @@ impl VoiceBar {
 
     /// Feeds the samples recorded since the last frame to the disk and the
     /// provider, and takes the provider's text.
-    fn update(&mut self, ctx: &egui::Context) {
+    pub(super) fn update(&mut self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
         self.follow_language();
         if let Some(l) = &self.listening
@@ -139,11 +155,15 @@ impl VoiceBar {
             }
         }
         self.poll(ctx, now);
+        let muted = self.muted();
         let Some(l) = &mut self.listening else {
             return;
         };
         l.samples.clear();
         l.capture.drain(&mut l.samples);
+        if muted {
+            l.samples.clear();
+        }
         let rate = l.capture.sample_rate();
         l.check_silence(rate);
         if l.spectrum.is_none() && rate > 0 {
@@ -161,6 +181,16 @@ impl VoiceBar {
             stt.push(&l.resampled);
         }
         ctx.request_repaint();
+    }
+
+    /// The speaker is talking: what the microphone hears is dropped, so
+    /// neither the disk nor the speech to text takes it.
+    pub(super) fn muted(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        let muted = self.is_speaking();
+        #[cfg(target_arch = "wasm32")]
+        let muted = false;
+        muted
     }
 
     /// Takes the provider's events, polling again soon while it gets ready
@@ -195,60 +225,4 @@ impl VoiceBar {
             ctx.request_repaint_after(POLL_EVERY);
         }
     }
-}
-
-pub fn show_voice_bar(voice: &mut VoiceBar, ui: &mut egui::Ui) {
-    egui::Panel::bottom("octant_voice_bar")
-        .exact_size(BAR_HEIGHT)
-        .show(ui, |ui| {
-            ui.horizontal_centered(|ui| show_contents(voice, ui));
-        });
-}
-
-fn show_contents(voice: &mut VoiceBar, ui: &mut egui::Ui) {
-    voice.update(ui.ctx());
-    let mut nav = BarNav::default();
-
-    let listening = voice.is_listening();
-    let hover = tr(if listening {
-        PlaybackKey::VoiceStop
-    } else {
-        PlaybackKey::VoiceListen
-    });
-    let mic = ui.add(
-        ToolbarButton::new(Icon::Microphone, hover)
-            .compact(true)
-            .toggled(listening),
-    );
-    if mic.clicked() {
-        if listening {
-            voice.stop(ui.input(|i| i.time));
-        } else {
-            voice.listen();
-        }
-    }
-    nav.push(&mic, Stop::Button);
-
-    voice
-        .pulsar
-        .show(ui, ui.available_height() - 4.0, listening);
-    voice.command_field(ui);
-
-    let state = tr(if listening {
-        PlaybackKey::VoiceListening
-    } else {
-        PlaybackKey::VoiceMicOff
-    });
-    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        let close = ui.close_button(tr(PlaybackKey::VoiceCloseHover));
-        if close.clicked() {
-            voice.toggle();
-        }
-        nav.push(&close, Stop::Button);
-        nav.push(&model_menu(voice, ui), Stop::Button);
-        voice.transcript.show_action(ui);
-        let rect = ui.available_rect_before_wrap();
-        voice.transcript.show(ui, rect, state);
-    });
-    nav.finish(ui, Region::BottomBar);
 }

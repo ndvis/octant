@@ -1,4 +1,3 @@
-use cpal::ErrorKind;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, StreamConfig};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -57,6 +56,41 @@ impl Capture {
     }
 }
 
+/// The stream has stopped for good (the device unplugged); glitches
+/// (overruns, a rerouted device) keep it going.
+fn is_fatal(err: &cpal::Error) -> bool {
+    matches!(
+        err.kind(),
+        cpal::ErrorKind::DeviceNotAvailable
+            | cpal::ErrorKind::StreamInvalidated
+            | cpal::ErrorKind::HostUnavailable
+            | cpal::ErrorKind::PermissionDenied
+    )
+}
+
+/// Logs non-fatal `cpal` glitches; on the first fatal error sets `ended`,
+/// reports a warning toast with `title`, and returns `true`.
+pub(crate) fn handle_stream_error(
+    err: &cpal::Error,
+    ended: &AtomicBool,
+    title: crate::i18n::PlaybackKey,
+    label: &str,
+) -> bool {
+    if !is_fatal(err) {
+        log::warn!("{label}: {err}");
+        false
+    } else if !ended.swap(true, Ordering::AcqRel) {
+        crate::ui::toast::report(
+            crate::ui::toast::Severity::Warning,
+            crate::i18n::tr(title),
+            err.to_string(),
+        );
+        true
+    } else {
+        false
+    }
+}
+
 /// An input stream mixing each frame of `T` samples down to one `f32`.
 fn build<T>(
     device: &cpal::Device,
@@ -82,23 +116,12 @@ where
             }
         },
         move |err| {
-            // Glitches (overruns, a rerouted device) keep the stream going.
-            let fatal = matches!(
-                err.kind(),
-                ErrorKind::DeviceNotAvailable
-                    | ErrorKind::StreamInvalidated
-                    | ErrorKind::HostUnavailable
-                    | ErrorKind::PermissionDenied
+            handle_stream_error(
+                &err,
+                &failed,
+                crate::i18n::PlaybackKey::VoiceMicError,
+                "microphone stream",
             );
-            if !fatal {
-                log::warn!("microphone stream: {err}");
-            } else if !failed.swap(true, Ordering::Relaxed) {
-                crate::ui::toast::report(
-                    crate::ui::toast::Severity::Warning,
-                    crate::i18n::tr(crate::i18n::PlaybackKey::VoiceMicError),
-                    err.to_string(),
-                );
-            }
         },
         None,
     )

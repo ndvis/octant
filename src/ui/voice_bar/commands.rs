@@ -7,11 +7,21 @@ use crate::i18n::{PlaybackKey, tr};
 use crate::voice::stt::SttEvent;
 
 /// Width of the typed command field.
-const FIELD_W: f32 = 200.0;
+pub(super) const FIELD_W: f32 = 200.0;
 
 /// The typed command field, which the `M` shortcut focuses.
 pub fn field_id() -> egui::Id {
     egui::Id::unique("voice_command_field")
+}
+
+/// Returns `true` when Enter submitted a single-line `TextEdit`, restoring
+/// its focus so the user can keep typing.
+pub(super) fn submitted_on_enter(response: &egui::Response, ui: &egui::Ui) -> bool {
+    let entered = response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    if entered {
+        response.request_focus();
+    }
+    entered
 }
 
 impl VoiceBar {
@@ -74,13 +84,14 @@ impl VoiceBar {
             .hint_text(tr(PlaybackKey::VoiceTypeHint))
             .desired_width(FIELD_W);
         let response = ui.add(field);
-        if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-            let text = std::mem::take(&mut self.typed).trim().to_string();
+        if submitted_on_enter(&response, ui) {
+            let text = self.typed.trim();
             if !text.is_empty() {
+                let text = text.to_string();
                 self.transcript.apply(SttEvent::Final(text.clone()));
                 self.utterances.push((self.transcript.finals(), text));
             }
-            response.request_focus();
+            self.typed.clear();
         }
     }
 }

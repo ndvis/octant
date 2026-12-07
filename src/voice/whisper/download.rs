@@ -63,11 +63,16 @@ pub(super) fn prefetch(size: WhisperSize) {
     });
 }
 
-fn folder(size: WhisperSize) -> Result<PathBuf, String> {
+/// `<storage>/models/<subdir>`: shared by Whisper and Phonon downloads.
+pub(crate) fn models_dir(subdir: &str) -> Result<PathBuf, String> {
     Ok(eframe::storage_dir("Octant")
         .ok_or("no data folder")?
-        .join("models/whisper")
-        .join(size.name()))
+        .join("models")
+        .join(subdir))
+}
+
+fn folder(size: WhisperSize) -> Result<PathBuf, String> {
+    Ok(models_dir("whisper")?.join(size.name()))
 }
 
 fn on_disk(size: WhisperSize, dir: &Path) -> bool {
@@ -86,14 +91,19 @@ fn download(
     let _one_at_a_time = DOWNLOADING.lock().unwrap_or_else(|p| p.into_inner());
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let mut share = models::weights_progress(size, progress);
+    let mut client = None;
     for (file, sha) in models::files(size) {
         let dest = dir.join(file);
         if dest.exists() {
             continue;
         }
+        let http = match &client {
+            Some(c) => c,
+            None => client.insert(http_client()?),
+        };
         let url = models::url(size, file);
         let mut done = 0u64;
-        fetch(&url, &dest, sha, cancelled, |n| {
+        fetch_with(http, &url, &dest, sha, cancelled, |n| {
             done += n as u64;
             if file == WEIGHTS {
                 share(done);
@@ -103,22 +113,28 @@ fn download(
     Ok(())
 }
 
-fn fetch(
+/// Blocking HTTP client for model downloads: no total timeout so large
+/// weights finish, with connect timeout and TCP keepalive to fail fast on
+/// dead connections.
+pub(crate) fn http_client() -> Result<reqwest::blocking::Client, String> {
+    reqwest::blocking::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(30))
+        .timeout(None)
+        .tcp_keepalive(Some(std::time::Duration::from_secs(30)))
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+/// Downloads `url` into `dest` through a `.part` file, kept only when its
+/// SHA-256 is `sha256`; Phonon's files (`voice/tts/`) come this way too.
+pub(crate) fn fetch_with(
+    client: &reqwest::blocking::Client,
     url: &str,
     dest: &Path,
     sha256: &str,
     cancelled: &dyn Fn() -> bool,
     mut progress: impl FnMut(usize),
 ) -> Result<(), String> {
-    // Disable the default 30 s total request timeout so large models (up to
-    // 1.6 GB) can finish; keep connect timeout and TCP keepalive to fail fast
-    // on dead connections.
-    let client = reqwest::blocking::Client::builder()
-        .connect_timeout(std::time::Duration::from_secs(30))
-        .timeout(None)
-        .tcp_keepalive(Some(std::time::Duration::from_secs(30)))
-        .build()
-        .map_err(|e| e.to_string())?;
     let mut body = client
         .get(url)
         .send()
@@ -129,7 +145,7 @@ fn fetch(
         .map_err(|e| format!("{url}: {e}"))
         .and_then(|()| std::fs::rename(&part, dest).map_err(|e| e.to_string()));
     if result.is_err() {
-        let _ = std::fs::remove_file(&part);
+        std::fs::remove_file(&part).ok();
     }
     result
 }

@@ -1,11 +1,13 @@
 //! Voice input: the microphone, its spectrum, and speech to text behind a
-//! provider-independent interface (`stt`). Providers and the action layer
-//! come next (`VOICE_PLAN.md`).
+//! provider-independent interface (`stt`), and on the desktop text to speech
+//! (`tts`) speaking text typed in the voice bar.
 
 mod capture;
 pub mod resample;
 pub mod spectrum;
 pub mod stt;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod tts;
 pub mod whisper;
 
 pub use capture::Capture;
