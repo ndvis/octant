@@ -5,7 +5,7 @@
 //! zero-delay timer), so a slow model skips stale partials.
 
 use js_sys::Float32Array;
-use octant::voice::stt::{Input, Session, SttEvent, Tail, WhisperSize, wire};
+use octant::voice::stt::{Hints, Input, Session, SttEvent, Tail, WhisperSize, wire};
 use octant::voice::whisper::{Whisper, models};
 use std::cell::RefCell;
 use wasm_bindgen::JsCast;
@@ -42,10 +42,12 @@ pub fn start() {
 
 fn receive(data: &JsValue) {
     if let Some(command) = data.as_string() {
-        if let Some(size) = wire::loaded(&command) {
-            wasm_bindgen_futures::spawn_local(load(size));
+        if let Some((size, hints)) = wire::loaded(&command) {
+            wasm_bindgen_futures::spawn_local(load(size, hints));
         } else if command == wire::FINISH {
             take(Input::Finish);
+        } else if let Some(prompt) = wire::prompted(&command) {
+            take(Input::Prompt(prompt.to_string()));
         }
     } else if let Some(samples) = data.dyn_ref::<Float32Array>() {
         take(Input::Audio(samples.to_vec()));
@@ -77,13 +79,13 @@ fn schedule_partial() {
     let _ = scope().set_timeout_with_callback_and_timeout_and_arguments_0(run.unchecked_ref(), 0);
 }
 
-async fn load(size: WhisperSize) {
-    if let Err(e) = try_load(size).await {
+async fn load(size: WhisperSize, hints: Hints) {
+    if let Err(e) = try_load(size, &hints).await {
         emit(SttEvent::Failed(e));
     }
 }
 
-async fn try_load(size: WhisperSize) -> Result<(), String> {
+async fn try_load(size: WhisperSize, hints: &Hints) -> Result<(), String> {
     emit(SttEvent::Preparing(Some(0.0)));
     let [config, tokenizer, weights] = models::files(size);
     let config = crate::files::fetch(size, config, &|_| {}).await?;
@@ -91,7 +93,8 @@ async fn try_load(size: WhisperSize) -> Result<(), String> {
     let progress = |done| emit(SttEvent::Preparing(Some(done)));
     let weights = crate::files::fetch(size, weights, &progress).await?;
     emit(SttEvent::Preparing(None));
-    let whisper = Whisper::from_bytes(&config, &tokenizer, weights)?;
+    let mut whisper = Whisper::from_bytes(&config, &tokenizer, weights)?;
+    whisper.set_hints(hints);
     let tail: Vec<Input> = STATE.with_borrow_mut(|state| {
         state.session = Some(Session::finals_first(whisper));
         state.tail.take().collect()

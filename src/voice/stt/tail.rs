@@ -14,10 +14,16 @@ const READY_TAIL: usize = super::SAMPLE_RATE as usize * 2;
 pub struct Tail {
     inputs: std::collections::VecDeque<Input>,
     samples: usize,
+    /// The last prompt set, given first: audio trimmed never takes it.
+    prompt: Option<String>,
 }
 
 impl Tail {
     pub fn push(&mut self, input: Input) {
+        if let Input::Prompt(prompt) = input {
+            self.prompt = Some(prompt);
+            return;
+        }
         if let Input::Audio(samples) = &input {
             self.samples += samples.len();
         }
@@ -33,7 +39,7 @@ impl Tail {
                     self.samples -= samples.len();
                     self.inputs.pop_front();
                 }
-                Some(Input::Finish) => {
+                Some(Input::Finish | Input::Prompt(_)) => {
                     self.inputs.pop_front();
                 }
                 None => break,
@@ -45,10 +51,12 @@ impl Tail {
         }
     }
 
-    /// The inputs kept, oldest first, leaving the tail empty.
+    /// The last prompt set, then the inputs kept, oldest first, leaving
+    /// the tail empty.
     pub fn take(&mut self) -> impl Iterator<Item = Input> {
         self.samples = 0;
-        std::mem::take(&mut self.inputs).into_iter()
+        let prompt = self.prompt.take().map(Input::Prompt);
+        prompt.into_iter().chain(std::mem::take(&mut self.inputs))
     }
 }
 
@@ -73,5 +81,18 @@ mod tests {
         tail.push(Input::Audio(vec![2.0; READY_TAIL]));
         let inputs: Vec<Input> = tail.take().collect();
         assert!(matches!(inputs.as_slice(), [Input::Audio(a)] if a.len() == READY_TAIL));
+    }
+
+    #[test]
+    fn the_last_prompt_comes_first_whatever_audio_is_trimmed() {
+        let mut tail = Tail::default();
+        tail.push(Input::Prompt("old".into()));
+        tail.push(Input::Audio(vec![1.0; READY_TAIL]));
+        tail.push(Input::Prompt("new".into()));
+        tail.push(Input::Audio(vec![2.0; READY_TAIL]));
+        let inputs: Vec<Input> = tail.take().collect();
+        assert!(
+            matches!(inputs.as_slice(), [Input::Prompt(p), Input::Audio(a)] if p == "new" && a[0] == 2.0)
+        );
     }
 }

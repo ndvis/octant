@@ -15,7 +15,7 @@ mod pulsar;
 mod tests;
 mod transcript;
 
-use crate::i18n::{PlaybackKey, tr};
+use crate::i18n::{Language, PlaybackKey, tr};
 use crate::ui::icons::{Icon, ToolbarButton, UiIconExt};
 use crate::ui::keyboard::regions::Region;
 use crate::ui::toast::{Severity, report};
@@ -50,11 +50,19 @@ pub struct VoiceBar {
     /// utterance's final text still arrives.
     stt: Option<Box<dyn SpeechToText>>,
     provider: Provider,
+    /// The UI language the provider was opened in.
+    language: Language,
+    /// What the prompt adds after a failure, until a command runs.
+    prompt_more: crate::app::PromptMore,
     transcript: Transcript,
     /// Until when (egui time) the provider is polled for a last final text.
     final_until: f64,
-    /// Utterances (said or typed) not yet run as commands.
-    utterances: Vec<String>,
+    /// The microphone stopped and the provider's last final text has not
+    /// come yet: a new UI language waits for it before replacing it.
+    owes_final: bool,
+    /// Utterances (said or typed) not yet run as commands, each with its
+    /// number (`Transcript::finals`).
+    utterances: Vec<(u64, String)>,
     /// The typed command field's text.
     typed: String,
 }
@@ -87,6 +95,7 @@ impl VoiceBar {
         {
             stt.finish();
             self.final_until = now + FINAL_WAIT;
+            self.owes_final = true;
         }
         self.pulsar.reset();
     }
@@ -98,18 +107,13 @@ impl VoiceBar {
         self.pulsar.reset();
     }
 
-    /// Replaces the provider; what the old one was getting ready is forgotten.
-    fn set_provider(&mut self, stt: Option<Box<dyn SpeechToText>>) {
-        self.stt = stt;
-        self.transcript.provider_dropped();
-    }
-
     fn listen(&mut self) {
         match Capture::start() {
             Ok(capture) => {
                 self.listening = Some(Listening::new(capture));
                 if self.stt.is_none() {
-                    self.set_provider(stt::open(self.provider));
+                    let stt = self.open_provider();
+                    self.set_provider(stt);
                 }
                 self.transcript.clear();
             }
@@ -121,6 +125,7 @@ impl VoiceBar {
     /// provider, and takes the provider's text.
     fn update(&mut self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
+        self.follow_language();
         if let Some(l) = &self.listening
             && l.capture.failed()
         {
@@ -167,11 +172,17 @@ impl VoiceBar {
         let was_preparing = self.transcript.is_preparing();
         let mut gave_up = false;
         while let Some(event) = stt.poll() {
-            if let stt::SttEvent::Final(text) = &event {
-                self.utterances.push(text.clone());
-            }
+            let text = match &event {
+                stt::SttEvent::Final(text) => Some(text.clone()),
+                _ => None,
+            };
             gave_up |= self.transcript.apply(event);
+            if let Some(text) = text {
+                self.utterances.push((self.transcript.finals(), text));
+                self.owes_final = false;
+            }
         }
+        self.owes_final &= now < self.final_until;
         if gave_up {
             self.set_provider(None);
             return;

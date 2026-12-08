@@ -1,8 +1,67 @@
-//! The voice bar's Whisper model select.
+//! The voice bar's provider: the Whisper model select, and the provider
+//! opened for the UI language.
 
 use super::VoiceBar;
 use crate::i18n::{PlaybackKey, tr};
-use crate::voice::stt::{self, Provider};
+use crate::voice::stt::{self, Provider, SpeechToText};
+
+impl VoiceBar {
+    /// Opens the provider for the UI language, told its commands' phrasings.
+    pub(super) fn open_provider(&mut self) -> Option<Box<dyn SpeechToText>> {
+        self.language = crate::i18n::language();
+        let hints = stt::Hints {
+            language: self.language.code().to_string(),
+            prompt: crate::app::voice_prompt(self.language, &self.prompt_more),
+        };
+        stt::open(self.provider, hints)
+    }
+
+    /// Prompts `more` from the next utterance on: after a failure, every
+    /// verb or the names closest to one not found, so a retry is heard
+    /// right; nothing more once a command ran.
+    pub(crate) fn prompt_more(&mut self, more: crate::app::PromptMore) {
+        if self.prompt_more == more {
+            return;
+        }
+        self.prompt_more = more;
+        if let Some(stt) = &mut self.stt {
+            stt.set_prompt(&crate::app::voice_prompt(self.language, &self.prompt_more));
+        }
+    }
+
+    /// Replaces the provider; what the old one was getting ready is forgotten.
+    pub(super) fn set_provider(&mut self, stt: Option<Box<dyn SpeechToText>>) {
+        self.stt = stt;
+        self.owes_final = false;
+        self.transcript.provider_dropped();
+    }
+
+    /// Whether the UI language is not the provider's.
+    pub(super) fn language_changed(&self) -> bool {
+        self.language != crate::i18n::language()
+    }
+
+    /// Opens the provider again in a new UI language while listening, once
+    /// it gave the final text it owed from when the microphone stopped (a
+    /// language changed meanwhile would lose it).
+    pub(super) fn follow_language(&mut self) {
+        if self.is_listening() && self.language_changed() && !self.owes_final {
+            self.reopen();
+        }
+    }
+
+    /// Replaces the provider by a new one while listening (the model or the
+    /// UI language changed), else drops it.
+    pub(super) fn reopen(&mut self) {
+        let stt = if self.is_listening() {
+            self.open_provider()
+        } else {
+            None
+        };
+        self.set_provider(stt);
+        self.transcript.clear();
+    }
+}
 
 /// The Whisper model select; a new choice takes over while listening.
 pub(super) fn model_menu(voice: &mut VoiceBar, ui: &mut egui::Ui) -> egui::Response {
@@ -27,12 +86,7 @@ pub(super) fn model_menu(voice: &mut VoiceBar, ui: &mut egui::Ui) -> egui::Respo
         .on_hover_text(tr(PlaybackKey::VoiceModelHover));
     if chosen != current {
         voice.provider = Provider::Whisper(chosen);
-        let stt = voice
-            .is_listening()
-            .then(|| stt::open(voice.provider))
-            .flatten();
-        voice.set_provider(stt);
-        voice.transcript.clear();
+        voice.reopen();
     }
     response
 }

@@ -2,6 +2,7 @@
 //! typed in its field) and the last command's action.
 
 use super::VoiceBar;
+use crate::app::AppAction;
 use crate::i18n::{PlaybackKey, tr};
 use crate::voice::stt::SttEvent;
 
@@ -14,9 +15,46 @@ pub fn field_id() -> egui::Id {
 }
 
 impl VoiceBar {
-    /// The utterances said or typed since the last call.
-    pub fn take_utterances(&mut self) -> Vec<String> {
+    /// The utterances said or typed since the last call, each with its
+    /// number.
+    pub fn take_utterances(&mut self) -> Vec<(u64, String)> {
         std::mem::take(&mut self.utterances)
+    }
+
+    /// Voice command `number`, said as `words`, ran `action`: kept as a
+    /// command that ran.
+    pub fn command_ran(&mut self, number: u64, words: &str, action: AppAction) {
+        self.transcript.ran(number, words, action);
+    }
+
+    /// The words of the voice commands that ran, oldest first (tests).
+    #[cfg(test)]
+    pub fn commands_ran(&self) -> Vec<&str> {
+        self.transcript
+            .commands
+            .iter()
+            .map(|r| r.words.as_str())
+            .collect()
+    }
+
+    /// Takes `text` as said (tests).
+    #[cfg(test)]
+    pub fn hear(&mut self, text: &str) {
+        self.transcript.apply(SttEvent::Final(text.to_string()));
+        self.utterances
+            .push((self.transcript.finals(), text.to_string()));
+    }
+
+    /// The current utterance shown and the action beside it (tests).
+    #[cfg(test)]
+    pub fn current_and_action(&self) -> (Option<&str>, &str) {
+        (self.transcript.shown().1, &self.transcript.action)
+    }
+
+    /// Utterance `utterance` was not understood: `line` replaces its text
+    /// while it is the one shown, else is shown as the last action.
+    pub fn not_understood(&mut self, line: String, utterance: u64) {
+        self.transcript.not_understood(line, utterance);
     }
 
     /// What the last command did, in the UI language.
@@ -40,7 +78,7 @@ impl VoiceBar {
             let text = std::mem::take(&mut self.typed).trim().to_string();
             if !text.is_empty() {
                 self.transcript.apply(SttEvent::Final(text.clone()));
-                self.utterances.push(text);
+                self.utterances.push((self.transcript.finals(), text));
             }
             response.request_focus();
         }

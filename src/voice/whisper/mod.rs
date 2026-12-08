@@ -1,6 +1,6 @@
 //! OpenAI's Whisper on candle: the model from `candle-transformers`, our
 //! own log-mel (`mel.rs`), vocabulary (`tokens.rs`) and greedy decoding in
-//! the utterance's own language, detected each time. Loaded from the bytes
+//! the language it is told, after the prompt it is told ([`Hints`]). Loaded from the bytes
 //! of its files (`models.rs`): on the desktop from its data folder, on the
 //! Apple GPU when there is one; in the browser's voice worker on the CPU.
 
@@ -13,11 +13,10 @@ mod tokens;
 
 pub use models::megabytes;
 
-use crate::voice::stt::WindowModel;
+use crate::voice::stt::{Hints, WindowModel};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::voice::stt::{Prep, SttEvent, WhisperSize};
 use candle_core::{Device, IndexOp, Tensor};
-use candle_nn::ops::log_softmax;
 use candle_transformers::models::whisper::{self as m, Config};
 use tokens::Tokens;
 
@@ -28,6 +27,11 @@ pub struct Whisper {
     /// `-inf` for tokens never written: the config's and every special
     /// token but the end of text.
     suppress: Tensor,
+    /// What the decoder reads before the text: the prompt, then the start
+    /// of the transcript in the language told ([`Whisper::set_hints`]).
+    start: Vec<u32>,
+    /// The language token transcripts start with.
+    language: u32,
     device: Device,
 }
 
@@ -35,17 +39,18 @@ pub struct Whisper {
 /// runs on the provider's thread. Once tiny (the default) is ready, base is
 /// downloaded in the background for computers that run it well.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn prepare(size: WhisperSize, prep: &Prep) -> Result<Whisper, String> {
+pub fn prepare(size: WhisperSize, hints: &Hints, prep: &Prep) -> Result<Whisper, String> {
     prep.report(SttEvent::Preparing(Some(0.0)));
     let progress = |done| prep.report(SttEvent::Preparing(Some(done)));
     let dir = download::ensure(size, &progress, &|| prep.cancelled())?;
     prep.report(SttEvent::Preparing(None));
     let read = |file: &str| std::fs::read(dir.join(file)).map_err(|e| format!("{file}: {e}"));
-    let model = Whisper::from_bytes(
+    let mut model = Whisper::from_bytes(
         &read("config.json")?,
         &read("tokenizer.json")?,
         read(models::WEIGHTS)?,
     )?;
+    model.set_hints(hints);
     if size == WhisperSize::Tiny {
         download::prefetch(WhisperSize::Base);
     }
@@ -79,6 +84,13 @@ impl Whisper {
     ) -> Result<Self, String> {
         let config: Config = serde_json::from_slice(config).map_err(|e| e.to_string())?;
         let tokens = Tokens::parse(tokenizer)?;
+        let language = tokens.english;
+        let start = vec![
+            tokens.sot,
+            language,
+            tokens.transcribe,
+            tokens.no_timestamps,
+        ];
         let suppress: Vec<f32> = (0..config.vocab_size as u32)
             .map(|id| {
                 if id > tokens.eot || config.suppress_tokens.contains(&id) {
@@ -98,8 +110,40 @@ impl Whisper {
             tokens,
             mel,
             suppress,
+            start,
+            language,
             device,
         })
+    }
+
+    /// Transcribes in `hints.language` (English if Whisper has no such
+    /// language) after `hints.prompt`.
+    pub fn set_hints(&mut self, hints: &Hints) {
+        let t = &self.tokens;
+        self.language = t
+            .special(&format!("<|{}|>", hints.language))
+            .unwrap_or(t.english);
+        self.set_prompt(&hints.prompt);
+    }
+
+    /// Reads `prompt` as said before each utterance, its first tokens when
+    /// long.
+    // shortcut: candle's decoder caches only cross-attention, so every
+    // decoding step reads the prompt again (tiny on the CPU, 3.5 s of
+    // speech: 750 ms bare, 930 ms with the 76-token prompt, 1.2 s with 170);
+    // add a self-attention cache if the browser's partials suffer.
+    fn set_prompt(&mut self, prompt: &str) {
+        let t = &self.tokens;
+        let mut prompt = t.encode(prompt);
+        // At most half the decoder's room, as OpenAI's; its start kept, as
+        // the prompt puts what matters most first.
+        prompt.truncate(self.model.config().max_target_positions / 2 - 1);
+        let previous = (!prompt.is_empty()).then_some(t.start_of_prev);
+        self.start = previous
+            .into_iter()
+            .chain(prompt)
+            .chain([t.sot, self.language, t.transcribe, t.no_timestamps])
+            .collect();
     }
 
     /// The decoder's scores for the token after `ids`.
@@ -120,48 +164,43 @@ impl Whisper {
         Ok((ys, last))
     }
 
-    /// The most likely of Whisper's languages for the audio.
-    fn detect_language(&mut self, features: &Tensor) -> candle_core::Result<u32> {
-        let (_, logits) = self.next_logits(&[self.tokens.sot], features, true)?;
-        let scores: Vec<f32> = logits.to_vec1()?;
-        let languages = self.tokens.languages.clone();
-        Ok(languages
-            .max_by(|&a, &b| scores[a as usize].total_cmp(&scores[b as usize]))
-            .unwrap_or(self.tokens.sot + 1))
-    }
-
     fn run(&mut self, audio: &[f32]) -> candle_core::Result<String> {
         let features = self
             .model
             .encode(&self.mel.input(audio)?.to_device(&self.device)?)?;
-        let language = self.detect_language(&features)?;
-        let t = &self.tokens;
-        let mut ids = vec![t.sot, language, t.transcribe, t.no_timestamps];
-        let (prompt, eot, no_speech_token) = (ids.len(), t.eot, t.no_speech);
-        let (mut sum_logprob, mut no_speech) = (0.0f64, 0.0f64);
+        let mut ids = self.start.clone();
+        let (prompt, eot, no_speech_token) = (ids.len(), self.tokens.eot, self.tokens.no_speech);
+        // Where the transcript starts, after the text said before.
+        let sot = prompt - 4;
         let max_tokens = self.model.config().max_target_positions;
-        for i in 0..max_tokens / 2 {
+        // As OpenAI's: half the decoder's room for the text, whatever the
+        // prompt took (at most the other half).
+        let budget = max_tokens.saturating_sub(prompt).min(max_tokens / 2);
+        for i in 0..budget {
             let (ys, logits) = self.next_logits(&ids, &features, i == 0)?;
             if i == 0 {
                 // The chance of no speech is read where the text would start.
-                let first = self.model.final_linear(&ys.i(..1)?)?.i(0)?.i(0)?;
-                no_speech = candle_nn::ops::softmax(&first, 0)?
+                let first = self
+                    .model
+                    .final_linear(&ys.i((..1, sot..=sot))?)?
+                    .i(0)?
+                    .i(0)?;
+                let no_speech = candle_nn::ops::softmax(&first, 0)?
                     .i(no_speech_token as usize)?
                     .to_scalar::<f32>()? as f64;
+                // Not OpenAI's `&& avg_logprob < LOGPROB_THRESHOLD`: on silence
+                // the prompt's list of words makes Whisper repeat "dot." with
+                // confidence, so the chance of no speech decides alone.
+                if no_speech > m::NO_SPEECH_THRESHOLD {
+                    return Ok(String::new());
+                }
             }
             let logits = logits.broadcast_add(&self.suppress)?;
             let next = logits.argmax(0)?.to_scalar::<u32>()?;
             if next == eot {
                 break;
             }
-            sum_logprob += log_softmax(&logits, 0)?
-                .i(next as usize)?
-                .to_scalar::<f32>()? as f64;
             ids.push(next);
-        }
-        let avg_logprob = sum_logprob / (ids.len() - prompt).max(1) as f64;
-        if no_speech > m::NO_SPEECH_THRESHOLD && avg_logprob < m::LOGPROB_THRESHOLD {
-            return Ok(String::new());
         }
         Ok(self.tokens.decode(&ids[prompt..]))
     }
@@ -170,6 +209,10 @@ impl Whisper {
 impl WindowModel for Whisper {
     fn transcribe(&mut self, audio: &[f32]) -> Result<String, String> {
         self.run(audio).map_err(|e| e.to_string())
+    }
+
+    fn set_prompt(&mut self, prompt: &str) {
+        Whisper::set_prompt(self, prompt);
     }
 }
 

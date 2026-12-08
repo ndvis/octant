@@ -1,0 +1,75 @@
+//! What the commands that ran did, told: voice commands in the voice bar
+//! (an answer's detail as a toast, the Variables panel opened for what the
+//! dataset holds), what the prompt adds after a voice failure, and every
+//! failure as a toast.
+
+use super::answer;
+use super::queue::Origin;
+use super::{Done, Failure};
+use crate::app::{OctantApp, PromptMore};
+use crate::ui::panel_layout::Panel;
+use crate::ui::toast::Severity;
+
+impl OctantApp {
+    /// Runs the commands waiting, every frame, and the voice bar's finished
+    /// utterances while it is open (closing it drops the voice commands
+    /// waiting). What voice commands did is shown in the bar (with an
+    /// answer's detail as a toast, and the Variables panel opened for what
+    /// the dataset holds); link commands show only their failures; why one
+    /// failed is a toast.
+    pub(crate) fn run_commands(&mut self) {
+        // Panels the commands open or close leave focus in the command field.
+        let panels_before = self.layout.panel_focus.len();
+        if self.voice.is_open() {
+            for (number, utterance) in self.voice.take_utterances() {
+                self.queue_utterance(&utterance, number);
+            }
+        } else {
+            // What waited for the bar never runs: it would meet another state.
+            self.commands.drop_origin(Origin::Voice);
+        }
+        for (origin, outcome) in self.resume() {
+            match (origin, outcome) {
+                (Origin::Link, Ok(_)) => {}
+                (Origin::Voice, Ok(done)) => {
+                    self.voice.prompt_more(PromptMore::default());
+                    self.show_done(&done);
+                }
+                (Origin::Voice, Err(Failure::NotUnderstood(text))) => {
+                    self.voice.prompt_more(PromptMore {
+                        every_verb: true,
+                        names: Vec::new(),
+                    });
+                    let line = answer::not_understood_line(&text);
+                    let utterance = self.commands.heard.utterance;
+                    self.voice.not_understood(line, utterance);
+                }
+                (origin, Err(failure)) => {
+                    if let (Origin::Voice, Failure::NotFound { closest, .. }) = (origin, &failure) {
+                        self.voice.prompt_more(PromptMore {
+                            every_verb: false,
+                            names: closest.clone(),
+                        });
+                    }
+                    if let Some(notice) = answer::failure_notice(&failure) {
+                        self.push_notice(notice);
+                    }
+                }
+            }
+        }
+        if self.voice.is_open() {
+            self.layout.panel_focus.truncate(panels_before);
+        }
+    }
+
+    fn show_done(&mut self, done: &Done) {
+        let line = answer::done_text(done);
+        if let Some(detail) = answer::done_detail(done) {
+            self.notify(Severity::Info, &line, detail);
+        }
+        if matches!(done, Done::DatasetShown { .. } | Done::Searching { .. }) {
+            self.set_panel_open(Panel::Variables, true);
+        }
+        self.voice.set_last_action(line);
+    }
+}

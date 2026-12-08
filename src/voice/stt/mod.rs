@@ -42,6 +42,8 @@ pub enum SttEvent {
 /// by [`Windowed`] on the desktop and by the voice worker in the browser.
 pub trait WindowModel {
     fn transcribe(&mut self, audio: &[f32]) -> Result<String, String>;
+    /// Reads `prompt` as said before each utterance from now on.
+    fn set_prompt(&mut self, _prompt: &str) {}
 }
 
 pub trait SpeechToText {
@@ -51,6 +53,17 @@ pub trait SpeechToText {
     fn finish(&mut self);
     /// The next event, without waiting.
     fn poll(&mut self) -> Option<SttEvent>;
+    /// Replaces the prompt [`Hints`] gave, without loading again.
+    fn set_prompt(&mut self, prompt: &str);
+}
+
+/// What a provider is told before it listens, so it never guesses.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Hints {
+    /// The language spoken, as an ISO 639-1 code (the UI language).
+    pub language: String,
+    /// Text read as said before each utterance: the commands' phrasings.
+    pub prompt: String,
 }
 
 /// Who transcribes. Other providers (services, the browser's) join here.
@@ -96,24 +109,25 @@ impl WhisperSize {
     }
 }
 
-/// `provider`, ready to listen; `None` where it cannot run.
-pub fn open(provider: Provider) -> Option<Box<dyn SpeechToText>> {
+/// `provider`, ready to listen to speech as `hints` say; `None` where it
+/// cannot run.
+pub fn open(provider: Provider, hints: Hints) -> Option<Box<dyn SpeechToText>> {
     match provider {
-        Provider::Whisper(size) => whisper(size),
+        Provider::Whisper(size) => whisper(size, hints),
     }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn whisper(size: WhisperSize) -> Option<Box<dyn SpeechToText>> {
+fn whisper(size: WhisperSize, hints: Hints) -> Option<Box<dyn SpeechToText>> {
     Some(Box::new(Windowed::spawn(move |prep: &Prep| {
-        crate::voice::whisper::prepare(size, prep)
+        crate::voice::whisper::prepare(size, &hints, prep)
     })))
 }
 
 /// The browser runs Whisper in its voice worker.
 #[cfg(target_arch = "wasm32")]
-fn whisper(size: WhisperSize) -> Option<Box<dyn SpeechToText>> {
-    match worker::WorkerStt::start(size) {
+fn whisper(size: WhisperSize, hints: Hints) -> Option<Box<dyn SpeechToText>> {
+    match worker::WorkerStt::start(size, hints) {
         Ok(stt) => Some(Box::new(stt)),
         Err(e) => {
             let title = crate::i18n::tr(crate::i18n::PlaybackKey::VoiceSttFailed);

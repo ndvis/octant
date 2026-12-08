@@ -33,6 +33,7 @@ mod outcome;
 mod phrases;
 mod plate;
 mod queue;
+mod report;
 pub mod resolve;
 #[cfg(test)]
 mod retry_tests;
@@ -46,6 +47,7 @@ mod style;
 mod tests;
 mod text;
 mod view;
+mod waiting;
 
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +56,7 @@ pub use coastlines::CoastlineSetting;
 pub(crate) use coord_match::value_text;
 use outcome::resolved;
 pub use outcome::{Done, Failure, NameKind, Outcome};
+pub(crate) use phrases::{PromptMore, voice_prompt};
 pub use queue::{CommandQueue, Origin};
 pub(crate) use style::{CURVES, hex_rgba};
 pub use style::{ChannelSetting, ColorSetting, CompositeSetting};
