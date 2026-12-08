@@ -15,6 +15,8 @@ pub(super) struct Phrases {
     pub axes: [&'static [&'static str]; 4],
     /// The words for the dataset itself ("describe the dataset").
     pub dataset: &'static [&'static str],
+    /// The words for the selected variable ("describe the variable").
+    pub variable: &'static [&'static str],
     /// The words that make a plot an overlay ("as an overlay", "on top").
     pub overlay: &'static [&'static str],
     /// A plate's well and a well's field.

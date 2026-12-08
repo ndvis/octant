@@ -81,6 +81,7 @@ impl Icon {
             Icon::Orientation => marks::draw_orientation(c),
             Icon::Microphone => status::draw_microphone(c),
             Icon::Speaker => status::draw_speaker(c),
+            Icon::Conversation => status::draw_conversation(c),
             Icon::Prompt => marks::draw_prompt(c),
             Icon::Return => marks::draw_return(c),
         }

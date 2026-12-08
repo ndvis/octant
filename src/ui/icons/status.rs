@@ -172,3 +172,24 @@ pub fn draw_speaker(c: &IconCanvas) {
         c.curve(c.arc((13.0, 12.0), (7.0, 7.0), -PI / 3.0, PI / 3.0), s);
     }
 }
+
+/// Conversation: two speech bubbles, the back one drawn only where it shows
+/// past the front one (the body fill is translucent).
+pub fn draw_conversation(c: &IconCanvas) {
+    let s = c.stroke(Weight::Base);
+    c.path_round(
+        &[
+            (9.0, 8.0),
+            (9.0, 5.5),
+            (11.0, 3.5),
+            (19.0, 3.5),
+            (21.0, 5.5),
+            (21.0, 10.5),
+            (19.0, 12.5),
+            (15.0, 12.5),
+        ],
+        s,
+    );
+    c.rrect((3.0, 8.0), (15.0, 17.0), 3.0, c.body(), s);
+    c.path_round(&[(6.0, 17.0), (5.5, 20.5), (9.5, 17.0)], s);
+}

@@ -8,7 +8,7 @@ use std::borrow::Cow;
 use super::coord_match::Dim;
 use super::resolve::{Resolution, among};
 use super::{Done, Failure, NameKind, Outcome, resolved};
-use crate::app::OctantApp;
+use crate::app::{AnimationRole, OctantApp, SpatialRole};
 use crate::data::{DatasetMetadata, VariableInfo, VariableTreeGroup};
 
 /// Names of a group's entries an answer lists.
@@ -67,6 +67,27 @@ fn summaries(meta: &DatasetMetadata, var: &VariableInfo, store: &str) -> Vec<Dim
         }
     })
     .collect()
+}
+
+/// Dimension `i` of the plotted variable and its coordinate at `index`, as
+/// the hover writes it.
+fn dim_at(
+    plotted: &crate::app::VariableSelection,
+    var: &VariableInfo,
+    i: usize,
+    index: usize,
+) -> Option<(String, String)> {
+    let meta = plotted.metadata.as_ref()?;
+    let name = var.dimension_names.get(i)?;
+    let len = *var.shape.get(i)? as usize;
+    let dim = Dim {
+        meta,
+        var,
+        store: &plotted.store_target,
+        name,
+        len,
+    };
+    Some((name.clone(), dim.text(index.min(len.saturating_sub(1)))))
 }
 
 impl OctantApp {
@@ -143,30 +164,28 @@ impl OctantApp {
             long_name: var.long_name.clone(),
             units: var.units.clone(),
             dims: summaries(meta, var, &self.selected.store_target),
+            card: super::card::card(var),
         })
     }
 
     /// What is plotted; with nothing plotted, what the dataset holds.
     pub(super) fn describe_view(&self) -> Outcome {
         let plotted = self.plotted();
-        let (Some(meta), Some(var)) = (plotted.metadata.as_ref(), plotted.variable_info()) else {
+        let Some(var) = plotted.variable_info() else {
             return self.describe_dataset(None);
         };
-        let step = plotted.animated_dim().and_then(|i| {
-            let name = var.dimension_names.get(i)?;
-            let len = *var.shape.get(i)? as usize;
-            let dim = Dim {
-                meta,
-                var,
-                store: &plotted.store_target,
-                name,
-                len,
-            };
-            Some((
-                name.clone(),
-                dim.text(self.playback.current_timestep.min(len.saturating_sub(1))),
-            ))
+        let step = plotted
+            .animated_dim()
+            .and_then(|i| dim_at(plotted, var, i, self.playback.current_timestep));
+        // The dimensions read at one index: where the plot slices them.
+        let fixed = plotted.dim_config.iter().enumerate().filter(|(_, c)| {
+            c.spatial == SpatialRole::None && c.animation == AnimationRole::None && !c.active
         });
+        let slice = fixed
+            .filter_map(|(i, c)| dim_at(plotted, var, i, c.index))
+            .collect();
+        let (lo, hi) = self.layers.base.color.extent();
+        let values = (lo.is_finite() && hi.is_finite() && lo <= hi).then_some((lo, hi));
         let staged = self
             .is_exploring_unplotted_variable()
             .then(|| {
@@ -181,6 +200,10 @@ impl OctantApp {
             colormap: crate::utils::colormap::registry::key_of(self.layers.base.color.colormap),
             overlays: self.layers.overlays().len(),
             staged,
+            units: var.units.clone(),
+            values,
+            slice,
+            card: super::card::card(var),
         })
     }
 }

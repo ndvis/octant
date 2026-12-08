@@ -14,6 +14,17 @@ pub(super) static PHRASES: Phrases = Phrases {
             Describe,
             &["décris", "qu'est-ce que", "informations", "infos"],
         ),
+        (
+            Summary,
+            &[
+                "résumé",
+                "résume",
+                "état",
+                "statut",
+                "aperçu",
+                "qu'est-ce que je regarde",
+            ],
+        ),
         (Search, &["cherche", "chercher", "trouve", "recherche"]),
         (List, &["liste", "quelles variables"]),
         (Goto, &["va à", "aller à", "saute à", "mets"]),
@@ -84,6 +95,7 @@ pub(super) static PHRASES: Phrases = Phrases {
         &["niveau", "profondeur", "altitude"],
     ],
     dataset: &["jeu de données", "données"],
+    variable: &["variable"],
     overlay: &[
         "superposé",
         "en superposition",

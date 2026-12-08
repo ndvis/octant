@@ -16,7 +16,7 @@ use ptts::checkpoint::Checkpoint;
 use ptts::preprocess::Lang;
 use ptts::synth::{SpeechOptions, Synth};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use voices::Voice;
 
@@ -44,10 +44,14 @@ struct Shared {
     ended: AtomicBool,
     /// The speaker was dropped: stop downloading or speaking.
     stopped: AtomicBool,
+    /// Bumped by [`Speaker::stop`], under the `audio` lock: texts given and
+    /// audio made before it are dropped.
+    generation: AtomicU64,
 }
 
-/// A text and the voice to speak it in: `None`, the model's own.
-type Request = (String, Option<&'static Voice>);
+/// A text, the voice to speak it in (`None`: the model's own) and the
+/// generation it was given in.
+type Request = (String, Option<&'static Voice>, u64);
 
 pub struct Speaker {
     texts: Sender<Request>,
@@ -69,9 +73,23 @@ impl Speaker {
     pub fn say(&self, text: &str, voice: Option<&'static Voice>) {
         // Counted before sending, so the thread never takes it below zero.
         self.shared.pending.fetch_add(1, Ordering::SeqCst);
-        if self.texts.send((text.to_string(), voice)).is_err() {
+        let generation = self.shared.generation.load(Ordering::Acquire);
+        if self
+            .texts
+            .send((text.to_string(), voice, generation))
+            .is_err()
+        {
             self.shared.pending.fetch_sub(1, Ordering::SeqCst);
         }
+    }
+
+    /// Stops the speech under way and drops the texts waiting; the model
+    /// stays loaded for the next one.
+    pub fn stop(&self) {
+        let audio = &mut *self.shared.audio.lock().unwrap_or_else(|p| p.into_inner());
+        self.shared.generation.fetch_add(1, Ordering::AcqRel);
+        audio.clear();
+        self.shared.playing.store(false, Ordering::Release);
     }
 
     pub fn is_preparing(&self) -> bool {
@@ -120,9 +138,14 @@ fn speak_all(inbox: &Receiver<Request>, shared: &Arc<Shared>) -> Result<(), Stri
     let mut playback = Playback::open(rate, shared)?;
     let tail = vec![0.0; (f64::from(rate) * f64::from(TAIL_SECONDS)) as usize];
     // Ends when the speaker is dropped or the output device is lost.
-    while let Some((text, voice)) = next_request(inbox, &mut playback, shared) {
-        let spoken = options(&mut synth, voice, shared)
-            .and_then(|options| speak(&synth, &text, &options, &mut playback, shared));
+    while let Some((text, voice, generation)) = next_request(inbox, &mut playback, shared) {
+        // A text given before a stop is not spoken.
+        let spoken = if shared.generation.load(Ordering::Acquire) == generation {
+            options(&mut synth, voice, shared)
+                .and_then(|options| speak(&synth, &text, &options, &mut playback, generation))
+        } else {
+            Ok(())
+        };
         let stopped = shared.stopped.load(Ordering::Acquire);
         let ended = shared.ended.load(Ordering::Acquire);
         if let Err(e) = spoken {
@@ -131,7 +154,7 @@ fn speak_all(inbox: &Receiver<Request>, shared: &Arc<Shared>) -> Result<(), Stri
                 crate::ui::toast::report(crate::ui::toast::Severity::Error, title, e);
             }
         } else if !stopped && !ended {
-            playback.push(&tail);
+            playback.push(&tail, generation);
         }
         shared.pending.fetch_sub(1, Ordering::SeqCst);
         if stopped || ended {
@@ -189,20 +212,20 @@ fn options(
     Ok(SpeechOptions::default().voice(voice.name))
 }
 
-/// Streams `text`'s audio to `playback` as it is made.
+/// Streams `text`'s audio to `playback` as it is made, until the speaker is
+/// dropped or ends or a stop leaves `generation` behind.
 fn speak(
     synth: &Synth,
     text: &str,
     options: &SpeechOptions,
     playback: &mut Playback,
-    shared: &Shared,
+    generation: u64,
 ) -> Result<(), String> {
     let stream = synth.stream_with(text, options);
     for chunk in stream.map_err(|e| e.to_string())? {
-        if shared.stopped.load(Ordering::Acquire) || shared.ended.load(Ordering::Acquire) {
+        if !playback.push(&chunk.map_err(|e| e.to_string())?, generation) {
             break;
         }
-        playback.push(&chunk.map_err(|e| e.to_string())?);
     }
     Ok(())
 }

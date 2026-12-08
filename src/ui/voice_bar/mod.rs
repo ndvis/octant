@@ -5,11 +5,14 @@
 //! commands in. It reads nothing from the app: each final utterance, said
 //! or typed, is handed out (`take_utterances`) for the app to run as
 //! commands (`app::actions`), and what the last one did is shown beside the
-//! transcript (`set_last_action`). On the desktop a second field speaks the
-//! text typed in it (`speech.rs`).
+//! transcript (`set_last_action`). On the desktop the speaker reads the last
+//! answer, the command input or text typed for it (`speech.rs`), shown in the
+//! conversation panel (`conversation.rs`).
 
 mod bar;
 mod commands;
+#[cfg(not(target_arch = "wasm32"))]
+mod conversation;
 mod listening;
 mod model_menu;
 mod pulsar;
@@ -28,7 +31,7 @@ use crate::voice::resample::Resampler;
 use crate::voice::spectrum::Spectrum;
 use crate::voice::stt::{self, Provider, SpeechToText};
 pub use bar::show_voice_bar;
-pub use commands::field_id;
+pub use commands::{Answer, field_id};
 use listening::Listening;
 use pulsar::Pulsar;
 use transcript::Transcript;
@@ -67,16 +70,9 @@ pub struct VoiceBar {
     utterances: Vec<(u64, String)>,
     /// The typed command field's text.
     typed: String,
-    /// Speaks the text to speak field's text; started by the first text,
-    /// dropped when the bar closes.
+    /// Text to speech: the speaker, what it reads and its choices.
     #[cfg(not(target_arch = "wasm32"))]
-    speaker: Option<crate::voice::tts::Speaker>,
-    /// The text to speak field's text.
-    #[cfg(not(target_arch = "wasm32"))]
-    to_speak: String,
-    /// The voice it is spoken in: `None`, the model's own. Session only.
-    #[cfg(not(target_arch = "wasm32"))]
-    tts_voice: Option<&'static crate::voice::tts::voices::Voice>,
+    speech: speech::Speech,
 }
 
 impl VoiceBar {
@@ -95,7 +91,7 @@ impl VoiceBar {
             self.release();
             #[cfg(not(target_arch = "wasm32"))]
             {
-                self.speaker = None;
+                self.speech.speaker = None;
             }
         } else {
             self.open = true;
@@ -183,6 +179,14 @@ impl VoiceBar {
         ctx.request_repaint();
     }
 
+    /// Hands `text`, a final utterance said or typed, to the app; it is the
+    /// speaker's command input too.
+    fn push_utterance(&mut self, text: String) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.speech.input.clone_from(&text);
+        self.utterances.push((self.transcript.finals(), text));
+    }
+
     /// The speaker is talking: what the microphone hears is dropped, so
     /// neither the disk nor the speech to text takes it.
     pub(super) fn muted(&self) -> bool {
@@ -208,6 +212,9 @@ impl VoiceBar {
             };
             gave_up |= self.transcript.apply(event);
             if let Some(text) = text {
+                // `push_utterance`'s, while the provider is borrowed.
+                #[cfg(not(target_arch = "wasm32"))]
+                self.speech.input.clone_from(&text);
                 self.utterances.push((self.transcript.finals(), text));
                 self.owes_final = false;
             }

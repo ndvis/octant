@@ -24,6 +24,14 @@ fn every_language_asks_questions() {
             ),
             (describe.to_string(), AppAction::DescribeView),
             (
+                format!("{describe} {}", t.variable[0]),
+                AppAction::DescribeVariable { path: None },
+            ),
+            (
+                say(lang, Verb::Summary).to_string(),
+                AppAction::DescribeView,
+            ),
+            (
                 format!("{} sst", say(lang, Verb::Search)),
                 AppAction::Search { text: "sst".into() },
             ),
@@ -39,5 +47,22 @@ fn every_language_asks_questions() {
                 "{lang:?} '{said}'"
             );
         }
+    }
+}
+
+#[test]
+fn every_english_summary_phrasing_summarises() {
+    let vocab = vocab();
+    let (_, says) = table(Language::English)
+        .verbs
+        .iter()
+        .find(|(v, _)| *v == Verb::Summary)
+        .expect("summary");
+    for said in says.iter().chain(&["What's the status?", "Summarise."]) {
+        assert_eq!(
+            parse(said, &vocab, Language::English),
+            [action(AppAction::DescribeView)],
+            "'{said}'"
+        );
     }
 }

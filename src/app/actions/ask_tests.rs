@@ -105,3 +105,81 @@ fn the_view_is_described_once_plotted() {
     };
     assert_eq!((variable.as_str(), staged.as_deref()), ("t2m", Some("sst")));
 }
+
+#[test]
+fn a_description_has_the_card_and_every_attribute_by_key() {
+    let mut app = active_app();
+    let meta = app.selected.metadata.as_mut().expect("metadata");
+    let sst = meta.variables.iter_mut().find(|v| v.name == "sst");
+    let attributes = &mut sst.expect("sst").attributes;
+    for (k, v) in [
+        ("standard_name", "sea_surface_temperature"),
+        ("_FillValue", "nan"),
+        ("units", "K"),
+        ("comment", "line one\n  line two"),
+        ("_ARRAY_DIMENSIONS", "[time, lat, lon]"),
+    ] {
+        attributes.insert(k.into(), v.into());
+    }
+    let outcomes = run(&mut app, "describe sst");
+    let [Ok(Done::VariableShown { card, .. })] = outcomes.as_slice() else {
+        panic!("{outcomes:?}");
+    };
+    // Every attribute but units (a top field), by key, on one line.
+    let keys: Vec<&str> = card.attributes.iter().map(|(k, _)| k.as_str()).collect();
+    assert_eq!(
+        keys,
+        [
+            "_ARRAY_DIMENSIONS",
+            "_FillValue",
+            "_zarrs",
+            "comment",
+            "standard_name"
+        ]
+    );
+    assert_eq!(card.attributes[3].1, "line one line two");
+    assert_eq!(
+        card.lines,
+        [
+            "[float32]",
+            "Shape: [3, 5, 4]",
+            "Dimensions: [\"time\", \"lat\", \"lon\"]",
+            "Size: 0.00 MB"
+        ]
+    );
+}
+
+#[test]
+fn describing_the_variable_describes_the_selected_one() {
+    let mut app = active_app();
+    app.run_utterance("select sst");
+    let outcomes = run(&mut app, "describe the variable");
+    let [Ok(Done::VariableShown { name, .. })] = outcomes.as_slice() else {
+        panic!("{outcomes:?}");
+    };
+    assert_eq!(name, "sst");
+}
+
+#[test]
+fn a_summary_tells_the_values_and_where_the_plot_slices() {
+    let mut app = active_app();
+    app.run_utterance("plot t2m");
+    let after = app.run_utterance("what's the status");
+    let [
+        Ok(Done::ViewShown {
+            variable,
+            values,
+            slice,
+            ..
+        }),
+    ] = after.as_slice()
+    else {
+        panic!("{after:?}");
+    };
+    let (lo, hi) = app.layers.base.color.extent();
+    let seen = (lo.is_finite() && hi.is_finite() && lo <= hi).then_some((lo, hi));
+    assert_eq!(variable, "t2m");
+    assert_eq!(*values, seen);
+    // time is animated, lat and lon drawn: nothing is read at one index.
+    assert_eq!(slice, &Vec::<(String, String)>::new());
+}

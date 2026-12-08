@@ -6,6 +6,20 @@ use crate::app::AppAction;
 use crate::i18n::{PlaybackKey, tr};
 use crate::voice::stt::SttEvent;
 
+/// A command's answer for the speaker.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Answer {
+    /// As the conversation panel shows it: the line, then every detail.
+    pub shown: String,
+    /// As the speaker reads it: a variable's first attributes.
+    pub spoken: String,
+    /// As read with Read all attributes on: every attribute (up to 12).
+    pub spoken_all: String,
+    /// Read as soon as it comes (a description or summary), unless the
+    /// speaker's Speak answers is off.
+    pub read_now: bool,
+}
+
 /// Width of the typed command field.
 pub(super) const FIELD_W: f32 = 200.0;
 
@@ -51,8 +65,7 @@ impl VoiceBar {
     #[cfg(test)]
     pub fn hear(&mut self, text: &str) {
         self.transcript.apply(SttEvent::Final(text.to_string()));
-        self.utterances
-            .push((self.transcript.finals(), text.to_string()));
+        self.push_utterance(text.to_string());
     }
 
     /// The current utterance shown and the action beside it (tests).
@@ -65,6 +78,14 @@ impl VoiceBar {
     /// while it is the one shown, else is shown as the last action.
     pub fn not_understood(&mut self, line: String, utterance: u64) {
         self.transcript.not_understood(line, utterance);
+    }
+
+    /// The last successful command's `answer`, which the speaker reads by
+    /// default (`read_now`: at once).
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+    pub fn answered(&mut self, answer: Answer) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.speech_answered(answer);
     }
 
     /// What the last command did, in the UI language.
@@ -89,7 +110,7 @@ impl VoiceBar {
             if !text.is_empty() {
                 let text = text.to_string();
                 self.transcript.apply(SttEvent::Final(text.clone()));
-                self.utterances.push((self.transcript.finals(), text));
+                self.push_utterance(text);
             }
             self.typed.clear();
         }

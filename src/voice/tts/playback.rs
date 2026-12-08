@@ -73,15 +73,24 @@ impl Playback {
     }
 
     /// Queues `pcm` to play after what is queued, resampling outside the
-    /// real-time audio lock.
-    pub(super) fn push(&mut self, pcm: &[f32]) {
+    /// real-time audio lock; false, queuing nothing, once the speaker was
+    /// dropped or ended or a stop left `generation` behind (checked under
+    /// the lock [`super::Speaker::stop`] clears the queue in).
+    pub(super) fn push(&mut self, pcm: &[f32], generation: u64) -> bool {
         self.scratch.clear();
         self.stretch.push(pcm, &mut self.scratch);
-        if self.scratch.is_empty() {
-            return;
-        }
         {
             let queue = &mut *self.shared.audio.lock().unwrap_or_else(|p| p.into_inner());
+            let shared = &self.shared;
+            if shared.stopped.load(Ordering::Acquire)
+                || shared.ended.load(Ordering::Acquire)
+                || shared.generation.load(Ordering::Acquire) != generation
+            {
+                return false;
+            }
+            if self.scratch.is_empty() {
+                return true;
+            }
             if queue.is_empty() && queue.capacity() > MAX_IDLE_CAPACITY {
                 queue.shrink_to(MAX_IDLE_CAPACITY);
             }
@@ -104,6 +113,7 @@ impl Playback {
                 self.active = true;
             }
         }
+        true
     }
 }
 

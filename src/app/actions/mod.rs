@@ -15,6 +15,7 @@ mod ask_tests;
 mod axes;
 mod camera;
 mod candidates;
+mod card;
 mod coastlines;
 mod coord_match;
 #[cfg(test)]
@@ -41,6 +42,7 @@ pub mod schema;
 #[cfg(test)]
 mod schema_tests;
 pub mod source_names;
+mod spoken;
 mod staging;
 mod style;
 #[cfg(test)]

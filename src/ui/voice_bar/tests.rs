@@ -138,3 +138,57 @@ fn the_final_text_owed_after_stopping_ends_the_wait() {
     voice.update(&ctx);
     assert!(!voice.owes_final, "the wait for it ended");
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn the_speaker_keeps_the_last_answer_and_command_input() {
+    let mut voice = VoiceBar::default();
+    voice.hear("describe sst");
+    // Not read now: no speaker is started.
+    let answer = Answer {
+        shown: "sst".into(),
+        spoken: "sst.".into(),
+        spoken_all: "sst. comment: c.".into(),
+        read_now: false,
+    };
+    voice.answered(answer.clone());
+    assert_eq!(voice.speech.answer, answer);
+    assert_eq!(voice.speech.input, "describe sst");
+    assert_eq!(voice.speech.text(), "sst.");
+    assert!(voice.speech.speaker.is_none());
+    // Read all attributes reads the answer worded with every one, at once.
+    voice.speech.read_all_attributes = true;
+    assert_eq!(voice.speech.text(), "sst. comment: c.");
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn the_source_picks_the_text_read() {
+    let mut speech = speech::Speech {
+        answer: Answer {
+            shown: "sst\ntime (3)".into(),
+            spoken: "sst.".into(),
+            spoken_all: "sst. all.".into(),
+            read_now: true,
+        },
+        input: "describe sst".into(),
+        typed: "hello".into(),
+        ..speech::Speech::default()
+    };
+    assert_eq!(speech.source, speech::Source::Answer);
+    assert_eq!(speech.text(), "sst.");
+    speech.source = speech::Source::Input;
+    assert_eq!(speech.text(), "describe sst");
+    speech.source = speech::Source::Typed;
+    assert_eq!(speech.text(), "hello");
+    assert!(speech.speak_answers && !speech.read_all_attributes);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn speak_turns_into_stop_only_while_busy() {
+    let speech = speech::Speech::default();
+    // No speaker yet: nothing to stop.
+    assert!(!speech.is_busy());
+    assert_eq!(speech.speak_button().0, crate::ui::icons::Icon::Speaker);
+}
