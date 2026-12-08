@@ -6,7 +6,7 @@
 //! Until then the worker has no handler and would drop what it is sent, so
 //! audio and stops wait in a [`Tail`].
 
-use super::{Input, SpeechToText, SttEvent, Tail, WhisperSize, wire};
+use super::{Hints, Input, SpeechToText, SttEvent, Tail, WhisperSize, wire};
 use js_sys::{Array, Float32Array};
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -28,8 +28,9 @@ pub struct WorkerStt {
 }
 
 impl WorkerStt {
-    /// Starts the worker and has it load `size` once it says it listens.
-    pub fn start(size: WhisperSize) -> Result<Self, String> {
+    /// Starts the worker and has it load `size`, told `hints`, once it says
+    /// it listens.
+    pub fn start(size: WhisperSize, hints: Hints) -> Result<Self, String> {
         let worker = Worker::new(SCRIPT).map_err(|e| format!("{e:?}"))?;
         let events = Rc::new(RefCell::new(VecDeque::new()));
         let inbox = Rc::clone(&events);
@@ -41,7 +42,9 @@ impl WorkerStt {
                 return;
             };
             if message == wire::HELLO {
-                let _ = to_worker.post_message(&JsValue::from_str(&wire::load(size)));
+                to_worker
+                    .post_message(&JsValue::from_str(&wire::load(size, &hints)))
+                    .ok();
                 let early = held.try_borrow_mut().ok().and_then(|mut t| t.take());
                 if let Some(mut tail) = early {
                     for input in tail.take() {
@@ -82,6 +85,11 @@ fn post(worker: &Worker, input: &Input) {
         Input::Finish => {
             let _ = worker.post_message(&JsValue::from_str(wire::FINISH));
         }
+        Input::Prompt(prompt) => {
+            worker
+                .post_message(&JsValue::from_str(&wire::prompt(prompt)))
+                .ok();
+        }
     }
 }
 
@@ -112,6 +120,14 @@ impl SpeechToText for WorkerStt {
 
     fn poll(&mut self) -> Option<SttEvent> {
         self.events.try_borrow_mut().ok()?.pop_front()
+    }
+
+    fn set_prompt(&mut self, prompt: &str) {
+        let input = Input::Prompt(prompt.to_string());
+        match self.early.try_borrow_mut().as_deref_mut() {
+            Ok(Some(tail)) => tail.push(input),
+            _ => post(&self.worker, &input),
+        }
     }
 }
 

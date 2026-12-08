@@ -1,4 +1,4 @@
-use crate::voice::stt::{Prep, SpeechToText, SttEvent, WhisperSize, Windowed};
+use crate::voice::stt::{Hints, Prep, SpeechToText, SttEvent, WhisperSize, Windowed};
 use std::time::{Duration, Instant};
 
 /// whisper.cpp's sample: 11 s of John F. Kennedy at 16 kHz, 16-bit mono.
@@ -26,7 +26,12 @@ fn jfk() -> Vec<f32> {
 #[test]
 #[ignore = "downloads Whisper tiny and a sample"]
 fn whisper_transcribes_speech() {
-    let mut stt = Windowed::spawn(|prep: &Prep| super::prepare(WhisperSize::Tiny, prep));
+    let english = Hints {
+        language: "en".into(),
+        prompt: String::new(),
+    };
+    let mut stt =
+        Windowed::spawn(move |prep: &Prep| super::prepare(WhisperSize::Tiny, &english, prep));
     let deadline = Instant::now() + Duration::from_secs(600);
     let mut text = String::new();
     let mut sent: Option<Instant> = None;

@@ -14,6 +14,7 @@
 //! - `ui`: the `eframe::App` per-frame update/paint loop.
 
 mod actions;
+pub(crate) use actions::{AppAction, PromptMore, voice_prompt};
 mod block_loading;
 pub mod canvas;
 #[cfg(all(test, not(target_arch = "wasm32")))]

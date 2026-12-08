@@ -19,6 +19,8 @@ pub enum Input {
     Audio(Vec<f32>),
     /// The speaker stopped.
     Finish,
+    /// The model reads this as said before each utterance from now on.
+    Prompt(String),
 }
 
 pub struct Session<M> {
@@ -70,6 +72,7 @@ impl<M: WindowModel> Session<M> {
             }
             Input::Finish if self.seg.finish() == Step::Final => self.finish_utterance(emit),
             Input::Finish => {}
+            Input::Prompt(prompt) => self.model.set_prompt(&prompt),
         }
     }
 
@@ -108,14 +111,15 @@ fn timed(
     result
 }
 
-/// `result` as `kind`, a failure as `Failed`; empty text is not sent.
+/// `result` as `kind`, a failure as `Failed`; text without a letter or
+/// digit (".", "...", noise) is not sent.
 fn send(
     result: Result<String, String>,
     kind: fn(String) -> SttEvent,
     emit: &mut impl FnMut(SttEvent),
 ) {
     match result {
-        Ok(text) if text.trim().is_empty() => {}
+        Ok(text) if !text.chars().any(char::is_alphanumeric) => {}
         Ok(text) => emit(kind(text.trim().to_string())),
         Err(e) => emit(SttEvent::Failed(e)),
     }
@@ -196,6 +200,21 @@ mod tests {
         assert_eq!(
             half_second(&mut session),
             [SttEvent::Partial("quick".into())]
+        );
+    }
+
+    #[test]
+    fn text_without_letters_or_digits_is_not_sent() {
+        let mut sent = Vec::new();
+        for text in ["", " . ", "...", "。", "play.", "2020"] {
+            send(Ok(text.into()), SttEvent::Final, &mut |e| sent.push(e));
+        }
+        assert_eq!(
+            sent,
+            [
+                SttEvent::Final("play.".into()),
+                SttEvent::Final("2020".into())
+            ]
         );
     }
 }

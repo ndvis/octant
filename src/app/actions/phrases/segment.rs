@@ -15,6 +15,9 @@ pub(super) fn parse_segment(
     vocab: &Vocabulary,
 ) -> Vec<Parsed> {
     let n = named(segment, phrases, vocab);
+    if n.two_variables {
+        return vec![not_understood(segment)];
+    }
     let mut out = if n.verbs.is_empty() {
         names_alone(&n, segment)
     } else {

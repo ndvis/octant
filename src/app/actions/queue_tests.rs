@@ -97,3 +97,29 @@ fn a_plot_last_in_the_queue_leaves_nothing_waiting_on_it() {
         "a plot started by hand later must not hold questions"
     );
 }
+
+#[test]
+fn only_voice_commands_that_ran_are_kept() {
+    let (mut app, _) = active_app();
+    app.run_utterance("Plot t2m.");
+    app.run_utterance("bananas");
+    app.queue_actions(plot_t2m(), Origin::Link);
+    app.run_commands();
+    assert_eq!(app.voice.commands_ran(), ["plot t2m"]);
+}
+
+#[test]
+fn a_not_understood_command_read_late_goes_beside_the_newer_one() {
+    let (mut app, _) = active_app();
+    app.voice.open_for_typing();
+    app.voice.hear("bananas");
+    app.run_commands();
+    let bananas = "Command not understood: bananas";
+    assert_eq!(app.voice.current_and_action(), (Some(bananas), ""));
+    // Read after "play" was heard: "play" stays the line shown.
+    app.voice.hear("cherries");
+    app.voice.hear("play");
+    app.run_commands();
+    let cherries = "Command not understood: cherries";
+    assert_eq!(app.voice.current_and_action(), (Some("play"), cherries));
+}

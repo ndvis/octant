@@ -1,6 +1,8 @@
 //! An utterance cut into commands: at sentence punctuation (never inside
-//! an address), at the language's "then" words, and where a verb follows
-//! "open", as what comes after waits for the dataset.
+//! an address, and not at a full stop before a piece without a verb, nor
+//! at a comma before an overlay's words), at the language's
+//! "then" words, and where a verb follows "open", as what comes after waits
+//! for the dataset.
 
 use std::ops::Range;
 
@@ -40,19 +42,22 @@ pub(super) fn split(utterance: &str, phrases: &Phrases) -> (Vec<Segment>, usize)
     let mut out = Vec::new();
     let mut then_bytes = 0;
     let mut start = 0;
-    let mut pieces = Vec::new();
+    // Each piece, and the punctuation that ended the one before.
+    let mut pieces = vec![];
+    let mut after = None;
     for (i, c) in utterance.char_indices() {
         if ends_command(c, &utterance[start..i], &utterance[i + c.len_utf8()..])
             // CJK punctuation always ends one: addresses are ASCII.
             && !(c.is_ascii() && in_address(utterance, i))
         {
-            pieces.push(&utterance[start..i]);
+            pieces.push((&utterance[start..i], after));
+            after = Some(c);
             start = i + c.len_utf8();
         }
     }
-    pieces.push(&utterance[start..]);
-    for piece in pieces {
-        let mut segment = Segment::new(piece);
+    pieces.push((&utterance[start..], after));
+    for piece in rejoin(&pieces, phrases) {
+        let mut segment = Segment::new(&piece);
         while let Some(span) = earliest(&segment, &then) {
             then_bytes += span.len();
             out.push(Segment::new(&segment.text[..span.start]));
@@ -62,6 +67,48 @@ pub(super) fn split(utterance: &str, phrases: &Phrases) -> (Vec<Segment>, usize)
     }
     out.retain(|s| !s.words.is_empty());
     (out, then_bytes)
+}
+
+/// `pieces` with each one holding no verb joined to the one before when a
+/// full stop ended that one, or a comma and it says "as an overlay":
+/// speech recognition writes a pause as either ("go to. 2020", "open.
+/// t2m", "plot sst, as an overlay"), and what follows is the verb's
+/// argument. Other words after a comma stay apart ("well, hmm"): joined,
+/// a name there would be dropped unsaid.
+fn rejoin(pieces: &[(&str, Option<char>)], phrases: &Phrases) -> Vec<String> {
+    let has_verb = |s: &Segment| !verbs_in(phrases, s).is_empty();
+    let overlay = |s: &Segment| {
+        phrases
+            .overlay
+            .iter()
+            .any(|w| s.find(phrase(w), &[]).is_some())
+    };
+    let mut out: Vec<String> = Vec::new();
+    for &(piece, after) in pieces {
+        let segment = Segment::new(piece);
+        match out.last_mut() {
+            Some(last)
+                if !has_verb(&segment)
+                    && (after.is_some_and(is_stop)
+                        || after.is_some_and(is_comma) && overlay(&segment)) =>
+            {
+                last.push(' ');
+                last.push_str(piece.trim_start());
+            }
+            _ => out.push(piece.to_string()),
+        }
+    }
+    out
+}
+
+/// A full stop, as written in any language (CJK 。).
+fn is_stop(c: char) -> bool {
+    matches!(c, '.' | '\u{3002}')
+}
+
+/// A comma, as written in any language (CJK ， and 、).
+fn is_comma(c: char) -> bool {
+    matches!(c, ',' | '\u{FF0C}' | '\u{3001}')
 }
 
 /// Whether byte `i` of `text` is inside an address (the `?` of a query

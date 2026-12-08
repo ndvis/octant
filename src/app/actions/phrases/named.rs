@@ -47,6 +47,9 @@ pub(super) struct Named {
     pub colormap: Option<String>,
     pub plot_type: Option<String>,
     pub variable: Option<String>,
+    /// Whether it names a second variable: one is staged at a time, so
+    /// such a command is not understood rather than one name dropped.
+    pub two_variables: bool,
     /// A dataset to open: a landing sample, gallery entry or open dataset.
     pub source: Option<String>,
     /// Whether it names the dataset gallery.
@@ -92,6 +95,13 @@ pub(super) fn named(segment: &Segment, phrases: &Phrases, vocab: &Vocabulary) ->
     // A variable and a dataset may share a name; the verb decides.
     let names_from = taken.clone();
     let variable = take(vocab.find_variable(segment, &names_from), &mut taken);
+    // A second name of another variable; the same said again ("plot sst
+    // sst", a stutter) is one.
+    let second = vocab.find_variable(segment, &taken);
+    let two_variables = variable
+        .as_ref()
+        .zip(second)
+        .is_some_and(|(first, span)| vocab.variable(first) != vocab.variable(&segment.text[span]));
     let source = take(vocab.find_source(segment, &names_from), &mut taken);
     let group = take(vocab.find_group(segment, &names_from), &mut taken);
     Named {
@@ -100,6 +110,7 @@ pub(super) fn named(segment: &Segment, phrases: &Phrases, vocab: &Vocabulary) ->
         colormap,
         plot_type,
         variable,
+        two_variables,
         source,
         gallery,
         dataset,

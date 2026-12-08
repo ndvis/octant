@@ -82,6 +82,20 @@ pub(crate) fn plot_type_id(plot_type: PlotType) -> &'static str {
         .map_or("heatmap", |(_, _, ids)| ids[0])
 }
 
+/// Each plot type's name as said in `lang`: the English id ("line", not
+/// the menu's "1D Line"), else the plot type menu's name without the "1D"
+/// nobody says ("Línea 1D" is "Línea").
+pub(super) fn plot_type_names(lang: Language) -> impl Iterator<Item = &'static str> {
+    PLOT_TYPES.iter().map(move |&(_, key, ids)| match lang {
+        Language::English => ids[0],
+        _ => {
+            let name = translate(lang, key);
+            let said = name.strip_prefix("1D").or_else(|| name.strip_suffix("1D"));
+            said.map_or(name, |s| s.trim_matches([' ', '-']))
+        }
+    })
+}
+
 /// Plot types by their English ids and their names in every language.
 pub(super) fn plot_type_candidates() -> Vec<Candidate<PlotType>> {
     PLOT_TYPES

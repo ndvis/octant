@@ -218,3 +218,37 @@ fn the_language_covering_most_of_the_utterance_reads_it() {
         assert_eq!(parsed.last(), Some(&play), "{said}: {parsed:?}");
     }
 }
+
+#[test]
+fn a_pause_written_as_a_full_stop_keeps_the_command_whole() {
+    let vocab = vocab();
+    let en = |said: &str| parse(said, &vocab, Language::English);
+    assert_eq!(en("Go to. 2020"), en("go to 2020"));
+    assert_eq!(en("Open. T2M"), [select("t2m")]);
+    assert_eq!(
+        en("Color map. Viridis."),
+        [action(AppAction::SetColormap {
+            name: "viridis".into(),
+            layer: None,
+        })]
+    );
+    assert_eq!(en("Level 500. To 1000."), en("level 500 to 1000"));
+    assert_eq!(
+        en("plot sst. as a volume"),
+        [
+            select("sst"),
+            action(AppAction::Plot {
+                plot_type: Some("volume".into())
+            })
+        ]
+    );
+    assert_eq!(
+        en("plot sst. play"),
+        [
+            select("sst"),
+            action(AppAction::Plot { plot_type: None }),
+            action(AppAction::Play)
+        ],
+        "a piece with its own verb is its own command"
+    );
+}

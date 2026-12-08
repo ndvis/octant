@@ -27,6 +27,8 @@ mod named;
 mod no;
 #[cfg(test)]
 mod open_tests;
+#[cfg(test)]
+mod prompt_tests;
 mod pt;
 mod ru;
 mod segment;
@@ -42,6 +44,7 @@ mod zh;
 use std::ops::Range;
 
 use super::AppAction;
+use super::candidates::plot_type_names;
 use super::resolve::Vocabulary;
 use super::text::{Segment, address_in, phrase};
 use crate::i18n::Language;
@@ -119,6 +122,59 @@ pub(super) fn commands(utterance: &str, first: Language) -> Vec<(Language, Segme
         None => (first, first_segments.unwrap_or_default()),
     };
     segments.into_iter().map(|s| (lang, s)).collect()
+}
+
+/// The colormaps most often asked for, named in the voice prompt (the
+/// catalog's names; others still resolve, or are offered when close).
+pub(super) const COMMON_COLORMAPS: [&str; 12] = [
+    "viridis", "plasma", "inferno", "magma", "cividis", "turbo", "jet", "coolwarm", "RdBu", "gray",
+    "balance", "thermal",
+];
+
+/// The verbs most often said, prompted always; the others only once a
+/// command was not understood.
+const COMMON_VERBS: [Verb; 9] = [
+    Verb::Plot,
+    Verb::Select,
+    Verb::Open,
+    Verb::Goto,
+    Verb::Next,
+    Verb::Previous,
+    Verb::Play,
+    Verb::Pause,
+    Verb::Colormap,
+];
+
+/// What the voice prompt adds to its common part, after a failure.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct PromptMore {
+    /// Every verb, not only [`COMMON_VERBS`]: a command was not understood.
+    pub every_verb: bool,
+    /// The dataset's names closest to one not found, as its names are too
+    /// many to give in advance.
+    pub names: Vec<String>,
+}
+
+/// Text for speech to text to read as said before each utterance, so it
+/// writes commands as they are parsed, kept well inside Whisper's 223
+/// tokens: `more`'s names first (a long prompt is cut at its end), then the
+/// first phrasing of `lang`'s [`COMMON_VERBS`] (of every verb when `more`
+/// says), the plot types' names in `lang` and its overlay word, and
+/// [`COMMON_COLORMAPS`].
+pub(crate) fn voice_prompt(lang: Language, more: &PromptMore) -> String {
+    let verbs = table(lang).verbs.iter();
+    let wanted = verbs.filter(|(verb, _)| more.every_verb || COMMON_VERBS.contains(verb));
+    let said = wanted.filter_map(|(_, says)| says.first()).map(|p| {
+        let mut chars = p.chars();
+        let first = chars.next().map(|c| c.to_uppercase().collect::<String>());
+        first.unwrap_or_default() + chars.as_str()
+    });
+    let words = (more.names.iter().cloned().chain(said))
+        .chain(plot_type_names(lang).map(String::from))
+        .chain(table(lang).overlay.first().map(|w| w.to_string()))
+        .chain(COMMON_COLORMAPS.map(String::from));
+    // Each a sentence of its own.
+    words.map(|w| w + ".").collect::<Vec<_>>().join(" ")
 }
 
 /// One command's actions, its names looked up in `vocab`.

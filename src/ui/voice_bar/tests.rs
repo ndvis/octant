@@ -20,6 +20,43 @@ impl SpeechToText for Replay {
     fn poll(&mut self) -> Option<crate::voice::stt::SttEvent> {
         self.0.pop_front()
     }
+    fn set_prompt(&mut self, _: &str) {}
+}
+
+/// A provider that keeps the prompts it is given.
+struct Prompts(std::rc::Rc<std::cell::RefCell<Vec<String>>>);
+
+impl SpeechToText for Prompts {
+    fn push(&mut self, _: &[f32]) {}
+    fn finish(&mut self) {}
+    fn poll(&mut self) -> Option<crate::voice::stt::SttEvent> {
+        None
+    }
+    fn set_prompt(&mut self, prompt: &str) {
+        self.0.borrow_mut().push(prompt.to_string());
+    }
+}
+
+#[test]
+fn more_is_prompted_once_until_a_command_runs() {
+    use crate::app::{PromptMore, voice_prompt};
+    let given = std::rc::Rc::default();
+    let mut voice = VoiceBar {
+        stt: Some(Box::new(Prompts(std::rc::Rc::clone(&given)))),
+        ..VoiceBar::default()
+    };
+    let offered = PromptMore {
+        every_verb: false,
+        names: vec!["sst".into(), "ssta".into()],
+    };
+    voice.prompt_more(offered.clone());
+    voice.prompt_more(offered.clone());
+    voice.prompt_more(PromptMore::default());
+    let plain = voice_prompt(Language::English, &PromptMore::default());
+    assert_eq!(
+        *given.borrow(),
+        [voice_prompt(Language::English, &offered), plain]
+    );
 }
 
 #[test]
@@ -66,4 +103,38 @@ fn listening_again_keeps_the_loading_state_and_dropping_forgets_it() {
     assert!(voice.transcript.is_preparing());
     voice.release();
     assert!(!voice.transcript.is_preparing());
+}
+
+#[test]
+fn a_new_ui_language_keeps_a_stopped_provider_for_its_last_text() {
+    let ctx = egui::Context::default();
+    let mut voice = VoiceBar {
+        stt: Some(Box::new(Replay(Default::default()))),
+        language: Language::Spanish,
+        ..VoiceBar::default()
+    };
+    voice.update(&ctx);
+    assert!(
+        voice.stt.is_some(),
+        "not listening: kept until listening again"
+    );
+    assert!(voice.language_changed());
+}
+
+#[test]
+fn the_final_text_owed_after_stopping_ends_the_wait() {
+    use crate::voice::stt::SttEvent::Final;
+    let ctx = egui::Context::default();
+    let mut voice = VoiceBar {
+        stt: Some(Box::new(Replay([Final("play".into())].into()))),
+        owes_final: true,
+        final_until: f64::INFINITY,
+        ..VoiceBar::default()
+    };
+    voice.update(&ctx);
+    assert!(!voice.owes_final, "the last final text came");
+    voice.owes_final = true;
+    voice.final_until = 0.0;
+    voice.update(&ctx);
+    assert!(!voice.owes_final, "the wait for it ended");
 }

@@ -9,20 +9,18 @@
 
 use std::collections::VecDeque;
 
-use super::answer;
 use super::phrases::{self, Parsed};
 use super::resolve::Vocabulary;
 use super::text::Segment;
-use super::{AppAction, Done, Failure, Outcome};
+use super::{AppAction, Failure, Outcome};
 use crate::app::OctantApp;
 use crate::i18n::Language;
-use crate::ui::panel_layout::Panel;
-use crate::ui::toast::Severity;
 
 /// A command not yet read, or what it was read into, not yet run, or an
 /// action that waited for a read and runs again now that it settled.
 enum Item {
-    Command(Language, Segment),
+    /// A command, with the number of the utterance it was said in.
+    Command(Language, Segment, u64),
     Read(Parsed),
     Retry(AppAction),
     /// An action built elsewhere (a share link), never read as words.
@@ -44,19 +42,31 @@ pub struct CommandQueue {
     waiting: VecDeque<(Origin, Item)>,
     /// The store a command opened and where that command came from, until
     /// it settles: a store that fails drops that origin's commands only.
-    opening: Option<(Origin, String)>,
+    pub(super) opening: Option<(Origin, String)>,
     /// Where the action running came from.
     running: Origin,
     /// Origin of a `Plot` the queue ran that still waits for its block: the
     /// commands after it wait too, or its arrival would replace their colors.
-    plotting: Option<Origin>,
+    pub(super) plotting: Option<Origin>,
     /// Whether the first action waits for something being read.
-    reading: bool,
+    pub(super) reading: bool,
     /// Whether the action running waited for a read: it asks for nothing
     /// again, so a read that failed never loops.
     retrying: bool,
+    /// The voice command being run, kept by the voice bar once one of its
+    /// actions ran.
+    pub(super) heard: Heard,
     /// The names commands find, and what they were read from.
     pub(super) vocab: Option<(VocabKey, Vocabulary)>,
+}
+
+/// The voice command being run: its number, its words and the number of
+/// the utterance it was said in.
+#[derive(Default)]
+pub(super) struct Heard {
+    pub number: u64,
+    pub words: String,
+    pub utterance: u64,
 }
 
 /// What a vocabulary was built from: the active dataset (its store and
@@ -88,7 +98,7 @@ impl CommandQueue {
 
     /// Drops the commands waiting from `origin` (one failed, the voice bar
     /// closed, a new link), and the dataset they waited for.
-    fn drop_origin(&mut self, origin: Origin) {
+    pub(super) fn drop_origin(&mut self, origin: Origin) {
         self.waiting.retain(|(o, _)| *o != origin);
         if self.opening.as_ref().is_some_and(|(o, _)| *o == origin) {
             self.opening = None;
@@ -107,15 +117,16 @@ impl OctantApp {
     /// did, or why one failed (tests; the app queues through `run_commands`).
     #[cfg(test)]
     pub fn run_utterance(&mut self, utterance: &str) -> Vec<Outcome> {
-        self.queue_utterance(utterance);
+        self.queue_utterance(utterance, 0);
         self.resume_commands()
     }
 
-    fn queue_utterance(&mut self, utterance: &str) {
+    /// Queues the commands of utterance number `number`.
+    pub(super) fn queue_utterance(&mut self, utterance: &str, number: u64) {
         let commands = phrases::commands(utterance, crate::i18n::language());
         let items = commands
             .into_iter()
-            .map(|(lang, s)| (Origin::Voice, Item::Command(lang, s)));
+            .map(|(lang, s)| (Origin::Voice, Item::Command(lang, s, number)));
         self.commands.waiting.extend(items);
     }
 
@@ -142,7 +153,7 @@ impl OctantApp {
         self.resume().into_iter().map(|(_, o)| o).collect()
     }
 
-    fn resume(&mut self) -> Vec<(Origin, Outcome)> {
+    pub(super) fn resume(&mut self) -> Vec<(Origin, Outcome)> {
         let mut outcomes = Vec::new();
         while self.opened_dataset_settled()
             && !self.commands.waiting.is_empty()
@@ -160,39 +171,19 @@ impl OctantApp {
                     self.commands.drop_origin(origin);
                     break;
                 }
-                Item::Command(lang, segment) => {
-                    let parsed = phrases::parse_command(lang, &segment, self.vocabulary());
-                    for read in parsed.into_iter().rev() {
-                        self.commands.waiting.push_front((origin, Item::Read(read)));
-                    }
+                Item::Command(lang, segment, utterance) => {
+                    self.read_command(origin, lang, &segment, utterance);
                     continue;
                 }
             };
-            self.commands.retrying = retry;
-            self.commands.running = origin;
-            let plots = matches!(action, AppAction::Plot { .. });
-            let levels = matches!(action, AppAction::SetLevel { .. });
-            let outcome = self.dispatch(action.clone());
-            self.commands.running = Origin::default();
-            self.commands.retrying = false;
-            // A SetLevel that plotted again holds the rest as a Plot does.
-            let plotted = plots || (levels && self.new_plot_pending());
-            if plotted && outcome.is_ok() {
-                self.commands.plotting = Some(origin);
-            }
-            match outcome {
-                Err(Failure::Reading) => {
-                    self.commands
-                        .waiting
-                        .push_front((origin, Item::Retry(action)));
-                    self.commands.reading = true;
-                }
-                Err(failure) => {
+            match self.run_action(origin, action, retry) {
+                None => {}
+                Some(Err(failure)) => {
                     outcomes.push((origin, Err(failure)));
                     self.commands.drop_origin(origin);
                     break;
                 }
-                done => outcomes.push((origin, done)),
+                Some(done) => outcomes.push((origin, done)),
             }
         }
         // Nothing left waits on a plot: one started by hand holds nothing.
@@ -202,84 +193,47 @@ impl OctantApp {
         outcomes
     }
 
-    /// Whether no `Plot` the queue ran still waits for its block.
-    fn plot_settled(&mut self) -> bool {
-        if self.commands.plotting.is_some() && !self.new_plot_pending() {
-            self.commands.plotting = None;
+    /// Reads `segment` into what runs next, numbering it when said.
+    fn read_command(&mut self, origin: Origin, lang: Language, segment: &Segment, utterance: u64) {
+        if origin == Origin::Voice {
+            self.commands.heard = Heard {
+                number: self.commands.heard.number + 1,
+                words: segment.text.trim().to_string(),
+                utterance,
+            };
         }
-        self.commands.plotting.is_none()
-    }
-
-    /// Whether nothing an action waits for (coordinates, a plate's wells) is
-    /// still being read.
-    fn reads_settled(&mut self) -> bool {
-        let busy = self.coordinate_loader.pending_count() > 0
-            || self.plate.as_ref().is_some_and(|p| p.loading());
-        let reading = self.commands.reading && busy;
-        self.commands.reading = reading;
-        !reading
-    }
-
-    /// Whether no dataset a command opened is still loading; one that did
-    /// not become the active dataset drops the commands after it.
-    fn opened_dataset_settled(&mut self) -> bool {
-        if self.metadata_rx.is_some() {
-            return false;
-        }
-        if let Some((origin, store)) = self.commands.opening.take()
-            && (self.selected.metadata.is_none() || self.selected.store_target != store)
-        {
-            self.commands.drop_origin(origin);
-        }
-        true
-    }
-
-    /// Runs the commands waiting, every frame, and the voice bar's finished
-    /// utterances while it is open (closing it drops the voice commands
-    /// waiting). What voice commands did is shown in the bar (with an
-    /// answer's detail as a toast, and the Variables panel opened for what
-    /// the dataset holds); link commands show only their failures; why one
-    /// failed is a toast.
-    pub(crate) fn run_commands(&mut self) {
-        // Panels the commands open or close leave focus in the command field.
-        let panels_before = self.layout.panel_focus.len();
-        if self.voice.is_open() {
-            for utterance in self.voice.take_utterances() {
-                self.queue_utterance(&utterance);
-            }
-        } else {
-            // What waited for the bar never runs: it would meet another state.
-            self.commands.drop_origin(Origin::Voice);
-        }
-        for (origin, outcome) in self.resume() {
-            match (origin, outcome) {
-                (Origin::Link, Ok(_)) => {}
-                (Origin::Voice, Ok(done)) => self.show_done(&done),
-                (Origin::Voice, Err(Failure::NotUnderstood(text))) => {
-                    self.voice
-                        .set_last_action(answer::not_understood_line(&text));
-                }
-                (_, Err(failure)) => {
-                    if let Some(notice) = answer::failure_notice(&failure) {
-                        self.push_notice(notice);
-                    }
-                }
-            }
-        }
-        if self.voice.is_open() {
-            self.layout.panel_focus.truncate(panels_before);
+        let parsed = phrases::parse_command(lang, segment, self.vocabulary());
+        for read in parsed.into_iter().rev() {
+            self.commands.waiting.push_front((origin, Item::Read(read)));
         }
     }
 
-    fn show_done(&mut self, done: &Done) {
-        let line = answer::done_text(done);
-        if let Some(detail) = answer::done_detail(done) {
-            self.notify(Severity::Info, &line, detail);
+    /// Runs `action`; `None` when it waits for a read, queued to run again.
+    fn run_action(&mut self, origin: Origin, action: AppAction, retry: bool) -> Option<Outcome> {
+        self.commands.retrying = retry;
+        self.commands.running = origin;
+        let plots = matches!(action, AppAction::Plot { .. });
+        let levels = matches!(action, AppAction::SetLevel { .. });
+        let outcome = self.dispatch(action.clone());
+        self.commands.running = Origin::default();
+        self.commands.retrying = false;
+        // A SetLevel that plotted again holds the rest as a Plot does.
+        let plotted = plots || (levels && self.new_plot_pending());
+        if plotted && outcome.is_ok() {
+            self.commands.plotting = Some(origin);
         }
-        if matches!(done, Done::DatasetShown { .. } | Done::Searching { .. }) {
-            self.set_panel_open(Panel::Variables, true);
+        if let Err(Failure::Reading) = outcome {
+            self.commands
+                .waiting
+                .push_front((origin, Item::Retry(action)));
+            self.commands.reading = true;
+            return None;
         }
-        self.voice.set_last_action(line);
+        if origin == Origin::Voice && outcome.is_ok() {
+            let Heard { number, words, .. } = &self.commands.heard;
+            self.voice.command_ran(*number, words, action);
+        }
+        Some(outcome)
     }
 }
 
