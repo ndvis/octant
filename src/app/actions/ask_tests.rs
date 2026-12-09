@@ -139,15 +139,6 @@ fn a_description_has_the_card_and_every_attribute_in_reading_order() {
     );
     assert_eq!(card.attributes[1].1, "line one line two");
     assert_eq!(card.attributes[2].1, "time, lat, lon");
-    assert_eq!(
-        card.lines,
-        [
-            "[float32]",
-            "Shape: 3, 5, 4",
-            "Dimensions: time, lat, lon",
-            "Size: 0.00 MB"
-        ]
-    );
 }
 
 #[test]

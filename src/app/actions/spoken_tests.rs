@@ -32,10 +32,7 @@ fn variable(attributes: Vec<(String, String)>) -> Done {
                 last: "500".into(),
             },
         ],
-        card: VariableCard {
-            lines: Vec::new(),
-            attributes,
-        },
+        card: VariableCard { attributes },
     }
 }
 
@@ -53,7 +50,7 @@ fn a_variable_short_text_stops_after_first_attributes_and_remainder_follows() {
     let ans = answer(&variable(attrs(5)));
     assert_eq!(
         ans.short_text(),
-        "2 metre temperature, K.\n\
+        "2 metre temperature, kelvin.\n\
          time, 3 values, from 2020-01-01 to 2020-01-03.\n\
          level: 500.\n\
          key 1: v1.\n\
@@ -99,7 +96,7 @@ fn a_summary_reads_the_plot_its_slice_and_values() {
     assert_eq!(
         ans.short_text(),
         format!(
-            "t2m as {}.\ntime: 2020-01-02.\nlevel: 500.\nValues from 210.1 to 315 K.\n\
+            "t2m as {}.\ntime: 2020-01-02.\nlevel: 500.\nValues from 210.1 to 315 kelvin.\n\
              Colormap viridis.\nOverlays: 1.",
             PlotType::Heatmap.display_name()
         )
@@ -150,7 +147,6 @@ fn a_summary_puts_attributes_in_the_remainder_until_read_all() {
         values: None,
         slice: Vec::new(),
         card: VariableCard {
-            lines: vec!["[float32]".into()],
             attributes: attrs(2),
         },
     };
@@ -178,10 +174,10 @@ fn spoken_text_keeps_full_description_and_uses_long_name_or_name() {
             last: "2020-01-01".into(),
         }],
         card: VariableCard {
-            lines: Vec::new(),
             attributes: vec![
                 ("empty_attr".into(), "   ".into()),
                 ("description".into(), long_description.into()),
+                ("classes".into(), "1: forest, 2: water".into()),
             ],
         },
     };
@@ -189,9 +185,10 @@ fn spoken_text_keeps_full_description_and_uses_long_name_or_name() {
     assert_eq!(
         ans.text,
         format!(
-            "Sea Surface Temperature, degree C.\n\
+            "Sea Surface Temperature, degrees Celsius.\n\
              valid time: 2020-01-01.\n\
-             description: {long_description}."
+             description: {long_description}.\n\
+             classes: 1: forest. 2: water."
         )
     );
     assert_eq!(ans.remaining(), "");
@@ -199,9 +196,12 @@ fn spoken_text_keeps_full_description_and_uses_long_name_or_name() {
     let unnamed = Done::VariableShown {
         name: "sea_surface_temperature".into(),
         long_name: None,
-        units: Some("K".into()),
+        units: Some("m s-1".into()),
         dims: Vec::new(),
         card: VariableCard::default(),
     };
-    assert_eq!(answer(&unnamed).text, "sea surface temperature, K.");
+    assert_eq!(
+        answer(&unnamed).text,
+        "sea surface temperature, meters per second."
+    );
 }

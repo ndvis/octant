@@ -6,11 +6,9 @@ use super::ask::DimSummary;
 use super::resolve::Resolution;
 use crate::plots::PlotType;
 
-/// A variable as the Dimensions panel's info card presents it
-/// (`card.rs`): its top fields as lines, then its attributes by key.
+/// A variable's formatted attributes (`card.rs`) for answers and the speaker.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct VariableCard {
-    pub lines: Vec<String>,
     pub attributes: Vec<(String, String)>,
 }
 

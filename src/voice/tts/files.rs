@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 const REPO: &str = "gradium/phonon-31m-en";
-/// The commit `ptts` 0.8.1 loads by default (`ptts::checkpoint::DEFAULT_MODEL`).
+/// The commit `ptts` 0.8.2 loads by default (`ptts::checkpoint::DEFAULT_MODEL`).
 const REVISION: &str = "92741c5b07d085ff840e26fea8ce43110b87852f";
 const VOICES_REPO: &str = "gradium/phonon-voices";
-/// The commit `ptts` 0.8.1 reads voices from by default
+/// The commit `ptts` 0.8.2 reads voices from by default
 /// (`ptts::voice_catalog::DEFAULT_VOICE_CATALOG`).
 const VOICES_REVISION: &str = "da6c9ec0d47be8df5c87c730a3aa97187f3229c3";
 /// One download at a time: a speaker started while a dropped one still

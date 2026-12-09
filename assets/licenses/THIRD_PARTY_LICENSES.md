@@ -11921,7 +11921,7 @@ Used by:
 - proc-macro-crate 1.3.1 (https://github.com/bkchr/proc-macro-crate)
 - proc-macro-crate 3.5.0 (https://github.com/bkchr/proc-macro-crate)
 - proc-macro2 1.0.107 (https://github.com/dtolnay/proc-macro2)
-- ptts 0.8.1 (https://github.com/gradium-ai/xn-ptts)
+- ptts 0.8.2 (https://github.com/gradium-ai/xn-ptts)
 - quote 1.0.47 (https://github.com/dtolnay/quote)
 - ref-cast-impl 1.0.27 (https://github.com/dtolnay/ref-cast)
 - ref-cast 1.0.27 (https://github.com/dtolnay/ref-cast)

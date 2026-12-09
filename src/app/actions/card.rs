@@ -1,46 +1,20 @@
-//! A variable as the Dimensions panel's info card presents it, for answers:
-//! its overview (with path and CRS), then its attributes but the long name
-//! and units (said already), values on one line. The speaker reads only the
-//! attributes meant for people (`spoken_attributes`).
+//! A variable's attributes formatted for answers and the speaker: every
+//! attribute except `long_name` and `units` (said in the title), with values
+//! collapsed onto one line. The speaker reads only the attributes meant for
+//! people (`spoken_attributes`).
 
 use super::outcome::VariableCard;
 use crate::data::VariableInfo;
-use crate::data::crs::{CrsRef, named};
-use crate::data::metadata::format::{attributes, overview};
-use crate::i18n::{VariablesKey, filled, tr};
+use crate::data::metadata::format::attributes;
 
 /// `var`'s card.
 pub(super) fn card(var: &VariableInfo) -> VariableCard {
     let one_line = |v: &str| v.split_whitespace().collect::<Vec<_>>().join(" ");
-    let mut lines = overview(var);
-    if let Some(group) = var.group_path() {
-        let path = format!("{} {}", tr(VariablesKey::InfoPath), group.trim_matches('/'));
-        lines.insert(1, path);
-    }
-    let crs = var.crs.as_ref().map(|crs| crs_name(var, crs));
-    lines.extend(crs.map(|c| filled(tr(VariablesKey::InfoCrs), &[&c])));
     VariableCard {
-        lines,
         attributes: (attributes(var).into_iter())
             .filter(|(k, _)| !matches!(k.as_str(), "long_name" | "units"))
             .map(|(k, v)| (k, one_line(&v)))
             .collect(),
-    }
-}
-
-/// The CRS as the info card names it, without resolving its unit.
-fn crs_name(var: &VariableInfo, crs: &CrsRef) -> String {
-    if let Some(name) = named(var) {
-        return name.to_string();
-    }
-    match crs {
-        CrsRef::Epsg(code) => format!("EPSG:{code}"),
-        CrsRef::Geographic => "lon/lat".to_string(),
-        CrsRef::Wkt(_) => "WKT".to_string(),
-        CrsRef::Proj4(proj4) => (proj4.split_whitespace())
-            .find_map(|t| t.strip_prefix("+proj="))
-            .unwrap_or("proj4")
-            .to_string(),
     }
 }
 
@@ -68,4 +42,40 @@ pub(super) fn spoken_attributes(card: &VariableCard) -> Vec<(&str, &str)> {
         .filter(|(k, v)| !internal_attribute(k) && !v.trim().is_empty())
         .map(|(k, v)| (k.as_str(), v.trim()))
         .collect()
+}
+
+/// Replaces underscores with spaces and collapses repeated whitespace so
+/// identifiers read naturally aloud instead of spelling "underscore".
+pub(super) fn speakable_name(text: &str) -> String {
+    text.replace('_', " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Expands common CF scientific units into spoken words so the speaker
+/// pronounces them naturally instead of spelling raw symbols.
+pub(super) fn spoken_unit(unit: &str) -> String {
+    match unit.trim() {
+        "K" | "kelvin" => "kelvin".to_string(),
+        "degC" | "deg_C" | "degree_C" | "degrees_C" | "degree_Celsius" | "degrees_Celsius"
+        | "°C" => "degrees Celsius".to_string(),
+        "degF" | "deg_F" | "degree_F" | "degrees_F" | "degree_Fahrenheit"
+        | "degrees_Fahrenheit" | "°F" => "degrees Fahrenheit".to_string(),
+        "m/s" | "m s-1" | "m s^-1" => "meters per second".to_string(),
+        "km/h" | "km h-1" => "kilometers per hour".to_string(),
+        "hPa" => "hectopascals".to_string(),
+        "Pa" => "pascals".to_string(),
+        "W/m2" | "W m-2" | "W m^-2" => "watts per square meter".to_string(),
+        "kg m-2 s-1" | "kg/m2/s" => "kilograms per square meter per second".to_string(),
+        "kg m-2" | "kg/m2" => "kilograms per square meter".to_string(),
+        "kg/kg" | "kg kg-1" => "kilograms per kilogram".to_string(),
+        "mm/day" | "mm d-1" => "millimeters per day".to_string(),
+        "mm/h" | "mm h-1" => "millimeters per hour".to_string(),
+        "m" => "meters".to_string(),
+        "km" => "kilometers".to_string(),
+        "mm" => "millimeters".to_string(),
+        "%" => "percent".to_string(),
+        other => speakable_name(other),
+    }
 }

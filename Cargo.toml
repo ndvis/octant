@@ -107,7 +107,7 @@ crs-definitions = { version = "0.6", default-features = false, features = ["proj
 proj4wkt = "0.1.1"
 cpal = "0.18"
 # Text to speech: Phonon 31m (`voice/tts/`), on its own `xn` tensor crate.
-ptts = { version = "0.8.1", features = ["hf"] }
+ptts = { version = "0.8.2", features = ["hf"] }
 gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png", "jpeg"] }
 
 # Whisper and Phonon on the Apple GPU.
@@ -115,7 +115,7 @@ gribberish = { version = "1.10.0", default-features = false, features = ["zarrs"
 candle-core = { version = "0.11.1", features = ["metal"] }
 candle-nn = { version = "0.11.1", features = ["metal"] }
 candle-transformers = { version = "0.11.1", features = ["metal"] }
-ptts = { version = "0.8.1", features = ["hf", "metal"] }
+ptts = { version = "0.8.2", features = ["hf", "metal"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"

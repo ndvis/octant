@@ -7,6 +7,7 @@
 
 use super::Done;
 use super::answer::done_text;
+use super::card::{speakable_name, spoken_attributes, spoken_unit};
 use super::outcome::VariableCard;
 use crate::i18n::{PlaybackKey, filled, number::localize_string, tr};
 use crate::ui::voice_bar::Answer;
@@ -38,47 +39,19 @@ pub(super) fn answer(done: &Done) -> Answer {
 /// Full text and the byte length of its shorter prefix for descriptions and
 /// summaries; `None` for other outcomes, read as their line.
 fn spoken_parts(done: &Done) -> Option<(String, usize)> {
-    let (base, rest): (Vec<String>, Vec<String>) = match done {
+    let (base, rest) = match done {
         Done::DatasetShown {
             name,
             variables,
             entries,
-        } => {
-            let line = filled(
-                tr(PlaybackKey::VoiceDatasetSummary),
-                &[&speakable_name(name), variables],
-            );
-            let list = (!entries.is_empty()).then(|| {
-                entries
-                    .iter()
-                    .map(|e| speakable_name(e))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            });
-            (std::iter::once(line).chain(list).collect(), Vec::new())
-        }
+        } => dataset_parts(name, *variables, entries),
         Done::VariableShown {
             name,
             long_name,
             units,
             dims,
             card,
-        } => {
-            let title = variable_title(name, long_name.as_deref(), units.as_deref());
-            let dims = dims.iter().map(|d| {
-                let dim_name = speakable_name(&d.name);
-                match d.size {
-                    0 | 1 => format!("{dim_name}: {}", d.first),
-                    n => filled(
-                        tr(PlaybackKey::VoiceSpokenDim),
-                        &[&dim_name, &n, &d.first, &d.last],
-                    ),
-                }
-            });
-            let (first, more) = split_attributes(card, SPOKEN_ATTRIBUTES);
-            let base = std::iter::once(title).chain(dims).chain(first).collect();
-            (base, more)
-        }
+        } => variable_parts(name, long_name.as_deref(), units.as_deref(), dims, card),
         // A summary reads the variable's attributes only when all are asked
         // for.
         Done::ViewShown {
@@ -86,20 +59,65 @@ fn spoken_parts(done: &Done) -> Option<(String, usize)> {
             plot_type,
             card,
             ..
-        } => {
-            let head = filled(
-                tr(PlaybackKey::VoiceViewSummary),
-                &[&speakable_name(variable), &plot_type.display_name()],
-            );
-            let base = std::iter::once(head)
-                .chain(view_lines_formatted(done, true))
-                .collect();
-            let (_, more) = split_attributes(card, 0);
-            (base, more)
-        }
+        } => view_parts(done, variable, plot_type.display_name(), card),
         _ => return None,
     };
     Some(join_split(&base, &rest))
+}
+
+fn dataset_parts(name: &str, variables: usize, entries: &[String]) -> (Vec<String>, Vec<String>) {
+    let line = filled(
+        tr(PlaybackKey::VoiceDatasetSummary),
+        &[&speakable_name(name), &variables],
+    );
+    let list = (!entries.is_empty()).then(|| {
+        entries
+            .iter()
+            .map(|e| speakable_name(e))
+            .collect::<Vec<_>>()
+            .join(", ")
+    });
+    (std::iter::once(line).chain(list).collect(), Vec::new())
+}
+
+fn variable_parts(
+    name: &str,
+    long_name: Option<&str>,
+    units: Option<&str>,
+    dims: &[super::ask::DimSummary],
+    card: &VariableCard,
+) -> (Vec<String>, Vec<String>) {
+    let title = variable_title(name, long_name, units);
+    let dims = dims.iter().map(|d| {
+        let dim_name = speakable_name(&d.name);
+        match d.size {
+            0 | 1 => format!("{dim_name}: {}", d.first),
+            n => filled(
+                tr(PlaybackKey::VoiceSpokenDim),
+                &[&dim_name, &n, &d.first, &d.last],
+            ),
+        }
+    });
+    let (first, more) = split_attributes(card, SPOKEN_ATTRIBUTES);
+    let base = std::iter::once(title).chain(dims).chain(first).collect();
+    (base, more)
+}
+
+fn view_parts(
+    done: &Done,
+    variable: &str,
+    plot_name: &str,
+    card: &VariableCard,
+) -> (Vec<String>, Vec<String>) {
+    let head = filled(
+        tr(PlaybackKey::VoiceViewSummary),
+        &[&speakable_name(variable), &plot_name],
+    );
+    let base = std::iter::once(head)
+        .chain(view_lines_formatted(done, true))
+        .collect();
+    let (_, more) = split_attributes(card, 0);
+    (base, more)
 }
 
 /// Joins `base` and `rest` as sentences, one per line, returning the full
@@ -127,28 +145,19 @@ fn join_split(base: &[String], rest: &[String]) -> (String, usize) {
 }
 
 /// Variable title for the speaker: `long_name` if available else `name`,
-/// followed by `units` when present, cleaned of underscores.
+/// followed by `units` when present, expanded for speech.
 fn variable_title(name: &str, long_name: Option<&str>, units: Option<&str>) -> String {
     let label = long_name
         .map(str::trim)
         .filter(|l| !l.is_empty())
         .map(str::to_string)
         .unwrap_or_else(|| speakable_name(name));
-    let units = units.map(speakable_name).filter(|u| !u.is_empty());
+    let units = units.map(spoken_unit).filter(|u| !u.is_empty());
     [Some(label), units]
         .into_iter()
         .flatten()
         .collect::<Vec<_>>()
         .join(", ")
-}
-
-/// Replaces underscores with spaces and collapses repeated whitespace so
-/// identifiers read naturally aloud instead of spelling "underscore".
-fn speakable_name(text: &str) -> String {
-    text.replace('_', " ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 /// What a summary says beyond its line, one per line: the plot's step and
@@ -185,7 +194,13 @@ fn view_lines_formatted(done: &Done, spoken: bool) -> Vec<String> {
         let range = filled(tr(PlaybackKey::VoiceValues), &[&number(lo), &number(hi)]);
         units
             .as_ref()
-            .map(|u| clean(u))
+            .map(|u| {
+                if spoken {
+                    spoken_unit(u)
+                } else {
+                    u.to_string()
+                }
+            })
             .filter(|u| !u.is_empty())
             .map_or_else(|| range.clone(), |u| format!("{range} {u}"))
     });
@@ -202,11 +217,20 @@ fn view_lines_formatted(done: &Done, spoken: bool) -> Vec<String> {
 }
 
 /// `card`'s people-facing attributes split into the first `first_count`
-/// (spoken in the shorter version) and the remainder.
+/// (spoken in the shorter version) and the remainder. Long comma-separated
+/// `classes` lists use `. ` between entries so the speaker chunks them with
+/// natural pauses.
 fn split_attributes(card: &VariableCard, first_count: usize) -> (Vec<String>, Vec<String>) {
-    let mut all: Vec<String> = super::card::spoken_attributes(card)
+    let mut all: Vec<String> = spoken_attributes(card)
         .into_iter()
-        .map(|(k, v)| format!("{}: {v}", speakable_name(k)))
+        .map(|(k, v)| {
+            let value = if k == "classes" {
+                v.replace(", ", ". ")
+            } else {
+                v.to_string()
+            };
+            format!("{}: {value}", speakable_name(k))
+        })
         .collect();
     let split = first_count.min(all.len());
     let rest = all.split_off(split);

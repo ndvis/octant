@@ -23,6 +23,8 @@ use voices::Voice;
 /// Seconds of silence queued after each text, so the microphone stays muted
 /// until the room has stopped ringing.
 const TAIL_SECONDS: f32 = 0.3;
+/// Brief pause between lines of a multi-line answer for natural cadence.
+const LINE_PAUSE_SECONDS: f32 = 0.22;
 /// How often the worker checks whether queued audio has finished playing so
 /// it can pause the output stream while idle.
 const IDLE_POLL: std::time::Duration = std::time::Duration::from_millis(200);
@@ -137,12 +139,14 @@ fn speak_all(inbox: &Receiver<Request>, shared: &Arc<Shared>) -> Result<(), Stri
     let rate = synth.sample_rate();
     let mut playback = Playback::open(rate, shared)?;
     let tail = vec![0.0; (f64::from(rate) * f64::from(TAIL_SECONDS)) as usize];
+    let pause = vec![0.0; (f64::from(rate) * f64::from(LINE_PAUSE_SECONDS)) as usize];
     // Ends when the speaker is dropped or the output device is lost.
     while let Some((text, voice, generation)) = next_request(inbox, &mut playback, shared) {
         // A text given before a stop is not spoken.
         let spoken = if shared.generation.load(Ordering::Acquire) == generation {
-            options(&mut synth, voice, shared)
-                .and_then(|options| speak(&synth, &text, &options, &mut playback, generation))
+            options(&mut synth, voice, shared).and_then(|options| {
+                speak(&synth, &text, &options, &mut playback, &pause, generation)
+            })
         } else {
             Ok(())
         };
@@ -212,19 +216,28 @@ fn options(
     Ok(SpeechOptions::default().voice(voice.name))
 }
 
-/// Streams `text`'s audio to `playback` as it is made, until the speaker is
-/// dropped or ends or a stop leaves `generation` behind.
+/// Streams `text`'s audio to `playback` line by line (with `pause` silence
+/// between lines for natural cadence) until the speaker is dropped or ends,
+/// or a stop leaves `generation` behind.
 fn speak(
     synth: &Synth,
     text: &str,
     options: &SpeechOptions,
     playback: &mut Playback,
+    pause: &[f32],
     generation: u64,
 ) -> Result<(), String> {
-    let stream = synth.stream_with(text, options);
-    for chunk in stream.map_err(|e| e.to_string())? {
-        if !playback.push(&chunk.map_err(|e| e.to_string())?, generation) {
+    let mut first = true;
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        if !first && !playback.push(pause, generation) {
             break;
+        }
+        first = false;
+        let stream = synth.stream_with(line, options);
+        for chunk in stream.map_err(|e| e.to_string())? {
+            if !playback.push(&chunk.map_err(|e| e.to_string())?, generation) {
+                return Ok(());
+            }
         }
     }
     Ok(())
