@@ -146,19 +146,20 @@ fn the_speaker_keeps_the_last_answer_and_command_input() {
     voice.hear("describe sst");
     // Not read now: no speaker is started.
     let answer = Answer {
-        shown: "sst".into(),
-        spoken: "sst.".into(),
-        spoken_all: "sst. comment: c.".into(),
+        text: "sst.\ncomment: c.".into(),
+        short_len: "sst.".len(),
         read_now: false,
     };
     voice.answered(answer.clone());
     assert_eq!(voice.speech.answer, answer);
     assert_eq!(voice.speech.input, "describe sst");
     assert_eq!(voice.speech.text(), "sst.");
+    assert_eq!(voice.speech.muted_text(), "comment: c.");
     assert!(voice.speech.speaker.is_none());
-    // Read all attributes reads the answer worded with every one, at once.
+    // Read all attributes reads everything and leaves no muted text.
     voice.speech.read_all_attributes = true;
-    assert_eq!(voice.speech.text(), "sst. comment: c.");
+    assert_eq!(voice.speech.text(), "sst.\ncomment: c.");
+    assert_eq!(voice.speech.muted_text(), "");
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -166,9 +167,8 @@ fn the_speaker_keeps_the_last_answer_and_command_input() {
 fn the_source_picks_the_text_read() {
     let mut speech = speech::Speech {
         answer: Answer {
-            shown: "sst\ntime (3)".into(),
-            spoken: "sst.".into(),
-            spoken_all: "sst. all.".into(),
+            text: "sst.\nall.".into(),
+            short_len: "sst.".len(),
             read_now: true,
         },
         input: "describe sst".into(),
@@ -177,10 +177,13 @@ fn the_source_picks_the_text_read() {
     };
     assert_eq!(speech.source, speech::Source::Answer);
     assert_eq!(speech.text(), "sst.");
+    assert_eq!(speech.muted_text(), "all.");
     speech.source = speech::Source::Input;
     assert_eq!(speech.text(), "describe sst");
+    assert_eq!(speech.muted_text(), "");
     speech.source = speech::Source::Typed;
     assert_eq!(speech.text(), "hello");
+    assert_eq!(speech.muted_text(), "");
     assert!(speech.speak_answers && !speech.read_all_attributes);
 }
 

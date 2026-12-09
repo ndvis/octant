@@ -47,8 +47,6 @@ pub(super) struct Speech {
     pub(super) speak_answers: bool,
     /// Answers are read with every attribute, not the first few.
     pub(super) read_all_attributes: bool,
-    /// The conversation panel shows the last answer in full.
-    pub(super) details_open: bool,
 }
 
 impl Default for Speech {
@@ -62,19 +60,27 @@ impl Default for Speech {
             input: String::new(),
             speak_answers: true,
             read_all_attributes: false,
-            details_open: false,
         }
     }
 }
 
 impl Speech {
-    /// The text the source holds.
+    /// The text the source will speak.
     pub(super) fn text(&self) -> &str {
         match self.source {
-            Source::Answer if self.read_all_attributes => &self.answer.spoken_all,
-            Source::Answer => &self.answer.spoken,
+            Source::Answer if self.read_all_attributes => &self.answer.text,
+            Source::Answer => self.answer.short_text(),
             Source::Input => &self.input,
             Source::Typed => &self.typed,
+        }
+    }
+
+    /// Remainder of the answer that will not be spoken (empty when all is
+    /// spoken or for non-answer sources).
+    pub(super) fn muted_text(&self) -> &str {
+        match self.source {
+            Source::Answer if !self.read_all_attributes => self.answer.remaining(),
+            _ => "",
         }
     }
 
@@ -135,11 +141,10 @@ impl VoiceBar {
         let s = &mut self.speech;
         s.answer = answer;
         if s.answer.read_now && s.speak_answers && speaks_ui_language() {
-            let all = s.read_all_attributes;
-            let text = if all {
-                &s.answer.spoken_all
+            let text = if s.read_all_attributes {
+                s.answer.text.as_str()
             } else {
-                &s.answer.spoken
+                s.answer.short_text()
             };
             say(&mut s.speaker, text, s.voice);
         }

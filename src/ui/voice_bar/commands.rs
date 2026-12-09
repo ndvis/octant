@@ -6,18 +6,31 @@ use crate::app::AppAction;
 use crate::i18n::{PlaybackKey, tr};
 use crate::voice::stt::SttEvent;
 
-/// A command's answer for the speaker.
+/// A command's answer for the speaker and the conversation panel. What is
+/// spoken and written is the same `text`; the shorter version stops at
+/// `short_len`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Answer {
-    /// As the conversation panel shows it: the line, then every detail.
-    pub shown: String,
-    /// As the speaker reads it: a variable's first attributes.
-    pub spoken: String,
-    /// As read with Read all attributes on: every attribute (up to 12).
-    pub spoken_all: String,
+    /// Full answer text, one sentence per line.
+    pub text: String,
+    /// Byte length of the shorter prefix spoken when Read all attributes is
+    /// off; equals `text.len()` when nothing is trimmed.
+    pub short_len: usize,
     /// Read as soon as it comes (a description or summary), unless the
     /// speaker's Speak answers is off.
     pub read_now: bool,
+}
+
+impl Answer {
+    /// The shorter prefix spoken when Read all attributes is off.
+    pub fn short_text(&self) -> &str {
+        self.text.get(..self.short_len).unwrap_or(&self.text)
+    }
+
+    /// The remainder after [`Self::short_text`] (empty when nothing was cut).
+    pub fn remaining(&self) -> &str {
+        self.text.get(self.short_len..).unwrap_or("").trim_start()
+    }
 }
 
 /// Width of the typed command field.

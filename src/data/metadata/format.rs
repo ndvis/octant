@@ -23,8 +23,15 @@ pub fn overview(var: &VariableInfo) -> Vec<String> {
     let line = |key: VariablesKey, value: &dyn std::fmt::Display| filled(tr(key), &[value]);
     let join = |items: &mut dyn Iterator<Item = String>| items.collect::<Vec<_>>().join(", ");
     let mut lines = vec![format!("[{}]", var.data_type)];
-    let long_name = var.long_name.iter();
-    lines.extend(long_name.map(|l| line(VariablesKey::InfoDescription, l)));
+    let title = var
+        .long_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| var.display_name());
+    if !title.is_empty() {
+        lines.push(title.to_string());
+    }
     lines.extend(var.units.iter().map(|u| line(VariablesKey::InfoUnits, u)));
     let shape = join(&mut var.shape.iter().map(|n| n.to_string()));
     lines.push(line(VariablesKey::InfoShape, &shape));
@@ -58,8 +65,53 @@ pub fn attributes(var: &VariableInfo) -> Vec<(String, String)> {
         .map(|(k, v)| (k.clone(), clean(v)))
         .chain(classes.map(|c| ("classes".to_string(), c)))
         .collect();
-    pairs.sort_by(|(a, _), (b, _)| rank(a).cmp(&rank(b)).then_with(|| a.cmp(b)));
+    pairs.sort_by(|(a, _), (b, _)| rank(a).cmp(&rank(b)).then_with(|| natural_cmp(a, b)));
     pairs
+}
+
+/// Compares strings with embedded ASCII numbers in numeric order so keys
+/// like `"1"`..`"17"` or `"class_1"`..`"class_17"` sort as 1, 2, ..., 10
+/// instead of 1, 10, 11, ..., 2.
+fn natural_cmp(mut a: &str, mut b: &str) -> Ordering {
+    while !a.is_empty() && !b.is_empty() {
+        if a.as_bytes()[0].is_ascii_digit() && b.as_bytes()[0].is_ascii_digit() {
+            let a_end = a
+                .bytes()
+                .position(|c| !c.is_ascii_digit())
+                .unwrap_or(a.len());
+            let b_end = b
+                .bytes()
+                .position(|c| !c.is_ascii_digit())
+                .unwrap_or(b.len());
+            let (a_num, a_rest) = a.split_at(a_end);
+            let (b_num, b_rest) = b.split_at(b_end);
+            let a_trim = a_num.trim_start_matches('0');
+            let b_trim = b_num.trim_start_matches('0');
+            let ord = a_trim
+                .len()
+                .cmp(&b_trim.len())
+                .then_with(|| a_trim.cmp(b_trim))
+                .then_with(|| a_num.len().cmp(&b_num.len()));
+            if ord != Ordering::Equal {
+                return ord;
+            }
+            a = a_rest;
+            b = b_rest;
+        } else {
+            let mut ac = a.chars();
+            let mut bc = b.chars();
+            let (Some(ca), Some(cb)) = (ac.next(), bc.next()) else {
+                break;
+            };
+            let ord = ca.cmp(&cb);
+            if ord != Ordering::Equal {
+                return ord;
+            }
+            a = ac.as_str();
+            b = bc.as_str();
+        }
+    }
+    a.len().cmp(&b.len())
 }
 
 /// Where key `k` sorts: [`FIRST`] by position, then classes, the rest, and
@@ -138,18 +190,22 @@ mod tests {
     }
 
     #[test]
-    fn overview_reads_names_before_numbers_and_lists_without_brackets() {
+    fn overview_uses_long_name_or_name_without_description_label() {
         assert_eq!(
             overview(&var(&[])),
             [
                 "[float32]",
-                "Description: Air temperature",
+                "Air temperature",
                 "Units: K",
                 "Shape: 3, 4",
                 "Dimensions: lat, lon",
                 "Size: 0.00 MB"
             ]
         );
+        let mut unnamed = var(&[]);
+        unnamed.name = "group/t2m".into();
+        unnamed.long_name = None;
+        assert_eq!(overview(&unnamed)[1], "t2m");
     }
 
     #[test]
@@ -183,5 +239,19 @@ mod tests {
         let v = var(&[("flag_values", "[1, 2]"), ("flag_meanings", "one")]);
         let keys: Vec<String> = attributes(&v).into_iter().map(|(k, _)| k).collect();
         assert_eq!(keys, ["flag_meanings", "flag_values"]);
+    }
+
+    #[test]
+    fn numeric_attribute_keys_sort_naturally() {
+        let v = var(&[
+            ("1", "Evergreen"),
+            ("10", "Grasslands"),
+            ("11", "Wetlands"),
+            ("17", "Water"),
+            ("2", "Broadleaf"),
+            ("9", "Savannas"),
+        ]);
+        let keys: Vec<String> = attributes(&v).into_iter().map(|(k, _)| k).collect();
+        assert_eq!(keys, ["1", "2", "9", "10", "11", "17"]);
     }
 }

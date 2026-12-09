@@ -9,9 +9,6 @@ use crate::data::crs::{CrsRef, named};
 use crate::data::metadata::format::{attributes, overview};
 use crate::i18n::{VariablesKey, filled, tr};
 
-/// Characters of an attribute's value the speaker reads.
-const SPOKEN_CHARS: usize = 120;
-
 /// `var`'s card.
 pub(super) fn card(var: &VariableInfo) -> VariableCard {
     let one_line = |v: &str| v.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -63,14 +60,12 @@ fn internal_attribute(key: &str) -> bool {
         )
 }
 
-/// The attributes the speaker reads: those meant for people, each value cut
-/// to [`SPOKEN_CHARS`].
-pub(super) fn spoken_attributes(card: &VariableCard) -> Vec<(&str, String)> {
-    let people = card
-        .attributes
+/// The attributes the speaker reads: those meant for people, non-empty, in
+/// full (never truncated).
+pub(super) fn spoken_attributes(card: &VariableCard) -> Vec<(&str, &str)> {
+    card.attributes
         .iter()
-        .filter(|(k, _)| !internal_attribute(k));
-    people
-        .map(|(k, v)| (k.as_str(), v.chars().take(SPOKEN_CHARS).collect()))
+        .filter(|(k, v)| !internal_attribute(k) && !v.trim().is_empty())
+        .map(|(k, v)| (k.as_str(), v.trim()))
         .collect()
 }

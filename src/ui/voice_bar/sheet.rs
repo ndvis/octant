@@ -24,24 +24,25 @@ fn voice_bar_sheet() {
 }
 
 /// `target/icon_sheets/voice_conversation.png`: the conversation panel with
-/// a described variable's answer, its details open.
+/// a described variable's answer (spoken prefix in strong color, remainder
+/// muted).
 #[test]
 #[ignore = "writes review images to target/icon_sheets"]
 fn voice_conversation_sheet() {
-    theme_sheet("voice_conversation.png", vec2(400.0, 460.0), 1.5, |ctx| {
+    theme_sheet("voice_conversation.png", vec2(420.0, 480.0), 1.5, |ctx| {
         let mut bar = VoiceBar::default();
+        let head = "sea surface temperature, K.\ntime, 3 values, from 2020-01-01 to 2020-01-03.\ndescription: Daily averaged sea surface temperature measured across global ocean basins.";
+        let tail = "source: NOAA.\ninstitution: NCEI.";
         bar.answered(super::Answer {
-            shown: "sst - sea surface temperature [K]\ntime (3): 2020-01-01 - 2020-01-03\ncomment: c\nsource: s".into(),
-            spoken: "sst, sea surface temperature, K. time, 3 values, from 2020-01-01 to 2020-01-03.".into(),
-            spoken_all: String::new(),
+            text: format!("{head}\n{tail}"),
+            short_len: head.len(),
             read_now: false,
         });
-        bar.speech.details_open = true;
         egui::Area::new(egui::Id::unique("voice_conversation_sheet"))
             .fixed_pos(egui::pos2(8.0, 8.0))
             .show(ctx, |ui| {
-                egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    ui.set_width(360.0);
+                super::conversation::panel_frame(ui.style()).show(ui, |ui| {
+                    ui.set_width(super::conversation::PANEL_W);
                     bar.conversation_panel(ui);
                 });
             });

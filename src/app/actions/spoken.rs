@@ -1,61 +1,61 @@
-//! Answers for the voice bar's speaker: as its conversation panel shows them
-//! (the line, the detail and every attribute) and as read aloud, in
-//! sentences with numbers rounded. Descriptions and summaries are read as
-//! they come (`read_now`). Each is worded twice: with a variable's first
-//! [`SPOKEN_ATTRIBUTES`], then a pointer to the panel, and with every one,
-//! for the panel's Read all attributes to choose at once.
+//! Answers for the voice bar's speaker and its conversation panel: what is
+//! spoken and written is the same text, one sentence per line with numbers
+//! rounded. Descriptions and summaries are read as they come (`read_now`);
+//! their shorter version stops after a variable's first [`SPOKEN_ATTRIBUTES`]
+//! (or before attributes in a view summary), while the rest stays in `text`
+//! for the panel and for Read all attributes.
 
 use super::Done;
-use super::answer::{done_detail, done_text};
+use super::answer::done_text;
 use super::outcome::VariableCard;
 use crate::i18n::{PlaybackKey, filled, number::localize_string, tr};
 use crate::ui::voice_bar::Answer;
 
-/// Attributes read when not every one is asked for.
+/// Attributes read when Read all attributes is off.
 const SPOKEN_ATTRIBUTES: usize = 3;
-/// Attributes read at most.
-const MOST_ATTRIBUTES: usize = 12;
 /// Significant digits a number is read with.
 const DIGITS: i32 = 4;
 
-/// `done` for the speaker, read with a variable's first attributes and with
-/// every one (up to [`MOST_ATTRIBUTES`]).
+/// `done` for the speaker and the conversation panel.
 pub(super) fn answer(done: &Done) -> Answer {
-    let line = done_text(done);
-    let detail = done_detail(done);
-    let card = match done {
-        Done::VariableShown { card, .. } | Done::ViewShown { card, .. } => Some(card),
-        _ => None,
-    };
-    let (fields, attributes) = card.map_or((&[][..], &[][..]), |c| {
-        (c.lines.as_slice(), c.attributes.as_slice())
-    });
-    // The card's top fields first, as the Dimensions panel shows them.
-    let shown = std::iter::once(line.clone())
-        .chain(fields.iter().cloned())
-        .chain(detail)
-        .chain(attributes.iter().map(|(k, v)| format!("{k}: {v}")))
-        .collect::<Vec<_>>()
-        .join("\n");
-    let spoken = spoken_text(done, false);
-    let spoken_all = spoken_text(done, true);
-    Answer {
-        shown,
-        read_now: spoken.is_some(),
-        spoken: spoken.unwrap_or_else(|| line.clone()),
-        spoken_all: spoken_all.unwrap_or(line),
+    if let Some((text, short_len)) = spoken_parts(done) {
+        Answer {
+            text,
+            short_len,
+            read_now: true,
+        }
+    } else {
+        let text = done_text(done);
+        let short_len = text.len();
+        Answer {
+            text,
+            short_len,
+            read_now: false,
+        }
     }
 }
 
-/// `done` in sentences, for descriptions and summaries; `None` for the rest,
-/// read as their line.
-fn spoken_text(done: &Done, all_attributes: bool) -> Option<String> {
-    let sentences: Vec<String> = match done {
-        Done::DatasetShown { entries, .. } => {
-            let line = done_text(done);
-            std::iter::once(line)
-                .chain(entries.first().map(|_| entries.join(", ")))
-                .collect()
+/// Full text and the byte length of its shorter prefix for descriptions and
+/// summaries; `None` for other outcomes, read as their line.
+fn spoken_parts(done: &Done) -> Option<(String, usize)> {
+    let (base, rest): (Vec<String>, Vec<String>) = match done {
+        Done::DatasetShown {
+            name,
+            variables,
+            entries,
+        } => {
+            let line = filled(
+                tr(PlaybackKey::VoiceDatasetSummary),
+                &[&speakable_name(name), variables],
+            );
+            let list = (!entries.is_empty()).then(|| {
+                entries
+                    .iter()
+                    .map(|e| speakable_name(e))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            });
+            (std::iter::once(line).chain(list).collect(), Vec::new())
         }
         Done::VariableShown {
             name,
@@ -64,50 +64,101 @@ fn spoken_text(done: &Done, all_attributes: bool) -> Option<String> {
             dims,
             card,
         } => {
-            let title = [Some(name.as_str()), long_name.as_deref(), units.as_deref()];
-            let title = title.into_iter().flatten().collect::<Vec<_>>().join(", ");
-            let dims = dims.iter().map(|d| match d.size {
-                0 | 1 => format!("{}: {}", d.name, d.first),
-                n => filled(
-                    tr(PlaybackKey::VoiceSpokenDim),
-                    &[&d.name, &n, &d.first, &d.last],
-                ),
+            let title = variable_title(name, long_name.as_deref(), units.as_deref());
+            let dims = dims.iter().map(|d| {
+                let dim_name = speakable_name(&d.name);
+                match d.size {
+                    0 | 1 => format!("{dim_name}: {}", d.first),
+                    n => filled(
+                        tr(PlaybackKey::VoiceSpokenDim),
+                        &[&dim_name, &n, &d.first, &d.last],
+                    ),
+                }
             });
-            let most = if all_attributes {
-                MOST_ATTRIBUTES
-            } else {
-                SPOKEN_ATTRIBUTES
-            };
-            let attributes = attribute_sentences(card, most);
-            std::iter::once(title)
-                .chain(dims)
-                .chain(attributes)
-                .collect()
+            let (first, more) = split_attributes(card, SPOKEN_ATTRIBUTES);
+            let base = std::iter::once(title).chain(dims).chain(first).collect();
+            (base, more)
         }
         // A summary reads the variable's attributes only when all are asked
         // for.
-        Done::ViewShown { card, .. } => {
-            let most = if all_attributes { MOST_ATTRIBUTES } else { 0 };
-            std::iter::once(done_text(done))
-                .chain(view_lines(done))
-                .chain(attribute_sentences(card, most))
-                .collect()
+        Done::ViewShown {
+            variable,
+            plot_type,
+            card,
+            ..
+        } => {
+            let head = filled(
+                tr(PlaybackKey::VoiceViewSummary),
+                &[&speakable_name(variable), &plot_type.display_name()],
+            );
+            let base = std::iter::once(head)
+                .chain(view_lines_formatted(done, true))
+                .collect();
+            let (_, more) = split_attributes(card, 0);
+            (base, more)
         }
         _ => return None,
     };
-    Some(
-        sentences
+    Some(join_split(&base, &rest))
+}
+
+/// Joins `base` and `rest` as sentences, one per line, returning the full
+/// text and the byte length of the `base` prefix.
+fn join_split(base: &[String], rest: &[String]) -> (String, usize) {
+    let format = |items: &[String]| {
+        items
             .iter()
-            .map(|s| sentence(s))
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .map(sentence)
             .collect::<Vec<_>>()
-            .join(" "),
-    )
+            .join("\n")
+    };
+    let head = format(base);
+    let tail = format(rest);
+    let short_len = head.len();
+    if tail.is_empty() {
+        (head, short_len)
+    } else if head.is_empty() {
+        (tail, 0)
+    } else {
+        (format!("{head}\n{tail}"), short_len)
+    }
+}
+
+/// Variable title for the speaker: `long_name` if available else `name`,
+/// followed by `units` when present, cleaned of underscores.
+fn variable_title(name: &str, long_name: Option<&str>, units: Option<&str>) -> String {
+    let label = long_name
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| speakable_name(name));
+    let units = units.map(speakable_name).filter(|u| !u.is_empty());
+    [Some(label), units]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Replaces underscores with spaces and collapses repeated whitespace so
+/// identifiers read naturally aloud instead of spelling "underscore".
+fn speakable_name(text: &str) -> String {
+    text.replace('_', " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// What a summary says beyond its line, one per line: the plot's step and
 /// where it slices, the values seen with their units, its colormap,
 /// overlays and the variable staged (none for other outcomes).
 pub(super) fn view_lines(done: &Done) -> Vec<String> {
+    view_lines_formatted(done, false)
+}
+
+fn view_lines_formatted(done: &Done, spoken: bool) -> Vec<String> {
     let Done::ViewShown {
         step,
         slice,
@@ -121,19 +172,28 @@ pub(super) fn view_lines(done: &Done) -> Vec<String> {
     else {
         return Vec::new();
     };
+    let clean = |s: &str| {
+        if spoken {
+            speakable_name(s)
+        } else {
+            s.to_string()
+        }
+    };
     let at = step.iter().chain(slice);
-    let at = at.map(|(dim, value)| filled(tr(PlaybackKey::VoiceDidSetDim), &[dim, value]));
+    let at = at.map(|(dim, value)| filled(tr(PlaybackKey::VoiceDidSetDim), &[&clean(dim), value]));
     let values = values.map(|(lo, hi)| {
         let range = filled(tr(PlaybackKey::VoiceValues), &[&number(lo), &number(hi)]);
         units
             .as_ref()
+            .map(|u| clean(u))
+            .filter(|u| !u.is_empty())
             .map_or_else(|| range.clone(), |u| format!("{range} {u}"))
     });
-    let colormap = filled(tr(PlaybackKey::VoiceDidColormap), &[colormap]);
+    let colormap = filled(tr(PlaybackKey::VoiceDidColormap), &[&clean(colormap)]);
     let overlays = (*overlays > 0).then(|| filled(tr(PlaybackKey::VoiceOverlayCount), &[overlays]));
     let staged = staged
         .iter()
-        .map(|s| filled(tr(PlaybackKey::VoiceStaged), &[s]));
+        .map(|s| filled(tr(PlaybackKey::VoiceStaged), &[&clean(s)]));
     at.chain(values)
         .chain(std::iter::once(colormap))
         .chain(overlays)
@@ -141,14 +201,16 @@ pub(super) fn view_lines(done: &Done) -> Vec<String> {
         .collect()
 }
 
-/// The first `most` of `card`'s attributes meant for people, each as said,
-/// then a pointer to the conversation panel when some were left.
-fn attribute_sentences(card: &VariableCard, most: usize) -> Vec<String> {
-    let attributes = super::card::spoken_attributes(card);
-    let read = attributes.iter().take(most);
-    let read = read.map(|(k, v)| format!("{}: {v}", k.replace('_', " ")));
-    let more = (attributes.len() > most).then(|| tr(PlaybackKey::VoiceSeeMore).to_string());
-    read.chain(more).collect()
+/// `card`'s people-facing attributes split into the first `first_count`
+/// (spoken in the shorter version) and the remainder.
+fn split_attributes(card: &VariableCard, first_count: usize) -> (Vec<String>, Vec<String>) {
+    let mut all: Vec<String> = super::card::spoken_attributes(card)
+        .into_iter()
+        .map(|(k, v)| format!("{}: {v}", speakable_name(k)))
+        .collect();
+    let split = first_count.min(all.len());
+    let rest = all.split_off(split);
+    (all, rest)
 }
 
 /// `text` ended as a sentence.
