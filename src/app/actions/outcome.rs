@@ -6,6 +6,12 @@ use super::ask::DimSummary;
 use super::resolve::Resolution;
 use crate::plots::PlotType;
 
+/// A variable's formatted attributes (`card.rs`) for answers and the speaker.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct VariableCard {
+    pub attributes: Vec<(String, String)>,
+}
+
 /// What an action did.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Done {
@@ -43,9 +49,12 @@ pub enum Done {
         long_name: Option<String>,
         units: Option<String>,
         dims: Vec<DimSummary>,
+        card: VariableCard,
     },
     /// What is plotted: the step of its animated dimension, its colormap,
-    /// its overlays, and the variable staged when another one is.
+    /// its overlays, the variable staged when another one is, its units, the
+    /// values seen (the data's extent) and where it slices the dimensions
+    /// read at one index.
     ViewShown {
         variable: String,
         plot_type: PlotType,
@@ -53,6 +62,11 @@ pub enum Done {
         colormap: String,
         overlays: usize,
         staged: Option<String>,
+        units: Option<String>,
+        values: Option<(f32, f32)>,
+        slice: Vec<(String, String)>,
+        /// The plotted variable's card.
+        card: VariableCard,
     },
     /// A dimension and the coordinate it moved to, as the hover writes it.
     DimSet {

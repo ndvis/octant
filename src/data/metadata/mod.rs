@@ -2,6 +2,7 @@
 
 pub mod coord_values;
 pub mod dataset;
+pub mod format;
 pub mod tree;
 pub mod variable;
 

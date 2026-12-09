@@ -1,11 +1,12 @@
 //! What the commands that ran did, told: voice commands in the voice bar
-//! (an answer's detail as a toast, the Variables panel opened for what the
-//! dataset holds), what the prompt adds after a voice failure, and every
+//! (its line and the answer for its speaker, `spoken.rs`; an answer's
+//! detail as a toast, the Variables panel opened for what the dataset
+//! holds), what the prompt adds after a voice failure, and every
 //! failure as a toast.
 
-use super::answer;
 use super::queue::Origin;
 use super::{Done, Failure};
+use super::{answer, spoken};
 use crate::app::{OctantApp, PromptMore};
 use crate::ui::panel_layout::Panel;
 use crate::ui::toast::Severity;
@@ -63,6 +64,7 @@ impl OctantApp {
     }
 
     fn show_done(&mut self, done: &Done) {
+        self.voice.answered(spoken::answer(done));
         let line = answer::done_text(done);
         if let Some(detail) = answer::done_detail(done) {
             self.notify(Severity::Info, &line, detail);

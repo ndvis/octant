@@ -56,6 +56,8 @@ pub(super) struct Named {
     pub gallery: bool,
     /// Whether it names the dataset itself.
     pub dataset: bool,
+    /// Whether it names the selected variable ("the variable").
+    pub selected_variable: bool,
     /// A group of the dataset's variables.
     pub group: Option<String>,
     /// Everything but its verbs: what a search looks for.
@@ -90,6 +92,7 @@ pub(super) fn named(segment: &Segment, phrases: &Phrases, vocab: &Vocabulary) ->
     };
     let gallery = take(word_of(segment, phrases.gallery, &taken), &mut taken).is_some();
     let dataset = take(word_of(segment, phrases.dataset, &taken), &mut taken).is_some();
+    let selected_variable = take(word_of(segment, phrases.variable, &taken), &mut taken).is_some();
     let layers = layer_words(segment, phrases, vocab, &verbs, &mut taken);
     let dims = super::dims::dim_actions(segment, phrases, vocab, &verbs, &mut taken);
     // A variable and a dataset may share a name; the verb decides.
@@ -114,6 +117,7 @@ pub(super) fn named(segment: &Segment, phrases: &Phrases, vocab: &Vocabulary) ->
         source,
         gallery,
         dataset,
+        selected_variable,
         group,
         query,
         dims,

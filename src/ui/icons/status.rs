@@ -1,4 +1,5 @@
-//! Tool and status icons: scissors, padlocks, bolt, hourglass and microphone.
+//! Tool and status icons: scissors, padlocks, bolt, hourglass, microphone and
+//! speaker.
 //! Single-glyph marks (check, cross, warning, ...) live in `marks.rs`.
 
 use super::canvas::{IconCanvas, Shade, Weight};
@@ -153,4 +154,42 @@ pub fn draw_microphone(c: &IconCanvas) {
     if !c.compact() {
         c.line((8.5, 21.0), (15.5, 21.0), s);
     }
+}
+
+/// Speaker: a box and its cone, with two sound waves (one when compact).
+pub fn draw_speaker(c: &IconCanvas) {
+    let s = c.stroke(Weight::Base);
+    // The box, then the cone: `fill` takes only convex polygons.
+    let body = c.body();
+    c.polygon(&[(4.0, 9.5), (8.0, 9.5), (8.0, 14.5), (4.0, 14.5)], body, s);
+    c.polygon(
+        &[(8.0, 9.5), (13.0, 5.0), (13.0, 19.0), (8.0, 14.5)],
+        body,
+        s,
+    );
+    c.curve(c.arc((13.0, 12.0), (3.5, 3.5), -PI / 4.0, PI / 4.0), s);
+    if !c.compact() {
+        c.curve(c.arc((13.0, 12.0), (7.0, 7.0), -PI / 3.0, PI / 3.0), s);
+    }
+}
+
+/// Conversation: two speech bubbles, the back one drawn only where it shows
+/// past the front one (the body fill is translucent).
+pub fn draw_conversation(c: &IconCanvas) {
+    let s = c.stroke(Weight::Base);
+    c.path_round(
+        &[
+            (9.0, 8.0),
+            (9.0, 5.5),
+            (11.0, 3.5),
+            (19.0, 3.5),
+            (21.0, 5.5),
+            (21.0, 10.5),
+            (19.0, 12.5),
+            (15.0, 12.5),
+        ],
+        s,
+    );
+    c.rrect((3.0, 8.0), (15.0, 17.0), 3.0, c.body(), s);
+    c.path_round(&[(6.0, 17.0), (5.5, 20.5), (9.5, 17.0)], s);
 }

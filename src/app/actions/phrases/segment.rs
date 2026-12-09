@@ -118,6 +118,7 @@ fn plain_action(n: &Named, verb: Verb, segment: &Segment, layer: Option<&str>) -
             text: n.query.clone(),
         }),
         Verb::Describe => action(describe(n)),
+        Verb::Summary => action(AppAction::DescribeView),
         Verb::List => action(AppAction::DescribeDataset {
             group: n.group.clone(),
         }),
@@ -221,8 +222,8 @@ fn plot(plot_type: Option<&str>) -> Parsed {
     })
 }
 
-/// What "describe" asks about: a variable named, a group, the dataset, else
-/// the plot.
+/// What "describe" asks about: a variable named, a group, the dataset, the
+/// selected variable ("describe variable"), else the plot.
 fn describe(n: &Named) -> AppAction {
     match (&n.variable, &n.group) {
         (Some(path), _) => AppAction::DescribeVariable {
@@ -232,6 +233,7 @@ fn describe(n: &Named) -> AppAction {
             group: Some(group.clone()),
         },
         (None, None) if n.dataset => AppAction::DescribeDataset { group: None },
+        (None, None) if n.selected_variable => AppAction::DescribeVariable { path: None },
         (None, None) => AppAction::DescribeView,
     }
 }

@@ -58,7 +58,10 @@ fn attributes_open_in_a_popup_and_leave_the_card_height() {
     };
     let height = Cell::new(0.0);
     let mut run = |ui: &mut Ui| {
-        let card = ui.scope(|ui| show_variable_info(ui, &info)).response.rect;
+        let card = ui
+            .scope(|ui| show_variable_info(ui, &info, 0))
+            .response
+            .rect;
         height.set(card.height());
     };
 

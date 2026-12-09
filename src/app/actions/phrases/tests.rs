@@ -8,10 +8,11 @@ use crate::app::test_support::memory_app;
 use crate::i18n::{Language, PlotKey, translate};
 use crate::plots::PlotType;
 
-const VERBS: [Verb; 13] = [
+const VERBS: [Verb; 14] = [
     Verb::Open,
     Verb::Goto,
     Verb::Describe,
+    Verb::Summary,
     Verb::Search,
     Verb::List,
     Verb::Select,

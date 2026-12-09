@@ -109,8 +109,8 @@ fn variable_line(name: &str, long_name: Option<&str>, units: Option<&str>) -> St
 }
 
 /// What an answer shows beyond its line: a dataset's entries, a
-/// variable's dimensions, the plot's step, colormap, overlays and the
-/// variable staged, one per line.
+/// variable's dimensions, the plot's summary (`spoken::view_lines`), one
+/// per line.
 pub(super) fn done_detail(done: &Done) -> Option<String> {
     let lines: Vec<String> = match done {
         Done::DatasetShown { entries, .. } => vec![entries.join(", ")],
@@ -121,24 +121,7 @@ pub(super) fn done_detail(done: &Done) -> Option<String> {
                 n => format!("{} ({n}): {} - {}", d.name, d.first, d.last),
             })
             .collect(),
-        Done::ViewShown {
-            step,
-            colormap,
-            overlays,
-            staged,
-            ..
-        } => {
-            let step = step
-                .iter()
-                .map(|(dim, value)| filled(tr(PlaybackKey::VoiceDidSetDim), &[dim, value]));
-            let colormap = std::iter::once(filled(tr(PlaybackKey::VoiceDidColormap), &[colormap]));
-            let overlays =
-                (*overlays > 0).then(|| filled(tr(PlaybackKey::VoiceOverlayCount), &[overlays]));
-            let staged = staged
-                .iter()
-                .map(|s| filled(tr(PlaybackKey::VoiceStaged), &[s]));
-            step.chain(colormap).chain(overlays).chain(staged).collect()
-        }
+        Done::ViewShown { .. } => super::spoken::view_lines(done),
         _ => return None,
     };
     Some(lines.join("\n"))

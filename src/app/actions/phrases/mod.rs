@@ -58,6 +58,8 @@ enum Verb {
     Goto,
     /// Asks what a variable, the plot or the dataset is.
     Describe,
+    /// Asks what is on screen: the plot's variable, type, values and slice.
+    Summary,
     /// Searches the variables.
     Search,
     /// Lists what the dataset (or a group) holds.

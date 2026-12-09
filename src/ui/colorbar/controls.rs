@@ -117,7 +117,10 @@ pub fn show(
 /// attributes in popup `popup_id`; left out when it has none.
 fn info_button(app: &OctantApp, ui: &mut egui::Ui, id: LayerId, panel: Rect, popup_id: egui::Id) {
     let layer = app.layers.get(id);
-    let Some(info) = layer.and_then(|l| l.selection().variable_info()) else {
+    let Some(selection) = layer.map(|l| l.selection()) else {
+        return;
+    };
+    let Some(info) = selection.variable_info() else {
         return;
     };
     if info.attributes.is_empty() {
@@ -129,7 +132,7 @@ fn info_button(app: &OctantApp, ui: &mut egui::Ui, id: LayerId, panel: Rect, pop
         .active(egui::Popup::is_id_open(ui.ctx(), popup_id));
     let response = ui.put(info_rect(panel), button);
     let popup = egui::Popup::from_toggle_button_response(&response).id(popup_id);
-    show_attributes(popup, INFO_POPUP_W, info);
+    show_attributes(popup, INFO_POPUP_W, info, selection.metadata_generation);
 }
 
 /// Whether a touch revealed `panel`'s controls: touch has no hover, so a
