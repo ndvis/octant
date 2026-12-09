@@ -1,11 +1,14 @@
 //! Variable metadata overview card rendering.
 
 use crate::data::VariableInfo;
+use crate::data::metadata::format::{attributes, overview};
 use crate::i18n::{VariablesKey, fill, tr};
 use crate::ui::icons::{Icon, IconSize, IconTone, UiIconExt};
+use crate::ui::temp_cache::{cached, hash_key};
 use crate::utils::stack_str;
 use egui::{RichText, Ui};
 use std::fmt::Display;
+use std::sync::Arc;
 
 /// Stack buffer for one translated detail line.
 type LineBuf = [u8; 1024];
@@ -16,15 +19,25 @@ fn detail(ui: &mut Ui, key: VariablesKey, args: &[&dyn Display]) {
     ui.small(fill(&mut buf, tr(key), args));
 }
 
-/// Renders variable data type, shape, dimensions, time range, and the button
-/// that opens its attributes.
-pub fn show_variable_info(ui: &mut Ui, var_info: &VariableInfo) {
-    ui.horizontal(|ui| {
-        let mut buf = [0; 64];
-        let data_type = stack_str(&mut buf, format_args!("[{}]", var_info.data_type));
-        ui.label(RichText::new(data_type).small().weak());
-    });
+/// The cache key of `var_info`'s formatted details: the metadata load, the
+/// variable and the UI language.
+fn details_key(var_info: &VariableInfo, generation: u64) -> u64 {
+    hash_key((generation, &var_info.name, crate::i18n::language()))
+}
 
+/// Renders the variable's overview (data type, path, long name, units,
+/// shape, dimensions, time, resolution, size, CRS) and the button that opens
+/// its attributes; `generation` is its metadata's load.
+pub fn show_variable_info(ui: &mut Ui, var_info: &VariableInfo, generation: u64) {
+    let id = ui.make_persistent_id("variable_info_overview");
+    let key = details_key(var_info, generation);
+    let lines = cached(ui.ctx(), id, key, || {
+        Arc::<[String]>::from(overview(var_info))
+    });
+    let (data_type, rest) = lines
+        .split_first()
+        .map_or(("", &[][..]), |(t, r)| (t.as_str(), r));
+    ui.label(RichText::new(data_type).small().weak());
     if let Some(group) = var_info.group_path() {
         ui.horizontal(|ui| {
             ui.small(tr(VariablesKey::InfoPath));
@@ -37,39 +50,11 @@ pub fn show_variable_info(ui: &mut Ui, var_info: &VariableInfo) {
             }
         });
     }
-    if let Some(units) = &var_info.units {
-        detail(ui, VariablesKey::InfoUnits, &[units]);
+    for line in rest {
+        ui.small(line.as_str());
     }
-    if let Some(long_name) = &var_info.long_name {
-        detail(ui, VariablesKey::InfoDescription, &[long_name]);
-    }
-
-    ui.separator();
-    let mut buf = [0; 256];
-    let shape = stack_str(&mut buf, format_args!("{:?}", var_info.shape));
-    detail(ui, VariablesKey::InfoShape, &[&shape]);
-    let mut buf = [0; 384];
-    let dims = stack_str(&mut buf, format_args!("{:?}", var_info.dimension_names));
-    detail(ui, VariablesKey::InfoDimensions, &[&dims]);
-
-    if let (Some(start), Some(end)) = (&var_info.time_coverage_start, &var_info.time_coverage_end) {
-        let start_clean = start.split('T').next().unwrap_or(start);
-        let end_clean = end.split('T').next().unwrap_or(end);
-        detail(ui, VariablesKey::InfoTime, &[&start_clean, &end_clean]);
-    }
-    if let Some(res) = &var_info.temporal_resolution {
-        detail(ui, VariablesKey::InfoResolution, &[res]);
-    }
-
-    let size_mb = var_info.file_size as f64 / (1024.0 * 1024.0);
-    let mut buf = [0; 32];
-    let size = stack_str(
-        &mut buf,
-        format_args!("{}", crate::i18n::number::Num(format_args!("{size_mb:.2}"))),
-    );
-    detail(ui, VariablesKey::InfoSize, &[&size]);
     crs_line(ui, var_info);
-    attributes_button(ui, var_info);
+    attributes_button(ui, var_info, generation);
 }
 
 /// Tallest the attributes popup gets before it scrolls.
@@ -77,7 +62,7 @@ const ATTRIBUTES_MAX_H: f32 = 420.0;
 
 /// "Attributes" and their count; a click opens them in a popup as wide as
 /// the panel, so long values (history, WKT) never stretch the panel.
-fn attributes_button(ui: &mut Ui, var_info: &VariableInfo) {
+fn attributes_button(ui: &mut Ui, var_info: &VariableInfo, generation: u64) {
     if var_info.attributes.is_empty() {
         return;
     }
@@ -99,13 +84,20 @@ fn attributes_button(ui: &mut Ui, var_info: &VariableInfo) {
         egui::Popup::from_toggle_button_response(&button),
         width,
         var_info,
+        generation,
     );
 }
 
 /// Shows `var_info`'s attributes in `popup`, `width` wide, scrolling past
 /// `ATTRIBUTES_MAX_H`; closes on a click outside. Shared by the Dimensions
-/// panel's info card and the colorbar's info button.
-pub fn show_attributes(popup: egui::Popup<'_>, width: f32, var_info: &VariableInfo) {
+/// panel's info card and the colorbar's info button; `generation` is the
+/// metadata's load.
+pub fn show_attributes(
+    popup: egui::Popup<'_>,
+    width: f32,
+    var_info: &VariableInfo,
+    generation: u64,
+) {
     // No frame margin: the scroll area spans the popup, so its bar sits on the
     // popup's right edge; the rows get their padding inside it instead.
     let frame = egui::Frame::popup(&popup.ctx().global_style()).inner_margin(0.0);
@@ -118,7 +110,7 @@ pub fn show_attributes(popup: egui::Popup<'_>, width: f32, var_info: &VariableIn
                 .id_salt("variable_info_attributes")
                 .auto_shrink([false, true])
                 .max_height(ATTRIBUTES_MAX_H)
-                .show(ui, |ui| attribute_rows(ui, var_info));
+                .show(ui, |ui| attribute_rows(ui, var_info, generation));
         });
 }
 
@@ -131,10 +123,13 @@ const ROWS_MARGIN: egui::Margin = egui::Margin {
     bottom: 10,
 };
 
-/// One attribute per row: its key, then its value wrapped (selectable to copy).
-fn attribute_rows(ui: &mut Ui, var_info: &VariableInfo) {
+/// One attribute per row, in reading order: its key, then its value wrapped.
+fn attribute_rows(ui: &mut Ui, var_info: &VariableInfo, generation: u64) {
+    let id = ui.make_persistent_id("variable_info_attributes");
+    let key = details_key(var_info, generation);
+    let pairs = cached(ui.ctx(), id, key, || Arc::<[_]>::from(attributes(var_info)));
     egui::Frame::NONE.inner_margin(ROWS_MARGIN).show(ui, |ui| {
-        for (key, value) in &var_info.attributes {
+        for (key, value) in pairs.iter() {
             ui.label(RichText::new(key.as_str()).strong());
             ui.label(RichText::new(value.as_str()));
             ui.add_space(4.0);

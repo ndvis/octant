@@ -61,7 +61,7 @@ fn show_panel(app: &mut OctantApp, ui: &mut egui::Ui, canvas: egui::Rect) -> Pan
         ui.label(tr(VariablesKey::NoVariableSelected));
         return PanelHeader::default();
     };
-    let mut header = header_row(ui, &var_info);
+    let mut header = header_row(ui, &var_info, app.selected.metadata_generation);
     level_note(app, ui, &var_info);
     // Keyboard focus enters the panel at Plot Data.
     if let Some(plot) = plot_row(app, ui) {
@@ -153,7 +153,11 @@ fn level_sizes(
 
 /// The header's first row: the variable's name, expanding to its details,
 /// the drag grip and the close button, and what those two asked for.
-fn header_row(ui: &mut egui::Ui, var_info: &crate::data::VariableInfo) -> PanelHeader {
+fn header_row(
+    ui: &mut egui::Ui,
+    var_info: &crate::data::VariableInfo,
+    generation: u64,
+) -> PanelHeader {
     let header_id = ui.make_persistent_id(("var_info_header", &var_info.name));
     let mut header = PanelHeader::default();
     egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), header_id, false)
@@ -171,7 +175,7 @@ fn header_row(ui: &mut egui::Ui, var_info: &crate::data::VariableInfo) -> PanelH
                 });
             });
         })
-        .body(|ui| show_variable_info(ui, var_info));
+        .body(|ui| show_variable_info(ui, var_info, generation));
     header
 }
 

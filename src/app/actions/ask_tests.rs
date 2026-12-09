@@ -107,7 +107,7 @@ fn the_view_is_described_once_plotted() {
 }
 
 #[test]
-fn a_description_has_the_card_and_every_attribute_by_key() {
+fn a_description_has_the_card_and_every_attribute_in_reading_order() {
     let mut app = active_app();
     let meta = app.selected.metadata.as_mut().expect("metadata");
     let sst = meta.variables.iter_mut().find(|v| v.name == "sst");
@@ -125,25 +125,26 @@ fn a_description_has_the_card_and_every_attribute_by_key() {
     let [Ok(Done::VariableShown { card, .. })] = outcomes.as_slice() else {
         panic!("{outcomes:?}");
     };
-    // Every attribute but units (a top field), by key, on one line.
+    // Every attribute but units (a top field), names first, on one line.
     let keys: Vec<&str> = card.attributes.iter().map(|(k, _)| k.as_str()).collect();
     assert_eq!(
         keys,
         [
+            "standard_name",
+            "comment",
             "_ARRAY_DIMENSIONS",
             "_FillValue",
-            "_zarrs",
-            "comment",
-            "standard_name"
+            "_zarrs"
         ]
     );
-    assert_eq!(card.attributes[3].1, "line one line two");
+    assert_eq!(card.attributes[1].1, "line one line two");
+    assert_eq!(card.attributes[2].1, "time, lat, lon");
     assert_eq!(
         card.lines,
         [
             "[float32]",
-            "Shape: [3, 5, 4]",
-            "Dimensions: [\"time\", \"lat\", \"lon\"]",
+            "Shape: 3, 5, 4",
+            "Dimensions: time, lat, lon",
             "Size: 0.00 MB"
         ]
     );
