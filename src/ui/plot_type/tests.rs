@@ -93,7 +93,8 @@ fn the_picker_keeps_its_width_in_every_language() {
         app.layout.show_plot_picker = true;
         app
     };
-    let width = super::picker::WIDTH;
+    // Points are not listed for gridded data: six tiles.
+    let width = super::picker::width(6);
     crate::ui::panel_width_tests::assert_window_width(
         "plot_type_picker",
         width,
@@ -120,4 +121,20 @@ fn a_volume_whose_data_is_gone_falls_back_to_a_heatmap_without_a_z_role() {
 
     assert_eq!(app.selected.plot_type, PlotType::Heatmap);
     assert!(!has_z(&app), "a heatmap has no Z");
+}
+
+#[test]
+fn only_point_stores_plot_as_points() {
+    use crate::app::test_support::memory_app;
+    let (app, meta) = memory_app();
+    let Some(mut var) = meta.variables.first().cloned() else {
+        panic!("the memory dataset has a variable");
+    };
+    var.dimension_names = vec!["point".to_owned()];
+    let is_points =
+        |v: &crate::data::VariableInfo| super::options::is_point_variable(&app, Some(v));
+    assert!(!is_points(&var), "a NetCDF [point] array is gridded data");
+    var.attributes
+        .insert("point_attributes".to_owned(), "Z,Intensity".to_owned());
+    assert!(is_points(&var));
 }

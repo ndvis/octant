@@ -3,10 +3,13 @@ pub mod geotiff;
 pub mod grib;
 pub mod http;
 pub mod icechunk;
+pub mod las;
 pub mod local;
 pub mod netcdf;
 pub mod procedural;
 pub mod web;
+#[cfg(target_arch = "wasm32")]
+pub mod worker_reads;
 pub mod zarr;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -16,6 +19,7 @@ pub use coord_bounds::fetch_all_dimension_coordinates_for_variables;
 pub use geotiff::GeoTiffBlockStore;
 #[cfg(not(target_arch = "wasm32"))]
 pub use icechunk::IcechunkBlockStore;
+pub use las::LasBlockStore;
 pub use netcdf::NetCdfBlockStore;
 pub use procedural::ProceduralBlockStore;
 pub use zarr::{GenericZarrBlockStore, WasmZarrBlockStore, ZarrBlockStore};
@@ -40,6 +44,8 @@ pub fn release_stores(uri: &str) {
     geotiff::WasmGeoTiffBlockStore::release(uri);
     #[cfg(target_arch = "wasm32")]
     netcdf::wasm::release(uri);
+    #[cfg(target_arch = "wasm32")]
+    las::wasm::release(uri);
     #[cfg(target_arch = "wasm32")]
     if !crate::data::worker::in_worker() {
         crate::data::worker::release(uri);

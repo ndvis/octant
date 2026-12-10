@@ -56,6 +56,7 @@ fn store_badge(kind: StoreKind) -> (Icon, &'static str, IconTone) {
         }
         StoreKind::LocalNetCdf => (Icon::Folder, "NetCDF", IconTone::Muted),
         StoreKind::Grib => (Icon::Folder, "GRIB2", IconTone::Muted),
+        StoreKind::Las => (Icon::PlotPointCloud, "LiDAR", IconTone::Accent),
         StoreKind::ProceduralVolume4D => (
             Icon::PlotVolume,
             tr(DatasetKey::BadgeVolume4D),

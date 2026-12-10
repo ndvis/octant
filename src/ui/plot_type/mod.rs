@@ -26,6 +26,7 @@ pub fn plot_type_icon(plot_type: PlotType) -> Icon {
         PlotType::Surface => Icon::PlotSurface,
         PlotType::Volume => Icon::PlotVolume,
         PlotType::PointCloud => Icon::PlotPointCloud,
+        PlotType::Points => Icon::PlotPoints,
     }
 }
 
@@ -60,7 +61,7 @@ fn menu_contents(app: &mut OctantApp, ui: &mut egui::Ui) {
             .weak(),
     );
     ui.separator();
-    for PlotOption { plot_type, blocked } in options {
+    for &PlotOption { plot_type, blocked } in options::listed(&options) {
         let icon = plot_type_icon(plot_type);
         let label = plot_type.display_name();
         let Some(blocked) = blocked else {

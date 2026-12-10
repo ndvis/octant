@@ -66,5 +66,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "Sumur {}: metadatanya bukan JSON yang valid",
         NoticesKey::PlateWellNotOme => "Sumur {}: bukan sumur OME-Zarr",
         NoticesKey::PlateWellNoMetadata => "Sumur {}: tidak ada metadata sumur",
+        NoticesKey::PointsWithoutRgb => "Berkas ini tidak memiliki warna RGB: RGB setiap titik bernilai 0.",
+        NoticesKey::PointBatchTooLarge => "Titik dilewati",
+        NoticesKey::PointBatchTooLargeDetail => "Kumpulan {} titik melebihi batas buffer penyimpanan GPU sebesar {} MB",
+        NoticesKey::PointsBaseLayerOnly => "Awan titik hanya diplot sebagai lapisan dasar, bukan sebagai lapisan atas.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Awan titik memerlukan WebGPU atau GPU dengan shader komputasi."
+        }
     })
 }

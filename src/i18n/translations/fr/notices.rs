@@ -68,5 +68,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "Puits {} : ses métadonnées ne sont pas un JSON valide",
         NoticesKey::PlateWellNotOme => "Puits {} : pas un puits OME-Zarr",
         NoticesKey::PlateWellNoMetadata => "Puits {} : aucune métadonnée de puits",
+        NoticesKey::PointsWithoutRgb => "Ce fichier n'a pas de couleurs RGB : le RGB de chaque point vaut 0.",
+        NoticesKey::PointBatchTooLarge => "Points ignorés",
+        NoticesKey::PointBatchTooLargeDetail => "Un lot de {} points dépasse la limite de tampon de stockage du GPU de {} Mo",
+        NoticesKey::PointsBaseLayerOnly => "Les nuages de points ne s'affichent que comme couche de base, pas en superposition.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Les nuages de points nécessitent WebGPU ou un GPU avec shaders de calcul."
+        }
     })
 }

@@ -62,5 +62,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "Brunn {}: metadata är inte giltig JSON",
         NoticesKey::PlateWellNotOme => "Brunn {}: inte en OME-Zarr-brunn",
         NoticesKey::PlateWellNoMetadata => "Brunn {}: inga brunnsmetadata",
+        NoticesKey::PointsWithoutRgb => "Filen har inga RGB-färger: varje punkts RGB är 0.",
+        NoticesKey::PointBatchTooLarge => "Punkter utelämnade",
+        NoticesKey::PointBatchTooLargeDetail => "En grupp med {} punkter överskrider GPU:ns lagringsbuffertgräns på {} MB",
+        NoticesKey::PointsBaseLayerOnly => "Punktmoln ritas bara som baslager, inte som överlägg.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Punktmoln kräver WebGPU eller en GPU med beräkningsshaders."
+        }
     })
 }

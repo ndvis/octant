@@ -42,6 +42,17 @@ impl Pool {
                 };
                 self.finish(index, id, outcome);
             }
+            FromWorker::Points {
+                id,
+                header,
+                cached_bytes,
+            } => {
+                let numbers = js::f32s(parts, 0).unwrap_or_else(|| Vec::new().into());
+                let reply = header.join(&numbers);
+                let outcome =
+                    reply.map_or_else(Outcome::Failed, |r| Outcome::Points(r, cached_bytes));
+                self.finish(index, id, outcome);
+            }
             FromWorker::Progress { counts } => crate::data::blocks::progress::add(counts),
             FromWorker::Notice {
                 severity,

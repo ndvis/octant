@@ -12,6 +12,11 @@ pub mod metadata;
 pub mod multiscale;
 pub mod octant_block;
 pub mod ome;
+pub mod points;
+pub mod points_details;
+pub mod points_job;
+#[cfg(test)]
+mod points_tests;
 pub mod procedural;
 pub mod render;
 pub mod slice_request;

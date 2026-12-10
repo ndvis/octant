@@ -53,6 +53,10 @@ impl OctantApp {
     /// Whether the base layer waits on the block of a new plot: its latest
     /// request (Plot's) is not the shown selection's, or nothing is plotted yet.
     pub(crate) fn new_plot_pending(&self) -> bool {
+        let points = self.layers.base.data.scattered.as_ref();
+        if points.is_some_and(crate::app::layers::points_state::PointsState::first_load_pending) {
+            return true;
+        }
         let load = &self.layers.base.load;
         let (Some(latest), Some(key)) = (&load.slice_request, &load.block_key) else {
             return false;

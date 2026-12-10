@@ -76,6 +76,24 @@ fn test_block_cache_lru_eviction() {
 }
 
 #[test]
+fn bytes_held_outside_the_cache_evict_its_oldest_blocks() {
+    // 96-byte blocks in a 300-byte budget: three fit until others hold 150 bytes of it.
+    let mut cache = BlockCache::new(300);
+    let keys = [0, 2, 4].map(|start| test_key("dataset-1", "temperature", start));
+    for (key, start) in keys.iter().zip([0, 2, 4]) {
+        cache.put(key.clone(), test_block(start));
+    }
+    assert_eq!(cache.cached_count(), 3);
+    cache.set_external_bytes(150);
+    assert_eq!(cache.cached_count(), 1);
+    assert!(cache.contains(&keys[2]));
+    assert_eq!(cache.current_bytes(), 96);
+    // However much others hold, the newest block stays.
+    cache.set_external_bytes(10_000);
+    assert_eq!(cache.cached_count(), 1);
+}
+
+#[test]
 fn test_block_cache_hit_rate() {
     let mut cache = BlockCache::new(1024 * 1024);
     let key = test_key("dataset-1", "temperature", 0);

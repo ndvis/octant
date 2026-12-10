@@ -20,6 +20,9 @@ pub enum DataSourceKind {
 
     /// GRIB2 files, local or remote, read through the NetCDF backend's reader seam.
     Grib,
+
+    /// LiDAR point cloud files (`.las`, `.laz`, `.copc.laz`), local or remote.
+    Las,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]

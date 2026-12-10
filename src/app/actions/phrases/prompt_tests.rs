@@ -26,10 +26,11 @@ fn the_voice_prompt_is_common_verbs_then_colormaps_then_more_after_failures() {
         "volume",
         "sphere",
         "point cloud",
+        "points",
     ];
-    assert_eq!(common[9..15], plots);
-    assert_eq!(common[15], "overlay");
-    assert_eq!(common[16..], super::COMMON_COLORMAPS);
+    assert_eq!(common[9..16], plots);
+    assert_eq!(common[16], "overlay");
+    assert_eq!(common[17..], super::COMMON_COLORMAPS);
     let more = super::PromptMore {
         every_verb: true,
         names: vec!["sst".into(), "ssta".into()],
@@ -38,8 +39,8 @@ fn the_voice_prompt_is_common_verbs_then_colormaps_then_more_after_failures() {
     let verbs = table(Language::English).verbs.len();
     assert_eq!(every[..2], ["sst", "ssta"], "the names first, never cut");
     assert_eq!(every[2..4], ["Hide", "Unhide"]);
-    assert_eq!(every[verbs + 2..verbs + 8], plots);
-    assert_eq!(every[verbs + 9..], super::COMMON_COLORMAPS);
+    assert_eq!(every[verbs + 2..verbs + 9], plots);
+    assert_eq!(every[verbs + 10..], super::COMMON_COLORMAPS);
 }
 
 #[test]

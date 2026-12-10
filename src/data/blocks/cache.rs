@@ -14,8 +14,11 @@ pub struct BlockCache {
     pub(crate) access_order: VecDeque<BlockCacheKey>,
     pub(crate) max_bytes: usize,
     pub(crate) current_bytes: usize,
-    hits: u64,
-    misses: u64,
+    /// Bytes other holders keep against the same budget (point records, the pyramid), so
+    /// blocks are evicted to leave them room.
+    external_bytes: usize,
+    pub(super) hits: u64,
+    pub(super) misses: u64,
 }
 
 impl BlockCache {
@@ -25,9 +28,16 @@ impl BlockCache {
             access_order: VecDeque::new(),
             max_bytes,
             current_bytes: 0,
+            external_bytes: 0,
             hits: 0,
             misses: 0,
         }
+    }
+
+    /// Sets the bytes held outside the cache against its budget, evicting blocks if needed.
+    pub fn set_external_bytes(&mut self, bytes: usize) {
+        self.external_bytes = bytes;
+        self.evict();
     }
 
     /// Checks presence without affecting hit/miss statistics.
@@ -191,9 +201,11 @@ impl BlockCache {
         self.evict();
     }
 
-    /// Drops least recently used blocks until the cache fits, never the last.
+    /// Drops least recently used blocks until the cache fits beside the external bytes, never
+    /// the last.
     fn evict(&mut self) {
-        while self.current_bytes > self.max_bytes && self.access_order.len() > 1 {
+        let limit = self.max_bytes.saturating_sub(self.external_bytes);
+        while self.current_bytes > limit && self.access_order.len() > 1 {
             let Some(key) = self.access_order.pop_front() else {
                 break;
             };
@@ -233,20 +245,5 @@ impl BlockCache {
 
     pub fn cached_count(&self) -> usize {
         self.entries.len()
-    }
-
-    pub fn hits(&self) -> u64 {
-        self.hits
-    }
-
-    pub fn misses(&self) -> u64 {
-        self.misses
-    }
-
-    pub fn hit_rate(&self) -> f32 {
-        match self.hits + self.misses {
-            0 => 100.0,
-            total => self.hits as f32 / total as f32 * 100.0,
-        }
     }
 }

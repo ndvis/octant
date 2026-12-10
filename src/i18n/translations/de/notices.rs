@@ -66,5 +66,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "Well {}: die Metadaten sind kein gültiges JSON",
         NoticesKey::PlateWellNotOme => "Well {}: kein OME-Zarr-Well",
         NoticesKey::PlateWellNoMetadata => "Well {}: keine Well-Metadaten",
+        NoticesKey::PointsWithoutRgb => "Diese Datei hat keine RGB-Farben: Das RGB jedes Punkts ist 0.",
+        NoticesKey::PointBatchTooLarge => "Punkte ausgelassen",
+        NoticesKey::PointBatchTooLargeDetail => "Ein Stapel von {} Punkten überschreitet die Speicherpuffer-Grenze der GPU von {} MB",
+        NoticesKey::PointsBaseLayerOnly => "Punktwolken werden nur als Basisebene dargestellt, nicht als Überlagerung.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Punktwolken erfordern WebGPU oder eine GPU mit Compute-Shadern."
+        }
     })
 }

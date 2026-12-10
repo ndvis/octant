@@ -85,9 +85,12 @@ fn area_id(id: LayerId) -> egui::Id {
 /// custom color. Their Color menu stays in Settings' Layers menu.
 pub fn can_show(app: &OctantApp, id: LayerId) -> bool {
     let custom_line = id == LayerId::BASE && app.line_custom_colored();
-    app.layers
-        .get(id)
-        .is_some_and(|l| !l.composite.enabled && l.labels().is_none() && !custom_line)
+    app.layers.get(id).is_some_and(|l| {
+        !l.composite.enabled
+            && !app.is_points_direct_color(l)
+            && l.labels().is_none()
+            && !custom_line
+    })
 }
 
 /// The bar of layer `id`'s colorbar: a click opens its colormap picker, and

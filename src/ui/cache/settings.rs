@@ -63,6 +63,9 @@ pub(super) fn show_settings(app: &mut OctantApp, ui: &mut egui::Ui) {
     {
         app.block_cache.clear();
         app.layers.base.data.pyramid = None;
+        if let Some(points) = app.layers.base.data.scattered.as_mut() {
+            points.flush_records();
+        }
         // The menu, not the More menu's Cache section holding it.
         ui.close_kind(egui::UiKind::Menu);
     }

@@ -21,7 +21,10 @@
     "zarr",
     "hdf5",
     "grib",
-    "geotiff"
+    "geotiff",
+    "las",
+    "laz",
+    "lidar"
   ],
   "engines": {
     "vscode": "^1.85.0"
@@ -69,6 +72,12 @@
           },
           {
             "filenamePattern": "*.cog"
+          },
+          {
+            "filenamePattern": "*.las"
+          },
+          {
+            "filenamePattern": "*.laz"
           }
         ]
       },
@@ -118,7 +127,7 @@
       "explorer/context": [
         {
           "command": "octant.open",
-          "when": "explorerResourceIsFolder || resourceExtname =~ /^\\.(nc|nc4|cdf|netcdf|he5|hdf|grib2|grb2|grib|grb|cog|h5|hdf5|mat|tif|tiff|geotif|geotiff)$/i",
+          "when": "explorerResourceIsFolder || resourceExtname =~ /^\\.(nc|nc4|cdf|netcdf|he5|hdf|grib2|grb2|grib|grb|cog|las|laz|h5|hdf5|mat|tif|tiff|geotif|geotiff)$/i",
           "group": "navigation@90"
         }
       ],

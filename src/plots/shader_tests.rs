@@ -5,7 +5,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn mesh_and_point_cloud_pipelines_validate() {
-    let (Some((device, _queue)), Some(rt)) = (
+    let (Some((device, queue)), Some(rt)) = (
         super::test_gpu::device(),
         tokio::runtime::Runtime::new().ok(),
     ) else {
@@ -29,13 +29,34 @@ fn mesh_and_point_cloud_pipelines_validate() {
     let _oit = super::oit::OitState::new(&device, format, |variant| {
         points.oit_pipeline(&device, variant)
     });
+    // Scattered points: draw, cull and pick pipelines, a batch's bind groups, a cull and a pick.
+    let scattered = super::PointsRenderer::new(&device, format);
+    let _oit = super::oit::OitState::new(&device, format, |variant| {
+        scattered.oit_pipeline(&device, variant)
+    });
+    let batch = crate::data::points::PointBatch {
+        id: 1,
+        origin: [0.0; 3],
+        positions: std::sync::Arc::from([0.0f32, 0.0, 0.0, 1.0, 1.0, 1.0]),
+        color: std::sync::Arc::from([0.0f32, 1.0]),
+        size: None,
+        bounds: ([0.0; 3], [1.0; 3]),
+        value_origin: None,
+        locator: None,
+    };
+    scattered.set_batches(&device, std::slice::from_ref(&batch));
+    let mut encoder = device.create_command_encoder(&Default::default());
+    scattered.request_pick([0.0, 0.0], 1.0);
+    scattered.cull(&mut encoder, 1);
+    scattered.pick(&queue, &mut encoder, 1);
+    queue.submit([encoder.finish()]);
     if let Some(error) = rt.block_on(scope.pop()) {
         panic!("pipeline validation failed: {error}");
     }
 }
 
 /// Every plot shader, by name.
-pub(super) const SHADERS: [(&str, &str); 17] = [
+pub(super) const SHADERS: [(&str, &str); 20] = [
     ("sphere", super::mesh_draw::SPHERE_WGSL),
     ("surface", super::mesh_draw::SURFACE_WGSL),
     ("heatmap", super::heatmap::HEATMAP_WGSL),
@@ -87,6 +108,9 @@ pub(super) const SHADERS: [(&str, &str); 17] = [
         "point_cloud",
         crate::assemble_plot_shader!(include_str!("shaders/point_cloud.wgsl")),
     ),
+    ("points", super::points::POINTS_WGSL),
+    ("points_cull", super::points_gpu::POINTS_CULL_WGSL),
+    ("points_pick", super::points_pick::POINTS_PICK_WGSL),
     ("coastline", super::coastline::renderer_2d::COASTLINE_WGSL),
     (
         "coastline_3d",

@@ -42,6 +42,8 @@ pub fn text(key: VariablesKey) -> Option<&'static str> {
         VariablesKey::InfoAttributes => "Attributter",
         VariablesKey::Download => "Nedlasting",
         VariablesKey::DownloadCells => "{} ({} celler)",
+        VariablesKey::PointsLoaded => "{} av {} punkter lastet",
+        VariablesKey::PointsTotal => "{} punkter",
         VariablesKey::LargeSelectionPyramid => {
             "Stort 2D-utvalg ({} celler, {} MB): automatisk aggregering med flernivåpyramide er slått på."
         }

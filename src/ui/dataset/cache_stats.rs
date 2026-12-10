@@ -4,7 +4,9 @@ use crate::utils::stack_str;
 
 /// Renders a compact cache memory usage bar and block cache hit rate summary.
 pub fn show_cache_stats(app: &OctantApp, ui: &mut egui::Ui) {
-    let current_bytes = app.block_cache.current_bytes();
+    // Everything the one cache budget holds (`share_cache_budget`).
+    let current_bytes =
+        app.block_cache.current_bytes() + app.pyramid_bytes() + app.point_cache_bytes();
     let max_bytes = app.block_cache.max_bytes();
     let current_mb = current_bytes as f64 / (1024.0 * 1024.0);
     let max_mb = max_bytes as f64 / (1024.0 * 1024.0);

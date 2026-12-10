@@ -69,6 +69,9 @@ impl OctantApp {
         let anim_dim = layer_request.anim_dim;
         let (slice_request, step) = self.request_at_current_step(id, &layer_request, anim_dim);
         let store_handle = self.request_store(&layer_request);
+        if self.plot_point_store(id, store_handle.as_ref()) {
+            return;
+        }
         let block_request = store_handle.map(|h| BlockRequest::new(h, slice_request.clone()));
         let Some(layer) = self.layers.get_mut(id) else {
             return;
@@ -229,6 +232,9 @@ impl OctantApp {
         self.playback.is_playing = false;
         for layer in self.layers.iter_mut() {
             layer.load.pending_target_step = None;
+        }
+        if let Some(points) = self.layers.base.data.scattered.as_mut() {
+            points.abort_load();
         }
     }
 }

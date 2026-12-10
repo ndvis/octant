@@ -58,4 +58,9 @@ impl StoreHandle {
     pub fn fetch(&self, request: &SliceRequest) -> Result<OctantBlock, BlockStoreError> {
         self.backend.fetch_block(request)
     }
+
+    /// Point-cloud batch interface when this store serves scattered points.
+    pub fn as_point_source(&self) -> Option<&dyn crate::data::points::PointBatchSource> {
+        self.backend.as_point_source()
+    }
 }

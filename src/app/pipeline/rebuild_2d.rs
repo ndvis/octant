@@ -226,9 +226,12 @@ fn release_draped_heights(overlays: &[Layer]) {
     }
 }
 
-/// A single row plots as a line, except on HEALPix grids, which keep a
-/// heatmap (switched to one from a line).
+/// A single row plots as a line, except on HEALPix grids (which keep a
+/// heatmap) and scattered point clouds (`PlotType::Points`).
 fn follow_row_plot_type(plot_type: &mut PlotType, is_healpix: bool) {
+    if *plot_type == PlotType::Points {
+        return;
+    }
     if !is_healpix {
         *plot_type = PlotType::Line;
     } else if *plot_type == PlotType::Line {

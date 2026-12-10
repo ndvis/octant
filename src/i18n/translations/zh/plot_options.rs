@@ -58,5 +58,8 @@ pub fn text(key: PlotOptionsKey) -> Option<&'static str> {
         PlotOptionsKey::SurfaceHover => {
             "不透明体绘制表面的位置：数值进入颜色范围处，或数值达到某一值处"
         }
+        PlotOptionsKey::PointBudget => "预算（百万点）",
+        PlotOptionsKey::SizeMinFactor => "最小尺寸",
+        PlotOptionsKey::SizeMaxFactor => "最大尺寸",
     })
 }

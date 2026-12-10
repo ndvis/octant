@@ -66,5 +66,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "Kuoppa {}: metatiedot eivät ole kelvollista JSONia",
         NoticesKey::PlateWellNotOme => "Kuoppa {}: ei ole OME-Zarr-kuoppa",
         NoticesKey::PlateWellNoMetadata => "Kuoppa {}: ei kuopan metatietoja",
+        NoticesKey::PointsWithoutRgb => "Tiedostossa ei ole RGB-värejä: jokaisen pisteen RGB on 0.",
+        NoticesKey::PointBatchTooLarge => "Pisteitä jätetty pois",
+        NoticesKey::PointBatchTooLargeDetail => "{} pisteen erä ylittää GPU:n {} Mt:n tallennuspuskurin rajan",
+        NoticesKey::PointsBaseLayerOnly => "Pistepilvet piirretään vain pohjatasona, ei päällystasona.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Pistepilvet vaativat WebGPU:n tai laskentavarjostimia tukevan GPU:n."
+        }
     })
 }

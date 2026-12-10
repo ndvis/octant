@@ -46,6 +46,8 @@ pub fn text(key: VariablesKey) -> Option<&'static str> {
         VariablesKey::InfoAttributes => "Atribut",
         VariablesKey::Download => "Unduhan",
         VariablesKey::DownloadCells => "{} ({} sel)",
+        VariablesKey::PointsLoaded => "{} dari {} titik dimuat",
+        VariablesKey::PointsTotal => "{} titik",
         VariablesKey::LargeSelectionPyramid => {
             "Pilihan 2D besar ({} sel, {} MB): agregasi piramida multi-resolusi otomatis diaktifkan."
         }

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use crate::plots::{
     ChannelRenderer, HeatmapRenderer, LabelRenderer, LineRenderer, PlotType, PointCloudRenderer,
-    SphereRenderer, SurfaceRenderer, VolumeRenderer,
+    PointsRenderer, SphereRenderer, SurfaceRenderer, VolumeRenderer,
 };
 
 #[derive(Default)]
@@ -29,6 +29,7 @@ pub struct LayerRenderers {
     /// A multiscale volume's bricked renderer (`app::volume_lod`).
     pub volume_bricked: Option<Arc<VolumeRenderer>>,
     pub point_cloud: Option<Arc<PointCloudRenderer>>,
+    pub points: Option<Arc<PointsRenderer>>,
     /// Z planes of the layer's volume not yet uploaded to the volume renderer.
     pub volume_dirty: Option<Range<usize>>,
     /// Z planes of the layer's volume not yet uploaded to the point cloud renderer.
@@ -66,6 +67,12 @@ impl LayerRenderers {
         }
         if active != PlotType::PointCloud
             && let Some(renderer) = &self.point_cloud
+        {
+            renderer.oit.release();
+            renderer.frame.release();
+        }
+        if active != PlotType::Points
+            && let Some(renderer) = &self.points
         {
             renderer.oit.release();
             renderer.frame.release();

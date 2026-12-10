@@ -7,6 +7,7 @@
 //! block back (`wire.rs`, `js.rs`). Without workers the page loads alone.
 //! The desktop has none.
 
+mod points_wire;
 pub mod wire;
 mod wire_meta;
 
@@ -23,6 +24,8 @@ mod pool;
 #[cfg(target_arch = "wasm32")]
 mod slot;
 
+#[cfg(test)]
+mod points_wire_tests;
 #[cfg(test)]
 mod wire_tests;
 
@@ -46,11 +49,40 @@ pub async fn load(
         match pool::load(request).await {
             pool::Outcome::Block(block) => return Ok(block),
             pool::Outcome::Failed(error) => return Err(error.into()),
-            pool::Outcome::Inspected(_) => return Err("An inspection answered a load".into()),
+            pool::Outcome::Inspected(_) | pool::Outcome::Points(..) => {
+                return Err("Another job answered a load".into());
+            }
             pool::Outcome::Unavailable => {}
         }
     }
     crate::data::blocks::BlockLoader::load_one_wasm(request, on_progress).await
+}
+
+/// Runs point `job` on `source` in the worker its points load in: the reply, and the bytes
+/// of records the store keeps there (`None`: no worker answered).
+#[cfg(target_arch = "wasm32")]
+pub async fn points(
+    source: &crate::data::DataSource,
+    job: crate::data::points_job::PointJob,
+    cache_limit: Option<usize>,
+) -> (crate::data::points_job::PointReply, Option<usize>) {
+    // One worker per file: its records and hierarchy stay cached there between jobs.
+    let outcome = pool::run(&source.uri, "points", |id| wire::ToWorker::Points {
+        id,
+        source: source.clone(),
+        job: job.clone(),
+        cache_limit,
+        language: crate::i18n::language(),
+    })
+    .await;
+    match outcome {
+        pool::Outcome::Points(reply, bytes) => (reply, Some(bytes)),
+        pool::Outcome::Failed(error) => (job.failure(error), None),
+        _ => {
+            let error = crate::i18n::tr(crate::i18n::DatasetKey::NeedsDataWorkers);
+            (job.failure(error.to_owned()), None)
+        }
+    }
 }
 
 /// Whether this code runs in a data worker, not on the page.

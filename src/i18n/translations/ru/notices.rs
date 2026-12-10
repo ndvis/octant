@@ -66,5 +66,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "Лунка {}: метаданные не являются корректным JSON",
         NoticesKey::PlateWellNotOme => "Лунка {}: это не лунка OME-Zarr",
         NoticesKey::PlateWellNoMetadata => "Лунка {}: нет метаданных лунки",
+        NoticesKey::PointsWithoutRgb => "В этом файле нет цветов RGB: RGB каждой точки равен 0.",
+        NoticesKey::PointBatchTooLarge => "Точки пропущены",
+        NoticesKey::PointBatchTooLargeDetail => "Пакет из {} точек превышает предел буфера хранения GPU в {} МБ",
+        NoticesKey::PointsBaseLayerOnly => "Облака точек отображаются только как базовый слой, а не как наложение.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Для облаков точек требуется WebGPU или GPU с вычислительными шейдерами."
+        }
     })
 }

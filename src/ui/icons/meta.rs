@@ -43,7 +43,7 @@ define_icons! {
         Play, Pause, Stop, StepBackward, StepForward, SeekStart, SeekEnd, Loop, Reset, Gauge,
     ],
     "Plot Types & Colormaps" => [
-        PlotPlane, PlotLine, PlotSurface, PlotGlobe, PlotVolume, PlotPointCloud, Colormap,
+        PlotPlane, PlotLine, PlotSurface, PlotGlobe, PlotVolume, PlotPointCloud, PlotPoints, Colormap,
         Layers,
     ],
     "Data Store & Files" => [

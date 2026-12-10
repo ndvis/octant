@@ -44,6 +44,8 @@ pub fn text(key: VariablesKey) -> Option<&'static str> {
         VariablesKey::InfoAttributes => "Atributos",
         VariablesKey::Download => "Descargar",
         VariablesKey::DownloadCells => "{} ({} celdas)",
+        VariablesKey::PointsLoaded => "{} de {} puntos cargados",
+        VariablesKey::PointsTotal => "{} puntos",
         VariablesKey::LargeSelectionPyramid => {
             "Selección 2D grande ({} celdas, {} MB): la agregación automática en pirámide multirresolución está activada."
         }

@@ -42,3 +42,16 @@ fn camera_project(cam: Camera, view_pos: vec3<f32>) -> vec4<f32> {
     let proj_z = (cam.far / (cam.far - cam.near)) * dist - (cam.far * cam.near / (cam.far - cam.near));
     return vec4<f32>(proj_x, proj_y, proj_z, dist);
 }
+
+/// Pixels per view space unit at distance `dist`, in a viewport `viewport_h` pixels high
+/// (`camera_project`: ndc_y = y * fov_scale / dist).
+fn camera_px_per_view(cam: Camera, dist: f32, viewport_h: f32) -> f32 {
+    return cam.fov_scale / dist * 0.5 * max(viewport_h, 1.0);
+}
+
+/// Clip position `clip` in pixels from the viewport's top-left corner.
+fn clip_to_px(clip: vec4<f32>, viewport: vec2<f32>) -> vec2<f32> {
+    let ndc = clip.xy / clip.w;
+    let vp = max(viewport, vec2<f32>(1.0));
+    return vec2<f32>((ndc.x * 0.5 + 0.5) * vp.x, (0.5 - ndc.y * 0.5) * vp.y);
+}

@@ -48,6 +48,8 @@ crate::i18n::keys::define_keys! {
     FormatLocalNetCdfShort,
     FormatGrib,
     FormatGribShort,
+    FormatLas,
+    FormatLasShort,
     FormatVolume4DShort,
     FormatMatrix2DShort,
     // Dataset manager
@@ -66,6 +68,7 @@ crate::i18n::keys::define_keys! {
     MemoryBreakdown,
     ResidentHyperslabs,
     MultiResPyramid,
+    PointRecords,
     CacheHitsMisses,
     PrefetchInFlight,
     AllBlocksCached,

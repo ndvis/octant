@@ -12,6 +12,8 @@ pub enum WebFormat {
     GeoTiff,
     /// Read only in data workers (`netcdf/wasm.rs`).
     NetCdf,
+    /// LiDAR point clouds, read only in data workers (`las/wasm.rs`).
+    Las,
     Procedural,
     /// A desktop path, which the browser cannot read; its store says so.
     DesktopPath,
@@ -31,6 +33,7 @@ impl WebFormat {
             Kind::RemoteIcechunk => Self::Icechunk,
             Kind::RemoteGeoTiff => Self::GeoTiff,
             Kind::NetCdf | Kind::Grib => Self::NetCdf,
+            Kind::Las => Self::Las,
             Kind::Procedural => Self::Procedural,
             Kind::LocalZarr | Kind::LocalIcechunk | Kind::LocalGeoTiff => Self::DesktopPath,
         }
@@ -72,7 +75,7 @@ mod ops {
                 }
                 // Only workers open NetCDF (`worker::host::open`): no call to it here, so
                 // `hdf5-pure` stays out of the page's `.wasm`. The page asks a worker.
-                Self::NetCdf => crate::data::worker::inspect(source).await,
+                Self::NetCdf | Self::Las => crate::data::worker::inspect(source).await,
                 Self::Procedural | Self::DesktopPath => return None,
             })
         }
@@ -102,7 +105,7 @@ mod ops {
                     let store = WasmGeoTiffBlockStore::get_or_create(uri).open().await?;
                     store.fetch_async(&request.slice).await
                 }
-                Self::NetCdf | Self::Procedural | Self::DesktopPath => {
+                Self::NetCdf | Self::Las | Self::Procedural | Self::DesktopPath => {
                     request.store.fetch(&request.slice)
                 }
             }
@@ -126,9 +129,11 @@ mod ops {
                     let source = WasmIcechunkBlockStore::get_or_create(uri);
                     Ok(load_variable_coordinates(&*source, variable).await)
                 }
-                Self::GeoTiff | Self::NetCdf | Self::Procedural | Self::DesktopPath => store
-                    .variable_coordinates(variable)
-                    .map_err(|e| e.to_string()),
+                Self::GeoTiff | Self::NetCdf | Self::Las | Self::Procedural | Self::DesktopPath => {
+                    store
+                        .variable_coordinates(variable)
+                        .map_err(|e| e.to_string())
+                }
             }
         }
     }
@@ -158,6 +163,7 @@ mod tests {
         );
         assert_eq!(of(Kind::NetCdf, "https://x/a.nc"), WebFormat::NetCdf);
         assert_eq!(of(Kind::Grib, "local://4/a.grib2"), WebFormat::NetCdf);
+        assert_eq!(of(Kind::Las, "local://5/a.copc.laz"), WebFormat::Las);
         assert_eq!(
             of(Kind::Procedural, "procedural://x"),
             WebFormat::Procedural

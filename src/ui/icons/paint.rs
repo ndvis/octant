@@ -42,6 +42,7 @@ impl Icon {
             Icon::PlotGlobe => plots::draw_plot_globe(c),
             Icon::PlotVolume => plots::draw_plot_volume(c),
             Icon::PlotPointCloud => plots::draw_plot_point_cloud(c),
+            Icon::PlotPoints => plots::draw_plot_points(c),
             Icon::Colormap => palette::draw_colormap(c),
             Icon::Layers => palette::draw_layers(c),
 

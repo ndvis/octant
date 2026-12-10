@@ -1,6 +1,7 @@
 //! Block caching, streaming, prefetching, and storage abstraction.
 
 pub mod cache;
+mod cache_stats;
 pub mod coord_loader;
 pub mod key;
 pub mod loader;

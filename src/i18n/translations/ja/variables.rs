@@ -44,6 +44,8 @@ pub fn text(key: VariablesKey) -> Option<&'static str> {
         VariablesKey::InfoAttributes => "属性",
         VariablesKey::Download => "ダウンロード",
         VariablesKey::DownloadCells => "{} ({} セル)",
+        VariablesKey::PointsLoaded => "{} / {} 点を読み込み済み",
+        VariablesKey::PointsTotal => "{} 点",
         VariablesKey::LargeSelectionPyramid => {
             "大きな2D選択範囲 ({} セル、{} MB): 多解像度ピラミッドによる自動集約が有効です。"
         }

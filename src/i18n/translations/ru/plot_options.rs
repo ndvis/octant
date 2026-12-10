@@ -63,5 +63,8 @@ pub fn text(key: PlotOptionsKey) -> Option<&'static str> {
         PlotOptionsKey::SurfaceHover => {
             "Где непрозрачный объём рисует поверхность: где значения входят в цветовой диапазон или где они достигают одного значения"
         }
+        PlotOptionsKey::PointBudget => "Бюджет (млн точек)",
+        PlotOptionsKey::SizeMinFactor => "Мин. размер",
+        PlotOptionsKey::SizeMaxFactor => "Макс. размер",
     })
 }

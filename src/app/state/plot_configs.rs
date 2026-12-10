@@ -191,6 +191,8 @@ impl Default for PointCloudPlotConfig {
     }
 }
 
+pub use super::points_config::PointsPlotConfig;
+
 /// Consolidated plot configuration bundles.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlotConfigs {
@@ -198,6 +200,7 @@ pub struct PlotConfigs {
     pub volume: VolumePlotConfig,
     pub mesh: MeshPlotConfig,
     pub point_cloud: PointCloudPlotConfig,
+    pub points: PointsPlotConfig,
     /// Whether 3D translucent plots draw without depth writes (OIT/NoDepthWrite).
     pub plot_transparency: bool,
     /// The slicer's cut (Settings > View), dragged on the canvas.
@@ -211,6 +214,7 @@ impl Default for PlotConfigs {
             volume: VolumePlotConfig::default(),
             mesh: MeshPlotConfig::default(),
             point_cloud: PointCloudPlotConfig::default(),
+            points: PointsPlotConfig::default(),
             plot_transparency: true,
             slice: super::slicer::Slicer::default(),
         }

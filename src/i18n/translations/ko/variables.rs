@@ -42,6 +42,8 @@ pub fn text(key: VariablesKey) -> Option<&'static str> {
         VariablesKey::InfoAttributes => "속성",
         VariablesKey::Download => "다운로드",
         VariablesKey::DownloadCells => "{} (셀 {}개)",
+        VariablesKey::PointsLoaded => "점 {}개 로드됨 (전체 {}개)",
+        VariablesKey::PointsTotal => "점 {}개",
         VariablesKey::LargeSelectionPyramid => {
             "큰 2D 선택 영역 (셀 {}개, {} MB): 다중 해상도 피라미드 집계가 자동으로 사용됩니다."
         }

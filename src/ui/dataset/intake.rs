@@ -27,7 +27,7 @@ const SAMPLE_PRESETS: [(DatasetKey, &str, Option<StoreKind>); 4] = [
     ),
 ];
 
-pub(super) const FORMAT_OPTIONS: [(StoreKind, DatasetKey); 10] = [
+pub(super) const FORMAT_OPTIONS: [(StoreKind, DatasetKey); 11] = [
     (StoreKind::RemoteZarr, DatasetKey::FormatRemoteZarr),
     (StoreKind::LocalZarr, DatasetKey::FormatLocalZarr),
     (StoreKind::RemoteIcechunk, DatasetKey::FormatRemoteIcechunk),
@@ -36,6 +36,7 @@ pub(super) const FORMAT_OPTIONS: [(StoreKind, DatasetKey); 10] = [
     (StoreKind::LocalGeoTiff, DatasetKey::FormatLocalGeoTiff),
     (StoreKind::LocalNetCdf, DatasetKey::FormatLocalNetCdf),
     (StoreKind::Grib, DatasetKey::FormatGrib),
+    (StoreKind::Las, DatasetKey::FormatLas),
     (StoreKind::ProceduralVolume4D, DatasetKey::FormatVolume4D),
     (StoreKind::ProceduralRandom, DatasetKey::FormatMatrix2D),
 ];
@@ -177,6 +178,7 @@ fn format_label(kind: StoreKind) -> DatasetKey {
         StoreKind::LocalGeoTiff => DatasetKey::FormatLocalGeoTiffShort,
         StoreKind::LocalNetCdf => DatasetKey::FormatLocalNetCdfShort,
         StoreKind::Grib => DatasetKey::FormatGribShort,
+        StoreKind::Las => DatasetKey::FormatLasShort,
         StoreKind::ProceduralVolume4D => DatasetKey::FormatVolume4DShort,
         StoreKind::ProceduralRandom => DatasetKey::FormatMatrix2DShort,
     }
@@ -200,8 +202,9 @@ pub(super) fn show_format_selector(app: &mut OctantApp, ui: &mut egui::Ui) {
                 .truncate()
                 .selected_text(name)
                 .show_ui(ui, |ui| {
-                    for (i, (kind, label)) in FORMAT_OPTIONS.iter().enumerate() {
-                        if i == 7 {
+                    for (kind, label) in &FORMAT_OPTIONS {
+                        // Files above, generated data below.
+                        if *kind == StoreKind::ProceduralVolume4D {
                             ui.separator();
                         }
                         ui.selectable_value(&mut selected, *kind, tr(*label));

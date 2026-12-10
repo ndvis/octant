@@ -61,5 +61,8 @@ pub fn text(key: PlotOptionsKey) -> Option<&'static str> {
         PlotOptionsKey::SurfaceHover => {
             "불투명한 볼륨이 표면을 그리는 위치: 값이 색상 범위에 들어가는 곳 또는 한 값에 도달하는 곳"
         }
+        PlotOptionsKey::PointBudget => "예산(백만 점)",
+        PlotOptionsKey::SizeMinFactor => "최소 크기",
+        PlotOptionsKey::SizeMaxFactor => "최대 크기",
     })
 }

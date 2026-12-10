@@ -5,7 +5,7 @@ use crate::data::VariableInfo;
 use crate::i18n::{VariablesKey as K, fill, tr};
 use crate::ui::icons::{Icon, IconSize, IconTone, UiIconExt};
 use crate::ui::number_input::LocalizedInput;
-use crate::utils::{ByteSize, format_count_metric, stack_str};
+use crate::utils::{ByteSize, CountMetric, stack_str};
 use egui::{RichText, Ui};
 use std::fmt::Display;
 
@@ -25,6 +25,11 @@ pub fn show_dimension_sliders(app: &mut OctantApp, ui: &mut Ui, var_info: &Varia
     if app.selected.dim_config.len() != rank {
         super::defaults::init_variable_dimension_defaults(app, var_info);
     }
+    // Point clouds show what the camera sees, never a slice by point index.
+    if crate::ui::plot_type::options::is_point_variable(app, Some(var_info)) {
+        show_point_count(app, ui, var_info);
+        return;
+    }
 
     // Sizes of what the plot reads: its level of a multiscale variable.
     let window = app.read_window(&app.selected).unwrap_or((
@@ -36,7 +41,7 @@ pub fn show_dimension_sliders(app: &mut OctantApp, ui: &mut Ui, var_info: &Varia
 
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(tr(K::Download)).strong());
-        let cells = format_count_metric(requested_cells.min(usize::MAX as u64) as usize);
+        let cells = CountMetric(usize::try_from(requested_cells).unwrap_or(usize::MAX));
         let mut buf = [0; 128];
         let requested = ByteSize(requested_bytes);
         let text = fill(&mut buf, tr(K::DownloadCells), &[&requested, &cells]);
@@ -54,7 +59,7 @@ pub fn show_dimension_sliders(app: &mut OctantApp, ui: &mut Ui, var_info: &Varia
         None
     };
     if let Some((icon, tone, key)) = large_2d {
-        let cells = format_count_metric(total_2d_elements);
+        let cells = CountMetric(total_2d_elements);
         let mut buf = [0; 24];
         let data_mb = megabytes(&mut buf, total_2d_elements);
         banner(ui, icon, tone, key, &[&cells, &data_mb]);
@@ -161,6 +166,31 @@ pub fn show_dimension_sliders(app: &mut OctantApp, ui: &mut Ui, var_info: &Varia
 
         ui.add_space(6.0);
     }
+}
+
+/// The point dimension as one read-only line: how many points are loaded of the file's.
+fn show_point_count(app: &OctantApp, ui: &mut Ui, var_info: &VariableInfo) {
+    let total = var_info.shape.first().copied().unwrap_or(0);
+    let total = CountMetric(usize::try_from(total).unwrap_or(usize::MAX));
+    let name = var_info
+        .dimension_names
+        .first()
+        .map_or("point", String::as_str);
+    let mut buf = [0; 128];
+    let text = match app.layers.base.data.scattered.as_ref() {
+        Some(state) => {
+            let loaded = CountMetric(state.loaded_point_count());
+            fill(&mut buf, tr(K::PointsLoaded), &[&loaded, &total])
+        }
+        None => fill(&mut buf, tr(K::PointsTotal), &[&total]),
+    };
+    ui.group(|ui| {
+        ui.set_width(ui.available_width());
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(name).strong());
+            ui.label(text);
+        });
+    });
 }
 
 /// Megabytes taken by `elements` `f32` values, without decimals.

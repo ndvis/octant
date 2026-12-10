@@ -10,6 +10,7 @@ pub enum StoreKind {
     LocalGeoTiff,
     LocalNetCdf,
     Grib,
+    Las,
     ProceduralVolume4D,
     ProceduralRandom,
 }
@@ -30,6 +31,7 @@ impl StoreKind {
             StoreKind::LocalGeoTiff => crate::data::DataSourceKind::LocalGeoTiff,
             StoreKind::LocalNetCdf => crate::data::DataSourceKind::NetCdf,
             StoreKind::Grib => crate::data::DataSourceKind::Grib,
+            StoreKind::Las => crate::data::DataSourceKind::Las,
             StoreKind::ProceduralVolume4D | StoreKind::ProceduralRandom => {
                 crate::data::DataSourceKind::Procedural
             }
@@ -46,6 +48,7 @@ impl StoreKind {
             crate::data::DataSourceKind::LocalGeoTiff => StoreKind::LocalGeoTiff,
             crate::data::DataSourceKind::NetCdf => StoreKind::LocalNetCdf,
             crate::data::DataSourceKind::Grib => StoreKind::Grib,
+            crate::data::DataSourceKind::Las => StoreKind::Las,
             crate::data::DataSourceKind::Procedural => StoreKind::ProceduralVolume4D,
         }
     }
@@ -71,6 +74,8 @@ impl StoreKind {
                     || (kind == StoreKind::RemoteZarr && inf == StoreKind::LocalNetCdf)
                     || (kind == StoreKind::RemoteZarr && inf == StoreKind::Grib)
                     || (kind == StoreKind::LocalZarr && inf == StoreKind::Grib)
+                    || (kind == StoreKind::RemoteZarr && inf == StoreKind::Las)
+                    || (kind == StoreKind::LocalZarr && inf == StoreKind::Las)
                     || (kind == StoreKind::LocalZarr && inf == StoreKind::LocalIcechunk)
                     || (kind == StoreKind::LocalZarr && inf == StoreKind::LocalNetCdf)
                     || (kind == StoreKind::LocalZarr && inf == StoreKind::LocalGeoTiff)

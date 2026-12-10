@@ -22,5 +22,13 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::LabelN => "tunniste {}",
         HoverKey::Level => "taso",
         HoverKey::LevelOfTotal => "{}/{}",
+        HoverKey::PointClass => "Luokka",
+        HoverKey::PointUserClass => "Käyttäjän määrittämä",
+        HoverKey::PointReturn => "Paluu",
+        HoverKey::PointTime => "Aika",
+        HoverKey::PointWeekSeconds => "{} s GPS-viikkoon",
+        HoverKey::PointIndex => "Piste",
+        HoverKey::PointFlags => "Liput",
+        HoverKey::DegreesValue => "{}°",
     })
 }

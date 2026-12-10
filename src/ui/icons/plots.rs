@@ -121,3 +121,27 @@ pub fn draw_plot_point_cloud(c: &IconCanvas) {
         c.dot((x, y), r, c.color);
     }
 }
+
+/// PlotPoints: scattered LiDAR-style elevation cluster (distinct round splats at varying heights).
+pub fn draw_plot_points(c: &IconCanvas) {
+    let base = c.stroke_toned(Weight::Base, c.shade(Shade::Faint));
+    c.path(&[(4.5, 18.0), (12.0, 20.5), (19.5, 18.0)], base);
+    if c.compact() {
+        for (x, y, r) in [(7.5, 14.0, 2.0), (12.0, 7.5, 2.3), (16.5, 12.5, 2.0)] {
+            c.dot((x, y), r, c.color);
+        }
+        return;
+    }
+    for (x, y, r, shade) in [
+        (6.0, 15.0, 1.6, Shade::Soft),
+        (9.5, 11.5, 1.8, Shade::Strong),
+        (12.0, 6.5, 2.1, Shade::Strong),
+        (15.0, 10.0, 1.8, Shade::Strong),
+        (18.0, 14.5, 1.6, Shade::Mid),
+        (12.0, 14.0, 1.7, Shade::Mid),
+        (8.5, 16.5, 1.4, Shade::Soft),
+        (15.5, 16.0, 1.4, Shade::Soft),
+    ] {
+        c.dot((x, y), r, c.shade(shade));
+    }
+}

@@ -18,7 +18,7 @@ fn test_all_icons_unique_and_non_empty() {
             "Category for '{name}' cannot be empty"
         );
     }
-    assert_eq!(Icon::ALL.len(), 62, "Expected 62 total procedural icons");
+    assert_eq!(Icon::ALL.len(), 63, "Expected 63 total procedural icons");
 }
 
 #[test]

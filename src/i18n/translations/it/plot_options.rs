@@ -65,5 +65,8 @@ pub fn text(key: PlotOptionsKey) -> Option<&'static str> {
         PlotOptionsKey::SurfaceHover => {
             "Dove il volume opaco disegna la sua superficie: dove i valori entrano nell'intervallo di colori, o dove raggiungono un valore"
         }
+        PlotOptionsKey::PointBudget => "Budget (M punti)",
+        PlotOptionsKey::SizeMinFactor => "Dimensione min.",
+        PlotOptionsKey::SizeMaxFactor => "Dimensione max.",
     })
 }

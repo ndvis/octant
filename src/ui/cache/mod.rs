@@ -67,17 +67,11 @@ const MB: f64 = 1024.0 * 1024.0;
 /// ([`menu_width`]).
 pub fn show_cache_contents(app: &mut OctantApp, ui: &mut egui::Ui) {
     let block_bytes = app.block_cache.current_bytes();
-    let pyramid_bytes = app
-        .layers
-        .base
-        .data
-        .pyramid
-        .as_ref()
-        .map(|p| p.bytes_size())
-        .unwrap_or(0);
-    show_usage(app, ui, block_bytes + pyramid_bytes);
+    let pyramid_bytes = app.pyramid_bytes();
+    let point_bytes = app.point_cache_bytes();
+    show_usage(app, ui, block_bytes + pyramid_bytes + point_bytes);
     ui.add_space(4.0);
-    show_breakdown(app, ui, block_bytes, pyramid_bytes);
+    show_breakdown(app, ui, block_bytes, [pyramid_bytes, point_bytes]);
     ui.add_space(4.0);
     show_activity(app, ui);
     ui.separator();
@@ -108,8 +102,13 @@ fn show_usage(app: &OctantApp, ui: &mut egui::Ui, total_bytes: usize) {
     ui.add(egui::ProgressBar::new(fraction).text(usage));
 }
 
-/// The memory held by blocks and by the multiresolution pyramid.
-fn show_breakdown(app: &OctantApp, ui: &mut egui::Ui, block_bytes: usize, pyramid_bytes: usize) {
+/// The memory held by blocks, the multiresolution pyramid and decoded point records.
+fn show_breakdown(
+    app: &OctantApp,
+    ui: &mut egui::Ui,
+    block_bytes: usize,
+    [pyramid_bytes, point_bytes]: [usize; 2],
+) {
     let (mut a, mut buf) = ([0u8; 16], [0u8; 128]);
     ui.label(
         egui::RichText::new(tr(DatasetKey::MemoryBreakdown))
@@ -131,6 +130,13 @@ fn show_breakdown(app: &OctantApp, ui: &mut egui::Ui, block_bytes: usize, pyrami
             ui.icon(Icon::Bullet, IconSize::Xs);
             let size = num(&mut a, pyramid_bytes as f64 / MB, 2);
             ui.small(fill(&mut buf, tr(DatasetKey::MultiResPyramid), &[&size]));
+        });
+    }
+    if point_bytes > 0 {
+        ui.horizontal(|ui| {
+            ui.icon(Icon::Bullet, IconSize::Xs);
+            let size = num(&mut a, point_bytes as f64 / MB, 2);
+            ui.small(fill(&mut buf, tr(DatasetKey::PointRecords), &[&size]));
         });
     }
 }

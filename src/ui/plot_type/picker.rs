@@ -19,20 +19,24 @@ use egui::{Align2, Id, Key, Rect, Response, Sense, TextStyle, Ui, vec2};
 const TILE: f32 = 52.0;
 /// Gap between tiles.
 const GAP: f32 = 6.0;
-/// Width of the row of tiles, the picker's content width.
-pub(super) const WIDTH: f32 = TILE * 6.0 + GAP * 5.0;
+/// Width of a row of `tiles` tiles, the picker's content width.
+pub(super) fn width(tiles: usize) -> f32 {
+    let n = tiles.max(1) as f32;
+    TILE * n + GAP * (n - 1.0)
+}
 /// Opacity of the picker's fill, so the plot shows through.
 const FILL_ALPHA: f32 = 0.8;
 /// The keys moving focus along the row.
 const ROW_KEYS: [Key; 4] = [Key::ArrowLeft, Key::ArrowRight, Key::Home, Key::End];
 /// The keys picking each tile, in `options::ORDER`.
-const DIGITS: [Key; 6] = [
+const DIGITS: [Key; 7] = [
     Key::Num1,
     Key::Num2,
     Key::Num3,
     Key::Num4,
     Key::Num5,
     Key::Num6,
+    Key::Num7,
 ];
 
 fn picker_id() -> Id {
@@ -50,7 +54,8 @@ pub fn show_plot_type_picker(app: &mut OctantApp, ctx: &egui::Context) {
         return;
     }
     super::options::fall_back_to_heatmap(app);
-    let options = plot_options(app);
+    let all = plot_options(app);
+    let options = super::options::listed(&all);
     let current = app.selected.plot_type;
     let mut picked = None;
     let area = egui::Area::new(picker_id())
@@ -62,7 +67,7 @@ pub fn show_plot_type_picker(app: &mut OctantApp, ctx: &egui::Context) {
             windows::trap(ui, opened);
             let fill = ui.visuals().window_fill.gamma_multiply(FILL_ALPHA);
             egui::Frame::window(ui.style()).fill(fill).show(ui, |ui| {
-                ui.set_width(WIDTH);
+                ui.set_width(width(options.len()));
                 // Focus starts on the current type, else the first pickable.
                 let pickable = |o: &PlotOption| o.blocked.is_none();
                 let start = options
@@ -72,11 +77,11 @@ pub fn show_plot_type_picker(app: &mut OctantApp, ctx: &egui::Context) {
                 if let Some(index) = start.filter(|_| opened) {
                     focus::request(ui.ctx(), tile_id(index));
                 }
-                picked = tiles(ui, &options, current);
+                picked = tiles(ui, options, current);
             });
         });
     let mut close = windows::dismissed(ctx, area.response.rect);
-    if let Some(plot_type) = picked.or_else(|| digit_pick(ctx, &options)) {
+    if let Some(plot_type) = picked.or_else(|| digit_pick(ctx, options)) {
         app.switch_plot_type(plot_type);
         close = true;
     }
@@ -86,7 +91,7 @@ pub fn show_plot_type_picker(app: &mut OctantApp, ctx: &egui::Context) {
 }
 
 /// The plot type whose number key was pressed, when it can be picked.
-fn digit_pick(ctx: &egui::Context, options: &[PlotOption; 6]) -> Option<PlotType> {
+fn digit_pick(ctx: &egui::Context, options: &[PlotOption]) -> Option<PlotType> {
     let key = focus::pressed(ctx, DIGITS)?;
     let index = DIGITS.iter().position(|&k| k == key)?;
     options
@@ -97,7 +102,7 @@ fn digit_pick(ctx: &egui::Context, options: &[PlotOption; 6]) -> Option<PlotType
 
 /// The tiles, `ROW_KEYS` moving focus between the pickable ones; the type
 /// a tile's click (or Enter) picked.
-fn tiles(ui: &mut Ui, options: &[PlotOption; 6], current: PlotType) -> Option<PlotType> {
+fn tiles(ui: &mut Ui, options: &[PlotOption], current: PlotType) -> Option<PlotType> {
     let (mut picked, mut pressed) = (None, None);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = GAP;

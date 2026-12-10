@@ -24,5 +24,14 @@ crate::i18n::keys::define_keys! {
     // Multiscale levels
     Level,
     LevelOfTotal,
+    // Point clouds
+    PointClass,
+    PointUserClass,
+    PointReturn,
+    PointTime,
+    PointWeekSeconds,
+    PointIndex,
+    PointFlags,
+    DegreesValue,
     }
 }

@@ -76,4 +76,9 @@ pub trait BlockStore: MaybeSendSync {
 
     /// Load one arbitrary N-dimensional block.
     fn fetch_block(&self, request: &SliceRequest) -> Result<OctantBlock, BlockStoreError>;
+
+    /// Point-cloud batch interface, when this backend serves scattered points.
+    fn as_point_source(&self) -> Option<&dyn crate::data::points::PointBatchSource> {
+        None
+    }
 }

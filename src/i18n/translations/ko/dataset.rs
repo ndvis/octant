@@ -48,6 +48,8 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::FormatLocalNetCdfShort => "로컬 NetCDF / HDF5",
         DatasetKey::FormatGrib => "로컬 또는 원격 GRIB2 (.grib2/.grb2)",
         DatasetKey::FormatGribShort => "GRIB2",
+        DatasetKey::FormatLas => "로컬 또는 원격 LiDAR (.las/.laz/.copc.laz)",
+        DatasetKey::FormatLasShort => "LiDAR",
         DatasetKey::FormatVolume4DShort => "4D 참값 기준 볼륨",
         DatasetKey::FormatMatrix2DShort => "2D 절차적 행렬",
         // Dataset manager
@@ -66,6 +68,7 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::MemoryBreakdown => "종류별 메모리 사용량:",
         DatasetKey::ResidentHyperslabs => "상주 하이퍼슬랩: {} MB (블록 {}개)",
         DatasetKey::MultiResPyramid => "다중 해상도 피라미드: {} MB",
+        DatasetKey::PointRecords => "포인트 레코드: {} MB",
         DatasetKey::CacheHitsMisses => "캐시 적중: {} | 미스: {} (적중률: {}%)",
         DatasetKey::PrefetchInFlight => "백그라운드 미리 가져오기: {}개 진행 중",
         DatasetKey::AllBlocksCached => "버퍼 준비됨 / 모든 블록 캐시됨",

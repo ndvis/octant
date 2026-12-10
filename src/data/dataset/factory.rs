@@ -12,7 +12,8 @@ use crate::data::blocks::{BlockStore, BlockStoreError};
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::data::backends::{
-    geotiff::GeoTiffBlockStore, icechunk::IcechunkBlockStore, zarr::ZarrBlockStore,
+    geotiff::GeoTiffBlockStore, icechunk::IcechunkBlockStore, las::LasBlockStore,
+    zarr::ZarrBlockStore,
 };
 use crate::data::backends::{netcdf::NetCdfBlockStore, procedural::ProceduralBlockStore};
 
@@ -66,6 +67,13 @@ impl SourceFactory {
             DataSourceKind::RemoteGeoTiff => {
                 crate::data::backends::geotiff::WasmGeoTiffBlockStore::get_or_create(&source.uri)
             }
+
+            #[cfg(not(target_arch = "wasm32"))]
+            DataSourceKind::Las => Arc::new(LasBlockStore::open(&source.uri)?),
+            #[cfg(target_arch = "wasm32")]
+            DataSourceKind::Las => Arc::new(
+                crate::data::backends::las::wasm::WasmLasBlockStore::open(&source.uri)?,
+            ),
         };
 
         // The dataset keeps the address it was opened by (`ssh://...`), not the tunnel's.

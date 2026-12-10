@@ -64,5 +64,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "Brønn {}: metadataene er ikke gyldig JSON",
         NoticesKey::PlateWellNotOme => "Brønn {}: ikke en OME-Zarr-brønn",
         NoticesKey::PlateWellNoMetadata => "Brønn {}: ingen brønnmetadata",
+        NoticesKey::PointsWithoutRgb => "Denne filen har ingen RGB-farger: hvert punkts RGB er 0.",
+        NoticesKey::PointBatchTooLarge => "Punkter utelatt",
+        NoticesKey::PointBatchTooLargeDetail => "En gruppe på {} punkter overskrider GPU-ens lagringsbuffergrense på {} MB",
+        NoticesKey::PointsBaseLayerOnly => "Punktskyer plottes bare som grunnlag, ikke som overlegg.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Punktskyer krever WebGPU eller en GPU med beregningsskyggere."
+        }
     })
 }

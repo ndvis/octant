@@ -39,3 +39,18 @@ fn color_window_keeps_its_width_in_every_language() {
         wide.join(", ")
     );
 }
+
+#[test]
+fn points_direct_rgb_and_rgba_disable_colorbar() {
+    let mut app = plotted(crate::plots::PlotType::Points);
+    app.plot_configs.points.color_by = "Z".to_owned();
+    assert!(can_show(&app, LayerId::BASE));
+
+    for direct in ["RGB", "RGBA (Intensity)", "Red", "Green", "Blue"] {
+        app.plot_configs.points.color_by = direct.to_owned();
+        assert!(
+            !can_show(&app, LayerId::BASE),
+            "colorbar should be hidden for Points color_by={direct}"
+        );
+    }
+}

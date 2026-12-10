@@ -40,6 +40,8 @@ crate::i18n::keys::define_keys! {
     // Dimension sliders
     Download,
     DownloadCells,
+    PointsLoaded,
+    PointsTotal,
     LargeSelectionPyramid,
     LargeVolumeDisabled,
     RoleNone,

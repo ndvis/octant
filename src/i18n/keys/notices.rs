@@ -47,5 +47,11 @@ crate::i18n::keys::define_keys! {
     PlateWellNotJson,
     PlateWellNotOme,
     PlateWellNoMetadata,
+    // Point clouds
+    PointsWithoutRgb,
+    PointBatchTooLarge,
+    PointBatchTooLargeDetail,
+    PointsBaseLayerOnly,
+    PointsGpuUnsupported,
     }
 }

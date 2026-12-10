@@ -50,11 +50,15 @@ impl OctantApp {
             || !layer.color.is_translucent()
         {
             Transparency::Off
-        } else if self
-            .wgpu_render_state
-            .as_ref()
-            .is_some_and(|rs| oit::supported(&rs.adapter))
-        {
+        } else {
+            self.translucent()
+        }
+    }
+
+    /// How translucent colors draw on this device: order-independent when it can.
+    pub fn translucent(&self) -> Transparency {
+        let rs = self.wgpu_render_state.as_ref();
+        if rs.is_some_and(|rs| oit::supported(&rs.adapter)) {
             Transparency::Oit
         } else {
             Transparency::NoDepthWrite
