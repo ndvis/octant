@@ -57,5 +57,9 @@ crate::i18n::keys::define_keys! {
     SurfaceRange,
     SurfaceValue,
     SurfaceHover,
+    // Point clouds
+    PointBudget,
+    SizeMinFactor,
+    SizeMaxFactor,
     }
 }

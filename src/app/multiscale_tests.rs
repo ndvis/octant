@@ -103,7 +103,8 @@ fn sizes_and_gpu_limits_are_measured_on_the_level_read() {
     assert_eq!(ranges(&app.selected)[1..], [(0, 8191), (0, 8191)]);
     assert!(calculate_selected_volume_elements(&app) <= MAX_GPU_STORAGE_BUFFER_ELEMENTS);
     assert!(is_volume_allowed(&app, &app.selected, None));
-    let options = crate::ui::plot_type::options::plot_options(&app);
+    let all = crate::ui::plot_type::options::plot_options(&app);
+    let options = crate::ui::plot_type::options::listed(&all);
     assert!(options.iter().all(|o| o.blocked.is_none()), "{options:?}");
     // Level 0 is past the limit: pinned, a coarser level within it is read.
     app.selected.level = LevelChoice::Pinned(0);

@@ -27,7 +27,7 @@ pub use math::{
 pub use metadata::resolve_array_dimension_names;
 
 pub use units::{
-    ByteSize, calculate_variable_size_bytes, data_type_bytes, format_byte_size, format_count_metric,
+    ByteSize, CountMetric, calculate_variable_size_bytes, data_type_bytes, format_byte_size,
 };
 
 /// Convenience alias for format-agnostic metadata extraction

@@ -15,6 +15,7 @@ mod plot_2d;
 
 mod plot_3d;
 mod plot_options;
+mod plot_points;
 mod resampling;
 mod scale;
 mod slicer;

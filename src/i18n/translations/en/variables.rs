@@ -40,6 +40,8 @@ pub fn text(key: VariablesKey) -> &'static str {
         VariablesKey::InfoAttributes => "Attributes",
         VariablesKey::Download => "Download",
         VariablesKey::DownloadCells => "{} ({} cells)",
+        VariablesKey::PointsLoaded => "{} of {} points loaded",
+        VariablesKey::PointsTotal => "{} points",
         VariablesKey::LargeSelectionPyramid => {
             "Large 2D selection ({} cells, {} MB): Automatic multi-resolution pyramid aggregation is enabled."
         }

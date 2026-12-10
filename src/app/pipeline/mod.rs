@@ -16,6 +16,12 @@ mod paint_tiles;
 mod point_grid;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod point_grid_tests;
+pub mod points;
+mod points_color;
+mod points_next;
+mod points_paint;
+mod points_poll;
+mod points_spawn;
 pub mod rebuild;
 mod rebuild_2d;
 #[cfg(all(test, not(target_arch = "wasm32")))]

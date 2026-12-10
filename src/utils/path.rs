@@ -31,9 +31,15 @@ const NETCDF_EXTS: &[&str] = &[
 ];
 
 const GRIB_EXTS: &[&str] = &[".grib2", ".grb2", ".grib", ".grb"];
+const LAS_EXTS: &[&str] = &[".las", ".laz"];
 
 fn has_ext(s: &str, exts: &[&str]) -> bool {
     exts.iter().any(|ext| s.ends_with(ext))
+}
+
+/// Whether lowercase `s` names a LAS, LAZ, or COPC file.
+pub(crate) fn is_las_name(s: &str) -> bool {
+    has_ext(s, LAS_EXTS)
 }
 
 /// Whether lowercase `s` names a GRIB file: by its extension, or as NOAA names its GRIB2
@@ -96,6 +102,9 @@ pub fn infer_store_kind_from_target(target: &str) -> Result<crate::app::StoreKin
         if is_grib_name(path_part) {
             return Ok(StoreKind::Grib);
         }
+        if is_las_name(path_part) {
+            return Ok(StoreKind::Las);
+        }
         return Ok(StoreKind::RemoteZarr);
     }
 
@@ -129,6 +138,9 @@ pub fn infer_store_kind_from_target(target: &str) -> Result<crate::app::StoreKin
     }
     if is_grib_name(&lower) {
         return Ok(StoreKind::Grib);
+    }
+    if is_las_name(&lower) {
+        return Ok(StoreKind::Las);
     }
     if has_ext(&lower, GEOTIFF_EXTS) {
         return Ok(StoreKind::LocalGeoTiff);
@@ -349,6 +361,19 @@ mod tests {
                 infer_store_kind_from_target(grib),
                 Ok(StoreKind::Grib),
                 "{grib}"
+            );
+        }
+        for las in [
+            "/data/tile.las",
+            "/data/TILE.LAZ",
+            "/data/tile.copc.laz",
+            "https://example.com/lidar/tile.copc.laz?sig=1",
+            "s3://bucket/lidar/tile.laz",
+        ] {
+            assert_eq!(
+                infer_store_kind_from_target(las),
+                Ok(StoreKind::Las),
+                "{las}"
             );
         }
 

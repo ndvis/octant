@@ -50,7 +50,12 @@ impl Slot {
     pub(super) fn start(index: usize, serial: u64) -> Result<Self, String> {
         let worker = Worker::new(SCRIPT).map_err(|e| format!("{e:?}"))?;
         let on_message = Closure::<dyn FnMut(MessageEvent)>::new(move |e: MessageEvent| {
-            if let Some((message, parts)) = js::receive::<FromWorker>(&e.data()) {
+            let data = e.data();
+            let received = js::receive::<FromWorker>(&data).or_else(|| {
+                let failed = FromWorker::undecodable(&js::text(&data)?)?;
+                Some((failed, js_sys::Array::new()))
+            });
+            if let Some((message, parts)) = received {
                 POOL.with_borrow_mut(|pool| pool.receive(index, serial, message, &parts));
             }
         });

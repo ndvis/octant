@@ -52,7 +52,7 @@ pub(super) fn dim_candidates(meta: &DatasetMetadata) -> Vec<Candidate<()>> {
         .collect()
 }
 
-const PLOT_TYPES: [(PlotType, PlotKey, &[&str]); 6] = [
+const PLOT_TYPES: [(PlotType, PlotKey, &[&str]); 7] = [
     (
         PlotType::Heatmap,
         PlotKey::Heatmap,
@@ -62,10 +62,11 @@ const PLOT_TYPES: [(PlotType, PlotKey, &[&str]); 6] = [
     (PlotType::Surface, PlotKey::Surface, &["surface"]),
     (PlotType::Volume, PlotKey::Volume, &["volume"]),
     (PlotType::Sphere, PlotKey::Sphere, &["sphere", "globe"]),
+    (PlotType::PointCloud, PlotKey::PointCloud, &["point cloud"]),
     (
-        PlotType::PointCloud,
-        PlotKey::PointCloud,
-        &["point cloud", "points"],
+        PlotType::Points,
+        PlotKey::Points,
+        &["points", "lidar", "scattered"],
     ),
 ];
 

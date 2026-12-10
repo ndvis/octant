@@ -14,13 +14,14 @@ use crate::ui::variables_panel::{
 use crate::utils::stack_str;
 
 /// Every plot type, in the order the menus list them.
-pub const ORDER: [PlotType; 6] = [
+pub const ORDER: [PlotType; 7] = [
     PlotType::Heatmap,
     PlotType::Line,
     PlotType::Sphere,
     PlotType::Surface,
     PlotType::Volume,
     PlotType::PointCloud,
+    PlotType::Points,
 ];
 
 /// Why a plot type cannot be picked.
@@ -50,6 +51,8 @@ struct Facts {
     volume_fits: bool,
     /// A HEALPix grid's cells, never thinned, past one storage buffer.
     healpix_mb: Option<f64>,
+    /// Whether the active variable is scattered 1D point data (only `PlotType::Points`).
+    is_points: bool,
     supported: Option<&'static [PlotType]>,
     grid_name: &'static str,
     aggregated: bool,
@@ -60,6 +63,7 @@ impl Facts {
         let var = app
             .selected_variable_info()
             .or_else(|| app.effective_variable_info());
+        let is_points = is_point_variable(app, var);
         let has_3d = var.is_some_and(|v| v.shape.len() >= 3 || v.dimension_names.len() >= 3);
         // 3D types read their own level of a multiscale variable: measured
         // there, and never aggregated like the heatmap.
@@ -70,12 +74,21 @@ impl Facts {
             .dim_config
             .iter()
             .any(|c| c.spatial == SpatialRole::Grid);
-        let (supported, grid_name) = supported_plots(app, discrete);
+        let (supported, grid_name) = if is_points {
+            // Point stores plot only as points (named like the other grids' topologies).
+            (
+                Some(&[PlotType::Points][..]),
+                crate::i18n::tr(crate::i18n::PlotKey::GridScatteredPoints),
+            )
+        } else {
+            supported_plots(app, discrete)
+        };
         let healpix = discrete || plotted_grid(app).is_some_and(CoordinateGrid::is_healpix);
         let mesh = calculate_selected_surface_elements(app);
         let max = crate::plots::common::MAX_GPU_STORAGE_BUFFER_ELEMENTS;
         let healpix_mb = (healpix && mesh > max).then(|| megabytes(mesh));
-        let aggregated = !multiscale
+        let aggregated = !is_points
+            && !multiscale
             && if app.is_exploring_unplotted_variable() {
                 !has_3d
                     && calculate_selected_2d_elements(app)
@@ -88,6 +101,7 @@ impl Facts {
             volume_mb: megabytes(volume),
             volume_fits: volume <= crate::plots::common::MAX_GPU_STORAGE_BUFFER_ELEMENTS,
             healpix_mb,
+            is_points,
             supported,
             grid_name,
             aggregated,
@@ -96,6 +110,12 @@ impl Facts {
 
     /// Why `plot_type` cannot be picked, `None` when it can.
     fn blocked(&self, plot_type: PlotType) -> Option<Blocked> {
+        if self.is_points {
+            return (plot_type != PlotType::Points).then_some(Blocked::Unsupported(self.grid_name));
+        }
+        if plot_type == PlotType::Points {
+            return Some(Blocked::Unsupported(self.grid_name));
+        }
         let volumetric = matches!(plot_type, PlotType::Volume | PlotType::PointCloud);
         let surface = matches!(plot_type, PlotType::Sphere | PlotType::Surface);
         Some(if self.label_image && plot_type != PlotType::Heatmap {
@@ -115,6 +135,19 @@ impl Facts {
         } else {
             return None;
         })
+    }
+}
+
+/// Whether `var` holds scattered points (one `point` dimension and the `point_attributes`
+/// only point stores list, so a NetCDF `[point]` array stays gridded data); without a
+/// variable, whether points are plotted.
+pub fn is_point_variable(app: &OctantApp, var: Option<&crate::data::VariableInfo>) -> bool {
+    match var {
+        Some(v) => {
+            v.attributes.contains_key("point_attributes")
+                && matches!(&v.dimension_names[..], [d] if d.eq_ignore_ascii_case("point"))
+        }
+        None => app.layers.base.data.scattered.is_some(),
     }
 }
 
@@ -154,9 +187,17 @@ fn plotted_grid(app: &OctantApp) -> Option<&CoordinateGrid> {
     (var.map(|v| &v.name) == plotted).then_some(&matrix.grid)
 }
 
+/// The options menus list: `Points` (last) only for point data, the one type it plots.
+pub fn listed(options: &[PlotOption]) -> &[PlotOption] {
+    match options.split_last() {
+        Some((last, rest)) if last.plot_type == PlotType::Points && last.blocked.is_some() => rest,
+        _ => options,
+    }
+}
+
 /// Every plot type and whether it can be picked (menus run
 /// `fall_back_to_heatmap` first).
-pub fn plot_options(app: &OctantApp) -> [PlotOption; 6] {
+pub fn plot_options(app: &OctantApp) -> [PlotOption; 7] {
     let facts = Facts::of(app);
     ORDER.map(|plot_type| PlotOption {
         plot_type,
@@ -183,6 +224,7 @@ pub fn fall_back_to_heatmap(app: &mut OctantApp) {
             base.renderers.sphere.is_none() && base.data.matrix.is_none()
         }
         PlotType::Line => false,
+        PlotType::Points => false,
     };
     if lost {
         app.switch_plot_type(PlotType::Heatmap);

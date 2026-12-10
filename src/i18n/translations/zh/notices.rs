@@ -58,5 +58,10 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "孔 {}：元数据不是有效的 JSON",
         NoticesKey::PlateWellNotOme => "孔 {}：不是 OME-Zarr 孔",
         NoticesKey::PlateWellNoMetadata => "孔 {}：没有孔的元数据",
+        NoticesKey::PointsWithoutRgb => "此文件没有 RGB 颜色：每个点的 RGB 均为 0。",
+        NoticesKey::PointBatchTooLarge => "已略去部分点",
+        NoticesKey::PointBatchTooLargeDetail => "一批 {} 个点超出了 GPU 存储缓冲区 {} MB 的上限",
+        NoticesKey::PointsBaseLayerOnly => "点云只能作为底图层绘制，不能作为叠加层。",
+        NoticesKey::PointsGpuUnsupported => "点云需要 WebGPU 或支持计算着色器的 GPU。",
     })
 }

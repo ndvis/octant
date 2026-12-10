@@ -42,6 +42,8 @@ pub fn text(key: VariablesKey) -> Option<&'static str> {
         VariablesKey::InfoAttributes => "Attribuutit",
         VariablesKey::Download => "Lataus",
         VariablesKey::DownloadCells => "{} ({} solua)",
+        VariablesKey::PointsLoaded => "{} / {} pistettä ladattu",
+        VariablesKey::PointsTotal => "{} pistettä",
         VariablesKey::LargeSelectionPyramid => {
             "Suuri 2D-valinta ({} solua, {} MB): automaattinen moniresoluutiopyramidi on käytössä."
         }

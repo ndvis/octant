@@ -60,5 +60,8 @@ pub fn text(key: PlotOptionsKey) -> Option<&'static str> {
         PlotOptionsKey::SurfaceHover => {
             "不透明なボリュームが表面を描く位置：値が色の範囲に入る所、または一つの値に達する所"
         }
+        PlotOptionsKey::PointBudget => "上限（百万点）",
+        PlotOptionsKey::SizeMinFactor => "最小サイズ",
+        PlotOptionsKey::SizeMaxFactor => "最大サイズ",
     })
 }

@@ -48,6 +48,8 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::FormatLocalNetCdfShort => "NetCDF / HDF5 Lokal",
         DatasetKey::FormatGrib => "GRIB2 lokal atau jarak jauh (.grib2/.grb2)",
         DatasetKey::FormatGribShort => "GRIB2",
+        DatasetKey::FormatLas => "LiDAR lokal atau jarak jauh (.las/.laz/.copc.laz)",
+        DatasetKey::FormatLasShort => "LiDAR",
         DatasetKey::FormatVolume4DShort => "Volume 4D Acuan",
         DatasetKey::FormatMatrix2DShort => "Matriks Prosedural 2D",
         // Dataset manager
@@ -66,6 +68,7 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::MemoryBreakdown => "Rincian Memori per Jenis:",
         DatasetKey::ResidentHyperslabs => "Hyperslab Residen: {} MB ({} blok)",
         DatasetKey::MultiResPyramid => "Piramida Multi-Resolusi: {} MB",
+        DatasetKey::PointRecords => "Rekaman titik: {} MB",
         DatasetKey::CacheHitsMisses => "Cache Hit: {} | Miss: {} (Tingkat Hit: {}%)",
         DatasetKey::PrefetchInFlight => "Prefetch Latar Belakang: {} berjalan",
         DatasetKey::AllBlocksCached => "Buffer Siap / Semua Blok Ter-cache",

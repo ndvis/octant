@@ -53,7 +53,7 @@ pub struct CameraUniform {
 }
 
 /// A 3D plot's camera for one frame (zero-allocation `Copy`).
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct OrbitCamera {
     pub rotation_x: f32,
     pub rotation_y: f32,

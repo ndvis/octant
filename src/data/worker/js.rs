@@ -88,11 +88,16 @@ pub fn post<M: Serialize>(target: &impl Post, message: &M, parts: &[Part<'_>]) -
 /// The message in `data` and its parts, or `None` for anything else.
 pub fn receive<M: DeserializeOwned>(data: &JsValue) -> Option<(M, Array)> {
     let framed = data.dyn_ref::<Array>()?;
-    let text = framed.get(0).as_string()?;
+    let text = text(data)?;
     let message = serde_json::from_str(&text)
         .inspect_err(|e| log::error!("[data worker] Undecodable message: {e}"))
         .ok()?;
     Some((message, framed.slice(1, framed.length())))
+}
+
+/// The JSON text of the message in `data`.
+pub fn text(data: &JsValue) -> Option<String> {
+    data.dyn_ref::<Array>()?.get(0).as_string()
 }
 
 /// Part `i` of `parts` as `f32`s, copied once, straight into the shared

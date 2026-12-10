@@ -22,6 +22,7 @@ pub mod plot_configs;
 pub mod plot_type;
 #[cfg(test)]
 mod plot_type_tests;
+mod points_config;
 pub mod session;
 pub mod slicer;
 #[cfg(test)]

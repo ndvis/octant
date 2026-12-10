@@ -8,9 +8,11 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+pub use super::points_wire::PointReplyHeader;
 pub use super::wire_meta::MetadataHeader;
 use crate::data::DataSource;
 use crate::data::octant_block::OctantBlock;
+use crate::data::points_job::PointJob;
 use crate::data::slice_request::SliceRequest;
 use crate::i18n::Language;
 use crate::ui::toast::Severity;
@@ -33,6 +35,15 @@ pub enum ToWorker {
     Inspect {
         id: u64,
         source: DataSource,
+        language: Language,
+    },
+    /// Run point `job` on `source`'s point store, answered by `Points` or `Failed` with `id`;
+    /// `cache_limit` bounds the records the store keeps.
+    Points {
+        id: u64,
+        source: DataSource,
+        job: PointJob,
+        cache_limit: Option<usize>,
         language: Language,
     },
     /// Drop the stores of `uri`: its dataset closed.
@@ -61,6 +72,13 @@ pub enum FromWorker {
         id: u64,
         header: Box<MetadataHeader>,
     },
+    /// A point job's reply; its columns follow ([`PointReplyHeader::split`]), and the bytes
+    /// of records the store keeps now.
+    Points {
+        id: u64,
+        header: Box<PointReplyHeader>,
+        cached_bytes: usize,
+    },
     /// What the worker's fetches counted since its last report (`blocks::progress::totals`).
     Progress {
         counts: [u64; 3],
@@ -77,6 +95,25 @@ pub enum FromWorker {
         url: String,
         read: LocalRead,
     },
+}
+
+impl FromWorker {
+    /// A failure for the job whose reply `text` could not be decoded (serde_json writes a
+    /// non-finite number as `null`), so the page never waits for it forever.
+    pub fn undecodable(text: &str) -> Option<Self> {
+        let value: serde_json::Value = serde_json::from_str(text).ok()?;
+        let (variant, body) = value.as_object()?.iter().next()?;
+        // Only replies carry a page job's id (`Read` numbers the worker's own requests).
+        if !matches!(
+            variant.as_str(),
+            "Block" | "Failed" | "Inspected" | "Points"
+        ) {
+            return None;
+        }
+        let id = body.get("id")?.as_u64()?;
+        let error = "The data worker sent a reply that could not be read".to_owned();
+        Some(Self::Failed { id, error })
+    }
 }
 
 /// What a worker reads of a local file.

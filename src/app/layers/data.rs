@@ -49,6 +49,8 @@ pub struct LayerData {
     pub detail: crate::app::detail::DetailState,
     /// A multiscale volume's bricks by view (base layer; `app::volume_lod`).
     pub volume_lod: crate::app::volume_lod::VolumeLodState,
+    /// Scattered 3D point cloud batches (`PlotType::Points`).
+    pub scattered: Option<super::points_state::PointsState>,
 }
 
 /// A 2D matrix with one cell in `stride` along each axis

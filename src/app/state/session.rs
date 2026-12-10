@@ -85,6 +85,14 @@ impl OctantApp {
     /// Resets layer `id`'s color range min and max to its current slice or
     /// volume extent (0..100 without data of its variable) and unlocks it.
     pub fn reset_layer_color_range(&mut self, id: LayerId) {
+        // Plotted points take the range of the attribute they are coloured by.
+        if let Some((min, max)) = (id == LayerId::BASE)
+            .then(|| self.point_color_extent())
+            .flatten()
+        {
+            self.layers.base.color.set_range(min, max, false);
+            return;
+        }
         // Only the base layer can be a 3D plot; overlays are heatmaps.
         let is_3d = id == LayerId::BASE
             && matches!(
@@ -158,6 +166,10 @@ impl OctantApp {
     pub(crate) fn sync_plotted_state_for(&mut self, shown: Option<&str>) {
         let is_new_var = self.is_exploring_unplotted_variable();
         self.copy_selected_to_plotted(shown);
+        // Points drawn until the other data arrived stop now (`plot_point_store`).
+        if self.plotted().plot_type != crate::plots::PlotType::Points {
+            self.clear_points_layer();
+        }
 
         if is_new_var {
             self.enable_pyramid_resampling = false;

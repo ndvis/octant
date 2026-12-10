@@ -18,6 +18,7 @@ static VOLUME_CONTROLLER: Orbit3DController = Orbit3DController::new(PlotType::V
 static SURFACE_CONTROLLER: Orbit3DController = Orbit3DController::new(PlotType::Surface);
 static SPHERE_CONTROLLER: Orbit3DController = Orbit3DController::new(PlotType::Sphere);
 static POINT_CLOUD_CONTROLLER: Orbit3DController = Orbit3DController::new(PlotType::PointCloud);
+static POINTS_CONTROLLER: Orbit3DController = Orbit3DController::new(PlotType::Points);
 
 /// Returns the singleton controller for the specified plot type.
 pub fn controller_for(plot_type: PlotType) -> &'static dyn PlotController {
@@ -28,5 +29,6 @@ pub fn controller_for(plot_type: PlotType) -> &'static dyn PlotController {
         PlotType::Surface => &SURFACE_CONTROLLER,
         PlotType::Sphere => &SPHERE_CONTROLLER,
         PlotType::PointCloud => &POINT_CLOUD_CONTROLLER,
+        PlotType::Points => &POINTS_CONTROLLER,
     }
 }

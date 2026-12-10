@@ -44,6 +44,8 @@ pub fn text(key: VariablesKey) -> Option<&'static str> {
         VariablesKey::InfoAttributes => "Атрибути",
         VariablesKey::Download => "Завантаження",
         VariablesKey::DownloadCells => "{} (комірок: {})",
+        VariablesKey::PointsLoaded => "Завантажено {} з {} точок",
+        VariablesKey::PointsTotal => "Точок: {}",
         VariablesKey::LargeSelectionPyramid => {
             "Велика 2D-вибірка (комірок: {}, {} MB): увімкнено автоматичну агрегацію в піраміду кількох роздільностей."
         }

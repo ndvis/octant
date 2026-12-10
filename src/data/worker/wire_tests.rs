@@ -198,3 +198,16 @@ fn an_inspection_comes_back_whole_and_ill_framed_numbers_are_refused() {
     assert_eq!(x.len(), 3);
     assert!(x[1].is_nan());
 }
+
+#[test]
+fn an_undecodable_reply_fails_its_job() {
+    // A non-finite `f64` serde_json wrote as `null`: the reply no longer decodes.
+    let text = r#"{"Points":{"id":7,"header":{"world_xyz":[null,0,0]},"cached_bytes":0}}"#;
+    assert!(serde_json::from_str::<FromWorker>(text).is_err());
+    let error = "The data worker sent a reply that could not be read".to_owned();
+    let failed = FromWorker::Failed { id: 7, error };
+    assert_eq!(FromWorker::undecodable(text), Some(failed));
+    let read = r#"{"Read":{"id":3,"url":"local://a","read":"Bogus"}}"#;
+    assert_eq!(FromWorker::undecodable(read), None);
+    assert_eq!(FromWorker::undecodable("not json"), None);
+}

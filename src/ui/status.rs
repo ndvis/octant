@@ -22,10 +22,17 @@ impl FetchProgress {
     /// aborted ones show no figure (`BlockPrefetcher::progress_known`).
     pub fn from_app(app: &OctantApp) -> Option<Self> {
         let prefetcher = &app.block_prefetcher;
-        (prefetcher.pending_count() > 0).then(|| match prefetcher.progress_known() {
-            true => Self(progress::snapshot()),
-            false => Self(Snapshot::default()),
-        })
+        if prefetcher.pending_count() > 0 {
+            return Some(match prefetcher.progress_known() {
+                true => Self(progress::snapshot()),
+                false => Self(Snapshot::default()),
+            });
+        }
+        // Point batches load on their own threads: "Loading..." while they do.
+        let points = app.layers.base.data.scattered.as_ref();
+        points
+            .is_some_and(|s| s.is_loading)
+            .then(|| Self(Snapshot::default()))
     }
 
     /// The percentage and bytes when a reader planned its chunks (remote

@@ -67,7 +67,7 @@ pub fn builtin() -> &'static BuiltinCatalog {
 impl BuiltinCatalog {
     fn from_records(records: CatalogRecords) -> Self {
         let families: Vec<ColormapFamily> = records.families;
-        let maps: Vec<ColormapEntry> = records
+        let mut maps: Vec<ColormapEntry> = records
             .maps
             .into_iter()
             .map(|m| entry(m, &families))
@@ -75,6 +75,7 @@ impl BuiltinCatalog {
         if maps.is_empty() {
             return Self::fallback();
         }
+        maps.push(asprs_classification_entry(&families));
         Self::with_twins(families, maps)
     }
 
@@ -126,5 +127,45 @@ fn entry(m: MapRecord, families: &[ColormapFamily]) -> ColormapEntry {
         name: m.name,
         family: Some(family_idx),
         kind: m.kind,
+    }
+}
+
+/// Built-in ASPRS LAS 1.4 classification categorical palette (classes 0..=22):
+/// ground brown, low/medium/high vegetation three greens, building orange-red,
+/// water blue, noise grey, and distinct colors for infrastructure/reserved classes.
+fn asprs_classification_entry(families: &[ColormapFamily]) -> ColormapEntry {
+    const STOPS: [[u8; 3]; 23] = [
+        [160, 160, 160], // 0: Created, never classified (neutral grey)
+        [190, 190, 190], // 1: Unclassified (light grey)
+        [156, 102, 51],  // 2: Ground (brown)
+        [144, 213, 128], // 3: Low Vegetation (light green)
+        [72, 168, 72],   // 4: Medium Vegetation (medium green)
+        [24, 114, 48],   // 5: High Vegetation (dark green)
+        [224, 88, 52],   // 6: Building (orange-red)
+        [105, 105, 105], // 7: Low Point / Noise (dark grey)
+        [210, 180, 90],  // 8: Model Key-point / Reserved (warm ochre)
+        [45, 130, 220],  // 9: Water (blue)
+        [128, 70, 140],  // 10: Rail (purple)
+        [80, 84, 92],    // 11: Road Surface (asphalt)
+        [170, 140, 180], // 12: Overlap / Reserved (lavender)
+        [235, 200, 60],  // 13: Wire - Guard (yellow)
+        [245, 165, 35],  // 14: Wire - Conductor (amber)
+        [195, 60, 130],  // 15: Transmission Tower (magenta)
+        [225, 120, 175], // 16: Wire-structure Connector (pink)
+        [150, 95, 115],  // 17: Bridge Deck (mauve)
+        [120, 120, 120], // 18: High Noise (grey)
+        [185, 115, 75],  // 19: Overhead Structure (terracotta)
+        [135, 112, 85],  // 20: Ignored Ground (muted brown)
+        [235, 244, 252], // 21: Snow (ice white)
+        [90, 185, 185],  // 22: Temporal Exclusion (teal)
+    ];
+    let family = families.iter().position(|f| f.key == "classic");
+    ColormapEntry {
+        key: "classic:ASPRS classification".into(),
+        name: "ASPRS classification".into(),
+        family,
+        kind: ColormapKind::Categorical,
+        lut: resample(&STOPS, true),
+        smooth: None,
     }
 }

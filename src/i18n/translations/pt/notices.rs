@@ -66,5 +66,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "Poço {}: os metadados não são JSON válido",
         NoticesKey::PlateWellNotOme => "Poço {}: não é um poço OME-Zarr",
         NoticesKey::PlateWellNoMetadata => "Poço {}: sem metadados de poço",
+        NoticesKey::PointsWithoutRgb => "Este arquivo não tem cores RGB: o RGB de cada ponto é 0.",
+        NoticesKey::PointBatchTooLarge => "Pontos omitidos",
+        NoticesKey::PointBatchTooLargeDetail => "Um lote de {} pontos excede o limite de buffer de armazenamento da GPU de {} MB",
+        NoticesKey::PointsBaseLayerOnly => "Nuvens de pontos só são plotadas como camada base, não como sobreposição.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Nuvens de pontos requerem WebGPU ou uma GPU com shaders de computação."
+        }
     })
 }

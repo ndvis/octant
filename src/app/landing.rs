@@ -7,7 +7,7 @@ impl OctantApp {
     /// Whether a plot has data to draw.
     pub fn has_plot(&self) -> bool {
         let data = &self.layers.base.data;
-        data.matrix.is_some() || data.volume.is_some()
+        data.matrix.is_some() || data.volume.is_some() || data.scattered.is_some()
     }
 
     /// Whether the landing screen fills the canvas: asked for, or nothing

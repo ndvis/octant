@@ -63,5 +63,8 @@ pub fn text(key: PlotOptionsKey) -> Option<&'static str> {
         PlotOptionsKey::SurfaceHover => {
             "Де непрозорий об'єм малює поверхню: де значення входять у колірний діапазон або де вони досягають одного значення"
         }
+        PlotOptionsKey::PointBudget => "Бюджет (млн точок)",
+        PlotOptionsKey::SizeMinFactor => "Мін. розмір",
+        PlotOptionsKey::SizeMaxFactor => "Макс. розмір",
     })
 }

@@ -39,6 +39,15 @@ pub mod oit;
 pub mod point_cloud;
 mod point_cloud_draw;
 mod point_cloud_types;
+pub mod points;
+mod points_batch;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod points_cull_tests;
+mod points_draw;
+mod points_gpu;
+mod points_pick;
+mod points_readback;
+pub mod points_types;
 mod quad;
 #[cfg(test)]
 mod shader_tests;
@@ -78,6 +87,9 @@ pub use mesh_draw::{
     Mesh3DCallback, SphereCallback, SphereRenderer, SurfaceCallback, SurfaceRenderer,
 };
 pub use point_cloud::{PointCloudCallback, PointCloudRenderer, PointCloudUniformParams};
+pub use points::PointsRenderer;
+pub use points_draw::PointsCallback;
+pub use points_types::{PointsUniformParams, PointsUniforms};
 pub use volume::{VolumeCallback, VolumeEncoding, VolumeRenderer, VolumeUniformParams};
 
 /// Supported visualization plot types in Octant Engine
@@ -90,6 +102,7 @@ pub enum PlotType {
     Volume,
     Sphere,
     PointCloud,
+    Points,
 }
 
 impl PlotType {
@@ -101,6 +114,7 @@ impl PlotType {
             PlotType::Volume => tr(PlotKey::Volume),
             PlotType::Sphere => tr(PlotKey::Sphere),
             PlotType::PointCloud => tr(PlotKey::PointCloud),
+            PlotType::Points => tr(PlotKey::Points),
         }
     }
 
@@ -132,7 +146,11 @@ impl PlotType {
     pub fn is_3d(&self) -> bool {
         matches!(
             self,
-            PlotType::Sphere | PlotType::Surface | PlotType::Volume | PlotType::PointCloud
+            PlotType::Sphere
+                | PlotType::Surface
+                | PlotType::Volume
+                | PlotType::PointCloud
+                | PlotType::Points
         )
     }
 }

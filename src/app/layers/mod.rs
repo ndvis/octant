@@ -12,6 +12,7 @@ mod data_tests;
 mod id;
 mod layer;
 mod load;
+pub mod points_state;
 mod renderers;
 mod selection;
 mod source;

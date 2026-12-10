@@ -20,5 +20,13 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::LabelN => "标签 {}",
         HoverKey::Level => "级别",
         HoverKey::LevelOfTotal => "{}/{}",
+        HoverKey::PointClass => "类别",
+        HoverKey::PointUserClass => "用户自定义",
+        HoverKey::PointReturn => "回波",
+        HoverKey::PointTime => "时间",
+        HoverKey::PointWeekSeconds => "GPS 周内第 {} 秒",
+        HoverKey::PointIndex => "点",
+        HoverKey::PointFlags => "标志",
+        HoverKey::DegreesValue => "{}°",
     })
 }

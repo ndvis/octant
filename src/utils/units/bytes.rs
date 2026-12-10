@@ -75,24 +75,29 @@ pub fn format_byte_size(bytes: u64) -> String {
     ByteSize(bytes).to_string()
 }
 
-/// Formats a large element count with SI metric prefixes (e.g., "6.48M", "500K").
-pub fn format_count_metric(count: usize) -> String {
-    if count >= 1_000_000 {
-        let m = count as f64 / 1_000_000.0;
-        if (m.fract() * 100.0).round() == 0.0 {
-            format!("{:.0}M", m)
+/// `count` with a metric suffix (`1.25M`, `12K`, `950`), written without allocating.
+pub struct CountMetric(pub usize);
+
+impl std::fmt::Display for CountMetric {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let count = self.0;
+        if count >= 1_000_000 {
+            let m = count as f64 / 1_000_000.0;
+            if (m.fract() * 100.0).round() == 0.0 {
+                write!(f, "{m:.0}M")
+            } else {
+                write!(f, "{m:.2}M")
+            }
+        } else if count >= 1_000 {
+            let k = count as f64 / 1_000.0;
+            if (k.fract() * 10.0).round() == 0.0 {
+                write!(f, "{k:.0}K")
+            } else {
+                write!(f, "{k:.1}K")
+            }
         } else {
-            format!("{:.2}M", m)
+            write!(f, "{count}")
         }
-    } else if count >= 1_000 {
-        let k = count as f64 / 1_000.0;
-        if (k.fract() * 10.0).round() == 0.0 {
-            format!("{:.0}K", k)
-        } else {
-            format!("{:.1}K", k)
-        }
-    } else {
-        count.to_string()
     }
 }
 

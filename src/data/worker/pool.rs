@@ -30,6 +30,8 @@ pub enum Outcome {
     Failed(String),
     /// An inspection (`inspect`).
     Inspected(Box<DatasetMetadata>),
+    /// A point job's reply and the bytes of records the store keeps (`points`).
+    Points(crate::data::points_job::PointReply, usize),
     /// No worker runs it: the page loads it itself.
     Unavailable,
 }

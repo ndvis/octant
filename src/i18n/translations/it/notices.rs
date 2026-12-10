@@ -66,5 +66,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "Pozzetto {}: i metadati non sono JSON valido",
         NoticesKey::PlateWellNotOme => "Pozzetto {}: non è un pozzetto OME-Zarr",
         NoticesKey::PlateWellNoMetadata => "Pozzetto {}: nessun metadato del pozzetto",
+        NoticesKey::PointsWithoutRgb => "Questo file non ha colori RGB: l'RGB di ogni punto è 0.",
+        NoticesKey::PointBatchTooLarge => "Punti esclusi",
+        NoticesKey::PointBatchTooLargeDetail => "Un lotto di {} punti supera il limite del buffer di archiviazione della GPU di {} MB",
+        NoticesKey::PointsBaseLayerOnly => "Le nuvole di punti si tracciano solo come livello di base, non come sovrapposizione.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Le nuvole di punti richiedono WebGPU o una GPU con compute shader."
+        }
     })
 }

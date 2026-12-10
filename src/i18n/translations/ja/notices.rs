@@ -66,5 +66,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "ウェル {}：メタデータが有効な JSON ではありません",
         NoticesKey::PlateWellNotOme => "ウェル {}：OME-Zarr のウェルではありません",
         NoticesKey::PlateWellNoMetadata => "ウェル {}：ウェルのメタデータがありません",
+        NoticesKey::PointsWithoutRgb => "このファイルにはRGB色がありません。すべての点のRGBが0です。",
+        NoticesKey::PointBatchTooLarge => "点を省略しました",
+        NoticesKey::PointBatchTooLargeDetail => "{} 点のバッチが GPU のストレージバッファ上限 {} MB を超えています",
+        NoticesKey::PointsBaseLayerOnly => "点群はベースレイヤーとしてのみ描画され、オーバーレイにはできません。",
+        NoticesKey::PointsGpuUnsupported => {
+            "点群の描画には WebGPU またはコンピュートシェーダー対応の GPU が必要です。"
+        }
     })
 }

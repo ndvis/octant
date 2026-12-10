@@ -31,6 +31,7 @@ impl OctantApp {
             PlotType::Sphere | PlotType::Surface => self.paint_mesh(ui, layer, plot_type, view),
             PlotType::Volume => self.paint_volume(ui, layer, view),
             PlotType::PointCloud => self.paint_point_cloud(ui, layer, view),
+            PlotType::Points => self.paint_points(ui, layer, view),
             PlotType::Heatmap => self.paint_heatmap(ui, layer, view),
         }
     }

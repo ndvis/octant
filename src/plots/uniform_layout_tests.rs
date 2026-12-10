@@ -65,6 +65,36 @@ fn mesh3d_uniform_offsets_match_wgsl() {
     }
 }
 
+/// The `Points` uniforms and pick parameters match field by field, not only in size.
+#[test]
+fn points_uniform_offsets_match_wgsl() {
+    use super::points_types::{PickParams, PointsUniforms as U};
+    use std::mem::offset_of;
+    let rust = [
+        ("camera", offset_of!(U, camera)),
+        ("slice", offset_of!(U, slice)),
+        ("batch_offset", offset_of!(U, batch_offset)),
+        ("extent_scale", offset_of!(U, extent_scale)),
+        ("render_params", offset_of!(U, render_params)),
+        ("size_params", offset_of!(U, size_params)),
+        ("viewport", offset_of!(U, viewport)),
+        ("color", offset_of!(U, color)),
+    ]
+    .map(|(n, o)| (n.to_string(), o));
+    for shader in ["points", "points_cull", "points_pick"] {
+        let (_, wgsl) = wgsl_layout(shader, "Uniforms");
+        assert_eq!(wgsl, rust, "{shader} Uniforms");
+    }
+    let pick_rust = [
+        ("cursor_px", offset_of!(PickParams, cursor_px)),
+        ("min_radius_px", offset_of!(PickParams, min_radius_px)),
+        ("_pad", offset_of!(PickParams, _pad)),
+    ]
+    .map(|(n, o)| (n.to_string(), o));
+    let (_, pick_wgsl) = wgsl_layout("points_pick", "PickParams");
+    assert_eq!(pick_wgsl, pick_rust, "points_pick PickParams");
+}
+
 /// The 3D uniform blocks match their WGSL structs.
 #[test]
 fn uniform_layouts_match_wgsl() {
@@ -81,6 +111,16 @@ fn uniform_layouts_match_wgsl() {
             "point_cloud",
             "Uniforms",
             size_of::<super::point_cloud_types::PointCloudUniforms>(),
+        ),
+        (
+            "points",
+            "Uniforms",
+            size_of::<super::points_types::PointsUniforms>(),
+        ),
+        (
+            "points_pick",
+            "PickParams",
+            size_of::<super::points_pick::PickParams>(),
         ),
         (
             "coastline",

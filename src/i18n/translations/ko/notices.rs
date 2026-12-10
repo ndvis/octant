@@ -66,5 +66,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "웰 {}: 메타데이터를 JSON으로 읽을 수 없습니다",
         NoticesKey::PlateWellNotOme => "웰 {}: OME-Zarr 웰로 읽을 수 없습니다",
         NoticesKey::PlateWellNoMetadata => "웰 {}: 웰 메타데이터가 없습니다",
+        NoticesKey::PointsWithoutRgb => "이 파일에는 RGB 색이 없습니다. 모든 점의 RGB가 0입니다.",
+        NoticesKey::PointBatchTooLarge => "점을 제외했습니다",
+        NoticesKey::PointBatchTooLargeDetail => "{}개 점의 묶음이 GPU 저장 버퍼 한도 {} MB를 넘습니다",
+        NoticesKey::PointsBaseLayerOnly => "점군은 오버레이가 아닌 기본 레이어로만 그려집니다.",
+        NoticesKey::PointsGpuUnsupported => {
+            "점군은 WebGPU 또는 컴퓨트 셰이더를 지원하는 GPU가 필요합니다."
+        }
     })
 }

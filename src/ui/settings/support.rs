@@ -113,7 +113,7 @@ impl PlotState {
         Self {
             plot_type: app.effective_canvas_plot_type(),
             volume_algorithm: app.plot_configs.volume.algorithm,
-            composite: base.composite.enabled,
+            composite: base.composite.enabled || app.is_points_direct_color(base),
             line_custom_color: app.plot_configs.line.use_custom_color,
             line_all_series: app.plot_configs.line.all_series,
             translucent: app.has_color_alpha(),
@@ -216,7 +216,7 @@ impl PlotState {
     fn transparency(&self) -> Support {
         if !matches!(
             self.plot_type,
-            PlotType::Sphere | PlotType::Surface | PlotType::PointCloud
+            PlotType::Sphere | PlotType::Surface | PlotType::PointCloud | PlotType::Points
         ) {
             Support::No
         } else if self.composite {

@@ -22,5 +22,13 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::LabelN => "мітка {}",
         HoverKey::Level => "рівень",
         HoverKey::LevelOfTotal => "{} з {}",
+        HoverKey::PointClass => "Клас",
+        HoverKey::PointUserClass => "Користувацький",
+        HoverKey::PointReturn => "Відбиття",
+        HoverKey::PointTime => "Час",
+        HoverKey::PointWeekSeconds => "{} с від початку тижня GPS",
+        HoverKey::PointIndex => "Точка",
+        HoverKey::PointFlags => "Прапорці",
+        HoverKey::DegreesValue => "{}°",
     })
 }

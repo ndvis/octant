@@ -48,6 +48,8 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::FormatLocalNetCdfShort => "Lokal NetCDF / HDF5",
         DatasetKey::FormatGrib => "Lokal eller ekstern GRIB2 (.grib2/.grb2)",
         DatasetKey::FormatGribShort => "GRIB2",
+        DatasetKey::FormatLas => "Lokal eller ekstern LiDAR (.las/.laz/.copc.laz)",
+        DatasetKey::FormatLasShort => "LiDAR",
         DatasetKey::FormatVolume4DShort => "4D-volum med kjent fasit",
         DatasetKey::FormatMatrix2DShort => "Prosedyrisk 2D-matrise",
         // Dataset manager
@@ -66,6 +68,7 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::MemoryBreakdown => "Minnebruk etter type:",
         DatasetKey::ResidentHyperslabs => "Hyperslabs i minnet: {} MB ({} blokker)",
         DatasetKey::MultiResPyramid => "Flernivåpyramide: {} MB",
+        DatasetKey::PointRecords => "Punktposter: {} MB",
         DatasetKey::CacheHitsMisses => "Treff: {} | Bom: {} (treffrate: {}%)",
         DatasetKey::PrefetchInFlight => "Forhåndshenting i bakgrunnen: {} pågår",
         DatasetKey::AllBlocksCached => "Bufferen er varm / alle blokker i hurtigbufferen",

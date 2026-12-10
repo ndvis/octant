@@ -38,6 +38,8 @@ pub fn text(key: VariablesKey) -> Option<&'static str> {
         VariablesKey::InfoAttributes => "属性",
         VariablesKey::Download => "下载",
         VariablesKey::DownloadCells => "{}（{} 个单元格）",
+        VariablesKey::PointsLoaded => "已加载 {} / {} 个点",
+        VariablesKey::PointsTotal => "{} 个点",
         VariablesKey::LargeSelectionPyramid => {
             "大型 2D 选区（{} 个单元格，{} MB）：已启用自动多分辨率金字塔聚合。"
         }

@@ -8,6 +8,7 @@ crate::i18n::keys::define_keys! {
     Volume,
     Sphere,
     PointCloud,
+    Points,
     CompositeTrueColor,
     CompositeFalseColor,
     CompositeRgb,
@@ -24,6 +25,7 @@ crate::i18n::keys::define_keys! {
     // Plot type menu
     SelectProjection,
     GridHealpixDiscrete,
+    GridScatteredPoints,
     DisabledItem,
     UnsupportedForGrid,
     DisabledAggregation,

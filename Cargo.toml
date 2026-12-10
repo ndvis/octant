@@ -79,6 +79,10 @@ hdf5-pure = "=0.48.0"
 # GRIB2: messages (`data/backends/grib/`) and the `gribberish` Zarr codec of virtual
 # stores built on GRIB files (dynamical.org's HRRR). JPEG2000 (C openjpeg) only on the desktop.
 gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png"] }
+# LiDAR point clouds: LAS / LAZ / COPC (`data/backends/las/`). `las` stays without its `laz`
+# feature so the build carries only `laz` 0.14; desktop adds `parallel` (`rayon`).
+las = { version = "0.11", default-features = false }
+laz = "0.14"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tokio = { version = "1.53", features = ["full"] }
@@ -109,6 +113,7 @@ cpal = "0.18"
 # Text to speech: Phonon 31m (`voice/tts/`), on its own `xn` tensor crate.
 ptts = { version = "0.8.2", features = ["hf"] }
 gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png", "jpeg"] }
+laz = { version = "0.14", features = ["parallel"] }
 
 # Whisper and Phonon on the Apple GPU.
 [target.'cfg(target_os = "macos")'.dependencies]

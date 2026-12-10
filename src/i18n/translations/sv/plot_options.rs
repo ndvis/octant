@@ -63,5 +63,8 @@ pub fn text(key: PlotOptionsKey) -> Option<&'static str> {
         PlotOptionsKey::SurfaceHover => {
             "Var den ogenomskinliga volymen ritar sin yta: där värdena går in i färgintervallet eller där de når ett värde"
         }
+        PlotOptionsKey::PointBudget => "Budget (milj. punkter)",
+        PlotOptionsKey::SizeMinFactor => "Min. storlek",
+        PlotOptionsKey::SizeMaxFactor => "Max. storlek",
     })
 }

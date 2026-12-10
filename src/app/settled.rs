@@ -13,5 +13,6 @@ impl OctantApp {
         self.nav.pending_view.is_none()
             && !self.layers.iter().any(|l| l.data.detail.busy())
             && !self.layers.base.data.volume_lod.busy()
+            && !(self.layers.base.data.scattered.as_ref()).is_some_and(|p| p.is_loading)
     }
 }

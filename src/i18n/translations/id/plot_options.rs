@@ -62,5 +62,8 @@ pub fn text(key: PlotOptionsKey) -> Option<&'static str> {
         PlotOptionsKey::SurfaceHover => {
             "Tempat volume buram menggambar permukaannya: tempat nilai memasuki rentang warna, atau tempat nilai mencapai satu nilai"
         }
+        PlotOptionsKey::PointBudget => "Anggaran (juta titik)",
+        PlotOptionsKey::SizeMinFactor => "Ukuran min.",
+        PlotOptionsKey::SizeMaxFactor => "Ukuran maks.",
     })
 }

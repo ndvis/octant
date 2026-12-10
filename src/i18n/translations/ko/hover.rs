@@ -20,5 +20,13 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::LabelN => "레이블 {}",
         HoverKey::Level => "단계",
         HoverKey::LevelOfTotal => "{}/{}",
+        HoverKey::PointClass => "클래스",
+        HoverKey::PointUserClass => "사용자 정의",
+        HoverKey::PointReturn => "반사",
+        HoverKey::PointTime => "시간",
+        HoverKey::PointWeekSeconds => "GPS 주의 {}초",
+        HoverKey::PointIndex => "점",
+        HoverKey::PointFlags => "플래그",
+        HoverKey::DegreesValue => "{}°",
     })
 }

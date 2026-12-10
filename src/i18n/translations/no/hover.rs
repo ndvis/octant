@@ -22,5 +22,13 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::LabelN => "etikett {}",
         HoverKey::Level => "nivå",
         HoverKey::LevelOfTotal => "{} av {}",
+        HoverKey::PointClass => "Klasse",
+        HoverKey::PointUserClass => "Brukerdefinert",
+        HoverKey::PointReturn => "Retur",
+        HoverKey::PointTime => "Tid",
+        HoverKey::PointWeekSeconds => "{} s inn i GPS-uken",
+        HoverKey::PointIndex => "Punkt",
+        HoverKey::PointFlags => "Flagg",
+        HoverKey::DegreesValue => "{}°",
     })
 }

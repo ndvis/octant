@@ -61,5 +61,8 @@ pub fn text(key: PlotOptionsKey) -> Option<&'static str> {
         PlotOptionsKey::SurfaceHover => {
             "Mihin läpinäkymätön tilavuus piirtää pintansa: missä arvot tulevat väriväliin tai missä ne saavuttavat yhden arvon"
         }
+        PlotOptionsKey::PointBudget => "Budjetti (M pistettä)",
+        PlotOptionsKey::SizeMinFactor => "Pienin koko",
+        PlotOptionsKey::SizeMaxFactor => "Suurin koko",
     })
 }

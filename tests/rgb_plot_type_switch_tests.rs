@@ -185,6 +185,7 @@ fn test_rgb_composite_transitions_across_all_plot_types() {
                     "Voxels must remain TrueColor in {plot_type:?}, got R={r}, G={g}, B={b}"
                 );
             }
+            PlotType::Points => unreachable!("RGB grid datasets do not use PlotType::Points"),
         }
     }
 }

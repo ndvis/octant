@@ -48,6 +48,8 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::FormatLocalNetCdfShort => "ローカル NetCDF / HDF5",
         DatasetKey::FormatGrib => "ローカルまたはリモートの GRIB2 (.grib2/.grb2)",
         DatasetKey::FormatGribShort => "GRIB2",
+        DatasetKey::FormatLas => "ローカルまたはリモートの LiDAR (.las/.laz/.copc.laz)",
+        DatasetKey::FormatLasShort => "LiDAR",
         DatasetKey::FormatVolume4DShort => "4D真値既知ボリューム",
         DatasetKey::FormatMatrix2DShort => "2D手続き型行列",
         // Dataset manager
@@ -66,6 +68,7 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::MemoryBreakdown => "種類別のメモリ内訳:",
         DatasetKey::ResidentHyperslabs => "常駐ハイパースラブ: {} MB ({} ブロック)",
         DatasetKey::MultiResPyramid => "多解像度ピラミッド: {} MB",
+        DatasetKey::PointRecords => "点群レコード: {} MB",
         DatasetKey::CacheHitsMisses => "キャッシュヒット: {} | ミス: {} (ヒット率: {}%)",
         DatasetKey::PrefetchInFlight => "バックグラウンド先読み: {} 件実行中",
         DatasetKey::AllBlocksCached => "バッファ準備完了 / 全ブロックをキャッシュ済み",

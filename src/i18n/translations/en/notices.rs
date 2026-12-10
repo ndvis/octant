@@ -66,5 +66,12 @@ pub fn text(key: NoticesKey) -> &'static str {
         NoticesKey::PlateWellNotJson => "Well {}: its metadata is not valid JSON",
         NoticesKey::PlateWellNotOme => "Well {}: not an OME-Zarr well",
         NoticesKey::PlateWellNoMetadata => "Well {}: no well metadata",
+        NoticesKey::PointsWithoutRgb => "This file has no RGB colours: every point's RGB is 0.",
+        NoticesKey::PointBatchTooLarge => "Points left out",
+        NoticesKey::PointBatchTooLargeDetail => "A batch of {} points exceeds the GPU's {} MB storage buffer limit",
+        NoticesKey::PointsBaseLayerOnly => "Point clouds plot only as the base layer, not as an overlay.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Point clouds require WebGPU or a GPU with compute shaders."
+        }
     }
 }

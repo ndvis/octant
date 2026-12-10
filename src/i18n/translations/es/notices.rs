@@ -68,5 +68,12 @@ pub fn text(key: NoticesKey) -> Option<&'static str> {
         NoticesKey::PlateWellNotJson => "Pocillo {}: sus metadatos no son JSON válido",
         NoticesKey::PlateWellNotOme => "Pocillo {}: no es un pocillo OME-Zarr",
         NoticesKey::PlateWellNoMetadata => "Pocillo {}: no hay metadatos de pocillo",
+        NoticesKey::PointsWithoutRgb => "Este archivo no tiene colores RGB: el RGB de cada punto es 0.",
+        NoticesKey::PointBatchTooLarge => "Puntos omitidos",
+        NoticesKey::PointBatchTooLargeDetail => "Un lote de {} puntos supera el límite de búfer de almacenamiento de la GPU de {} MB",
+        NoticesKey::PointsBaseLayerOnly => "Las nubes de puntos solo se representan como capa base, no como superposición.",
+        NoticesKey::PointsGpuUnsupported => {
+            "Las nubes de puntos requieren WebGPU o una GPU con shaders de cómputo."
+        }
     })
 }

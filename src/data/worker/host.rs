@@ -13,6 +13,7 @@ use wasm_bindgen::prelude::*;
 use web_sys::{DedicatedWorkerGlobalScope, MessageEvent};
 
 mod page_reads;
+mod points;
 
 pub use page_reads::{file_from_page, read_from_page};
 
@@ -35,12 +36,12 @@ thread_local! {
     static OPENING: RefCell<HashMap<DataSource, Vec<oneshot::Sender<Opened>>>> =
         RefCell::default();
     /// When stores are let go.
-    static LIFETIMES: RefCell<Lifetimes> = RefCell::default();
+    pub(super) static LIFETIMES: RefCell<Lifetimes> = RefCell::default();
     /// The progress counts last sent.
     static REPORTED: Cell<[u64; 3]> = const { Cell::new([0; 3]) };
 }
 
-fn scope() -> DedicatedWorkerGlobalScope {
+pub(super) fn scope() -> DedicatedWorkerGlobalScope {
     js_sys::global().unchecked_into()
 }
 
@@ -89,6 +90,18 @@ fn receive(data: &JsValue) {
             source.uri.truncate(source.uri.trim_end_matches('/').len());
             LIFETIMES.with_borrow_mut(|l| l.begin(&source.uri));
             wasm_bindgen_futures::spawn_local(inspect(id, source));
+        }
+        ToWorker::Points {
+            id,
+            mut source,
+            job,
+            cache_limit,
+            language,
+        } => {
+            crate::i18n::set_language(language);
+            source.uri.truncate(source.uri.trim_end_matches('/').len());
+            LIFETIMES.with_borrow_mut(|l| l.begin(&source.uri));
+            wasm_bindgen_futures::spawn_local(points::run(id, source, job, cache_limit));
         }
         ToWorker::Release { uri } => {
             let uri = uri.trim_end_matches('/');
@@ -159,7 +172,7 @@ async fn inspect(id: u64, source: DataSource) {
 }
 
 /// The store of `source`, opened once: loads asking while it opens wait for it.
-async fn open(source: &DataSource) -> Opened {
+pub(super) async fn open(source: &DataSource) -> Opened {
     if let Some(store) = STORES.with_borrow(|s| s.get(source).cloned()) {
         return Ok(store);
     }
@@ -180,6 +193,10 @@ async fn open(source: &DataSource) -> Opened {
     // NetCDF opens here, never through `WebFormat::inspect`, which the page links.
     let inspected = match WebFormat::of(source) {
         WebFormat::NetCdf => crate::data::backends::netcdf::wasm::open(source)
+            .await
+            .err()
+            .map(Err),
+        WebFormat::Las => crate::data::backends::las::wasm::open(source)
             .await
             .err()
             .map(Err),
@@ -204,13 +221,13 @@ async fn open(source: &DataSource) -> Opened {
 }
 
 /// Lets go of what the worker keeps for `uri`: its stores and coordinates.
-fn release(uri: &str) {
+pub(super) fn release(uri: &str) {
     crate::data::backends::release_stores(uri);
     crate::data::backends::coord_bounds::evict_coord_values(Some(uri));
 }
 
 /// Sends the page what was counted since the last report, and the toasts.
-fn report() {
+pub(super) fn report() {
     let totals = progress::totals();
     let last = REPORTED.replace(totals);
     let counts = [0, 1, 2].map(|i| totals[i].saturating_sub(last[i]));

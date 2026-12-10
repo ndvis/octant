@@ -48,6 +48,8 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::FormatLocalNetCdfShort => "NetCDF / HDF5 local",
         DatasetKey::FormatGrib => "GRIB2 local o remoto (.grib2/.grb2)",
         DatasetKey::FormatGribShort => "GRIB2",
+        DatasetKey::FormatLas => "LiDAR local o remoto (.las/.laz/.copc.laz)",
+        DatasetKey::FormatLasShort => "LiDAR",
         DatasetKey::FormatVolume4DShort => "Volumen 4D de referencia",
         DatasetKey::FormatMatrix2DShort => "Matriz procedural 2D",
         // Dataset manager
@@ -66,6 +68,7 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::MemoryBreakdown => "Desglose de memoria por tipo:",
         DatasetKey::ResidentHyperslabs => "Hyperslabs residentes: {} MB ({} bloques)",
         DatasetKey::MultiResPyramid => "Pirámide multirresolución: {} MB",
+        DatasetKey::PointRecords => "Registros de puntos: {} MB",
         DatasetKey::CacheHitsMisses => "Aciertos: {} | Fallos: {} (tasa de aciertos: {}%)",
         DatasetKey::PrefetchInFlight => "Precarga en segundo plano: {} en curso",
         DatasetKey::AllBlocksCached => "Búfer listo / todos los bloques en caché",

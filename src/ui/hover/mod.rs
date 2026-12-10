@@ -18,6 +18,8 @@ pub(crate) mod hit_cache;
 pub mod labels;
 mod march;
 pub mod overlays;
+pub mod points;
+mod points_fields;
 pub mod probe;
 pub mod raycast_sphere;
 pub mod raycast_surface;
@@ -83,6 +85,10 @@ pub fn show_hover_tooltip(
     let Some(hover_pos) = pointer.filter(|_| app.layout.show_hover_card) else {
         return;
     };
+    if app.effective_canvas_plot_type() == PlotType::Points {
+        points::show_points_hover(app, ctx, ui, rect, hover_pos);
+        return;
+    }
     let matrix = (app.layers.base.data.matrix.as_ref())
         .filter(|m| m.width > 0 && m.height > 0 && !m.values.is_empty());
     let sampler = VolumeSampler::from_app(app, matrix);

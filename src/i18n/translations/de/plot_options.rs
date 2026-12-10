@@ -63,5 +63,8 @@ pub fn text(key: PlotOptionsKey) -> Option<&'static str> {
         PlotOptionsKey::SurfaceHover => {
             "Wo das undurchsichtige Volumen seine Oberfläche zeichnet: wo Werte in den Farbbereich eintreten oder wo sie einen Wert erreichen"
         }
+        PlotOptionsKey::PointBudget => "Budget (Mio. Punkte)",
+        PlotOptionsKey::SizeMinFactor => "Min. Größe",
+        PlotOptionsKey::SizeMaxFactor => "Max. Größe",
     })
 }

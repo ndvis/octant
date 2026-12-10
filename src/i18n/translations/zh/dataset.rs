@@ -48,6 +48,8 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::FormatLocalNetCdfShort => "本地 NetCDF / HDF5",
         DatasetKey::FormatGrib => "本地或远程 GRIB2 (.grib2/.grb2)",
         DatasetKey::FormatGribShort => "GRIB2",
+        DatasetKey::FormatLas => "本地或远程 LiDAR (.las/.laz/.copc.laz)",
+        DatasetKey::FormatLasShort => "LiDAR",
         DatasetKey::FormatVolume4DShort => "4D 已知真值体数据",
         DatasetKey::FormatMatrix2DShort => "2D 程序生成矩阵",
         // Dataset manager
@@ -66,6 +68,7 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::MemoryBreakdown => "按类型分列的内存：",
         DatasetKey::ResidentHyperslabs => "常驻超切片：{} MB（{} 块）",
         DatasetKey::MultiResPyramid => "多分辨率金字塔：{} MB",
+        DatasetKey::PointRecords => "点记录：{} MB",
         DatasetKey::CacheHitsMisses => "缓存命中：{} | 未命中：{}（命中率：{}%）",
         DatasetKey::PrefetchInFlight => "后台预取：{} 个进行中",
         DatasetKey::AllBlocksCached => "缓冲已就绪 / 所有块已缓存",
