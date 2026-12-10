@@ -16,7 +16,7 @@ use crate::data::points::{
 };
 use crate::data::points_job::{BatchRef, Fields};
 use crate::data::slice_request::SliceRequest;
-use crate::data::{CoordValues, DataSource, DatasetMetadata, VariableInfo};
+use crate::data::{DataSource, DatasetMetadata};
 
 use super::store::LasBlockStore;
 
@@ -87,13 +87,6 @@ impl BlockStore for WasmLasBlockStore {
 
     fn inspect(&self) -> Result<DatasetMetadata, BlockStoreError> {
         self.with_store(|s| s.inspect())
-    }
-
-    fn variable_coordinates(
-        &self,
-        variable: &VariableInfo,
-    ) -> Result<HashMap<String, CoordValues>, BlockStoreError> {
-        self.with_store(|s| s.variable_coordinates(variable))
     }
 
     fn fetch_block(&self, request: &SliceRequest) -> Result<OctantBlock, BlockStoreError> {

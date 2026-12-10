@@ -28,13 +28,13 @@ pub(crate) fn show_points_options(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui,
         "points_size",
         SliderLabel::After(tr(K::Size)),
-        egui::Slider::new(&mut cfg.point_size, 1.0..=16.0).localized(),
+        egui::Slider::new(&mut cfg.point_size, PointsPlotConfig::POINT_SIZE).localized(),
     );
     labeled_slider(
         ui,
         "points_z_scale",
         SliderLabel::After(tr(K::ZScale)),
-        egui::Slider::new(&mut cfg.vertical_exaggeration, 0.1..=10.0)
+        egui::Slider::new(&mut cfg.vertical_exaggeration, PointsPlotConfig::Z_SCALE)
             .localized()
             .logarithmic(true),
     );
@@ -98,12 +98,12 @@ fn show_size_by(ui: &mut egui::Ui, cfg: &mut PointsPlotConfig, attrs: &[String])
         ui,
         "points_size_min",
         SliderLabel::After(tr(K::SizeMinFactor)),
-        egui::Slider::new(&mut cfg.size_min_factor, 0.1..=2.0).localized(),
+        egui::Slider::new(&mut cfg.size_min_factor, PointsPlotConfig::SIZE_MIN_FACTOR).localized(),
     );
     labeled_slider(
         ui,
         "points_size_max",
         SliderLabel::After(tr(K::SizeMaxFactor)),
-        egui::Slider::new(&mut cfg.size_max_factor, 0.5..=5.0).localized(),
+        egui::Slider::new(&mut cfg.size_max_factor, PointsPlotConfig::SIZE_MAX_FACTOR).localized(),
     );
 }

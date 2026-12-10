@@ -39,6 +39,7 @@ impl OctantApp {
             AppAction::SetColormap { name, layer } => self.set_colormap(&name, layer.as_deref()),
             AppAction::SetComposite { composite } => self.set_composite(&composite),
             AppAction::SetColorStyle { style } => self.set_color_style(&style),
+            AppAction::SetPointsStyle { points } => self.set_points_style(&points),
             AppAction::SetCoastlines { coastlines } => self.set_coastlines(&coastlines),
             AppAction::SetView {
                 x_from,

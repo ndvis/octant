@@ -1,8 +1,8 @@
 //! Which load the plotted points need next: the first batches, another colour or size
 //! attribute, or the batches a settled view adds (COPC).
 
-use crate::app::OctantApp;
 use crate::app::layers::points_state::{PointsState, PointsWant, RefineView};
+use crate::app::{OctantApp, PointsPlotConfig};
 use crate::data::points::PointViewQuery;
 use crate::data::points_job::{BatchRef, Fields, PointJob};
 use crate::plots::PlotType;
@@ -20,7 +20,7 @@ impl OctantApp {
         let color = if has(&cfg.color_by) {
             cfg.color_by.as_str()
         } else {
-            "Z"
+            PointsPlotConfig::DEFAULT_COLOR_BY
         };
         let size = cfg.size_by.as_ref().filter(|s| has(s)).map(String::as_str);
         let budget = cfg.point_budget;

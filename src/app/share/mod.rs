@@ -10,7 +10,8 @@
 //! a range, since ISO times hold `:`), `step`, `plot`, then how it looks
 //! (`look_actions`):
 //! `cmap`, the composite (`style.rs`), `range` and the colors, `view`,
-//! `camera` and `overlay` (repeatable). Values are what the actions take:
+//! `camera` and `overlay` (repeatable). A Points plot's settings (`points.rs`) apply just
+//! before `plot`. Values are what the actions take:
 //! ISO dates, numbers in the coordinate's units, labels, `#n` positions.
 //! `view=x0..x1,y0..y1` is the heatmap's visible window, x then y as `axes`
 //! names them; `camera=pitch,yaw,distance[,tx,ty,tz]` a 3D plot's camera,
@@ -34,6 +35,9 @@ mod loopback;
 mod loopback_tests;
 #[cfg(test)]
 mod network_tests;
+mod points;
+#[cfg(test)]
+mod points_tests;
 #[cfg(test)]
 mod step_tests;
 mod style;
@@ -46,7 +50,7 @@ mod values;
 mod view_tests;
 
 /// Keys that are no dimension; `dim.<key>` names a dimension called so.
-const KEYS: [&str; 22] = [
+const KEYS: [&str; 27] = [
     "src",
     "var",
     "multiscale_level",
@@ -69,6 +73,11 @@ const KEYS: [&str; 22] = [
     "view",
     "camera",
     "overlay",
+    "point_color",
+    "point_size_by",
+    "point_size",
+    "point_size_range",
+    "zscale",
 ];
 
 /// Remote stores a link may open (a link is untrusted text: never a local
@@ -143,6 +152,8 @@ pub fn parse_share(text: &str) -> Option<Vec<AppAction>> {
         let (dim, value) = (Some(dim.clone()), value.clone());
         actions.push(AppAction::SetDim { dim, value });
     }
+    // Before the plot, so its first load reads the link's attributes.
+    actions.extend(points::points_action(|key| last(key).cloned()));
     let plot_type = last("plot").cloned();
     actions.push(AppAction::Plot { plot_type });
     actions.extend(look_actions(&pairs));

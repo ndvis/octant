@@ -259,7 +259,7 @@ pub(crate) fn hex_rgba(color: [f32; 4]) -> String {
     format!("{r:02x}{g:02x}{b:02x}{a:02x}")
 }
 
-fn no_value(dim: &str, value: &str) -> Failure {
+pub(super) fn no_value(dim: &str, value: &str) -> Failure {
     Failure::NoValue {
         dim: dim.to_string(),
         value: value.to_string(),

@@ -1,5 +1,7 @@
 //! Settings of `PlotType::Points` (LiDAR point clouds).
 
+use std::ops::RangeInclusive;
+
 /// Configuration for scattered 3D point cloud rendering (`PlotType::Points`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct PointsPlotConfig {
@@ -19,6 +21,16 @@ pub struct PointsPlotConfig {
     pub size_max_factor: f32,
 }
 
+impl PointsPlotConfig {
+    /// The attribute colouring points by default, and when a file lacks the one chosen.
+    pub const DEFAULT_COLOR_BY: &str = "Z";
+    /// The ranges the settings take, in the sliders and from share links alike.
+    pub const POINT_SIZE: RangeInclusive<f32> = 1.0..=16.0;
+    pub const Z_SCALE: RangeInclusive<f32> = 0.1..=10.0;
+    pub const SIZE_MIN_FACTOR: RangeInclusive<f32> = 0.1..=2.0;
+    pub const SIZE_MAX_FACTOR: RangeInclusive<f32> = 0.5..=5.0;
+}
+
 impl Default for PointsPlotConfig {
     fn default() -> Self {
         #[cfg(not(target_arch = "wasm32"))]
@@ -26,7 +38,7 @@ impl Default for PointsPlotConfig {
         #[cfg(target_arch = "wasm32")]
         let point_budget = 8_000_000;
         Self {
-            color_by: "Z".to_owned(),
+            color_by: Self::DEFAULT_COLOR_BY.to_owned(),
             point_size: 2.0,
             vertical_exaggeration: 1.0,
             point_budget,
