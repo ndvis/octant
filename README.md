@@ -70,6 +70,11 @@ If the build fails because a dependency released a breaking update, install with
 cargo install octant --locked
 ```
 
+### VS Code and remote servers
+
+- **VS Code extension (`ndvis.octant`):** Open local and Remote-SSH datasets directly in an editor tab—available on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ndvis.octant) and [Open VSX](https://open-vsx.org/extension/ndvis/octant), or as a `.vsix` in each release ([docs](https://ndvis.github.io/octant-docs/docs/vscode)).
+- **Remote servers and HPC clusters:** Open `ssh://host/path` directly in desktop Octant, or run [`octant-serve`](https://ndvis.github.io/octant-docs/docs/octant-serve) on a remote host ([docs](https://ndvis.github.io/octant-docs/docs/remote-data)).
+
 ## Data
 
 - [Zarr](https://zarr.dev/) v2 and v3 (including sharded arrays) and [Icechunk](https://icechunk.io/) repositories, from local disk, S3, Google Cloud Storage, Azure, or HTTP. Only the chunks needed for the current view are read.
@@ -77,19 +82,24 @@ cargo install octant --locked
 - GeoTIFF and Cloud-Optimized GeoTIFF (COG).
 - [NetCDF](https://www.unidata.ucar.edu/software/netcdf/) (classic and NetCDF-4), [HDF5](https://www.hdfgroup.org/solutions/hdf5/), and MATLAB v7.3 `.mat` files, local or remote (HTTP or S3), on desktop and in the browser.
 - GRIB2 files, local or remote (HTTP or S3), on desktop and in the browser (JPEG2000-packed fields on desktop only). On desktop, NOAA and ECMWF sidecar indexes (`.idx`, `.index`) speed up remote files. Zarr and Icechunk stores built on GRIB files, such as [dynamical.org](https://dynamical.org/)'s, read too.
+- LAS, LAZ, and [COPC](https://copc.io/) (`.copc.laz`) LiDAR point clouds, local or remote (HTTP or S3), on desktop and in the browser. COPC files stream coarse octree levels first and refine as you zoom ([docs](https://ndvis.github.io/octant-docs/docs/point-clouds)).
 - Multiscale pyramids (OME-Zarr, GeoZarr `multiscales`, GeoTIFF overviews): Octant reads the level that fits the screen and loads finer detail as you zoom.
-- A gallery of public datasets, from climate reanalysis to microscopy, each opening on a ready view (from [octant-docs](https://ndvis.github.io/octant-docs/gallery)).
+- Partial [HEALPix](https://healpix.sourceforge.io/) support for global datasets (ring and nested orderings, Zarr DGGS convention), rendered in place without resampling.
+- A gallery of public datasets, from climate reanalysis and microscopy to LiDAR point clouds, each opening on a ready view (from [octant-docs](https://ndvis.github.io/octant-docs/gallery)).
 
 ## Viewing
 
-- Heatmaps, line plots, surfaces, globes, volumes (direct volume rendering and intensity projections), and point clouds.
-- Up to four overlays on a heatmap, each with its own colormap and opacity.
+- Seven GPU-accelerated [plot types](https://ndvis.github.io/octant-docs/docs/plots): heatmaps, 1D line plots, 3D surfaces, spheres (globes), volumes (direct volume rendering, intensity projections, and multiscale bricked detail), gridded 3D point clouds, and scattered LiDAR **Points** (GPU culling, attribute coloring/sizing, point budgets, and GPU hover picking).
+- Up to four overlays on heatmaps, 3D surfaces, and spheres, each with its own colormap and opacity.
 - True- and false-color, CMYK, and multichannel composites, plus label images.
+- Interactive 3D slicer (box cropping on all 3D plots, plus orthogonal slice planes for volumes and point clouds).
 - Animation along any dimension, with buffered playback.
 - Over 200 colormaps from their original sources, custom colormaps, and opacity curves.
 - Interactive hover readouts, coastlines, and scale bars.
-- Figure export to PNG, JPEG, WebP, SVG, and PDF.
-- An interface in 15 languages.
+- Figure export to PNG, JPEG, WebP, SVG, and PDF, with Framed ROI cropping, clipboard copy, and optional Display P3 color profile + gamma ([docs](https://ndvis.github.io/octant-docs/docs/export)).
+- [Share links](https://ndvis.github.io/octant-docs/docs/share-links) capturing dataset, variable, dimensions, camera, coastlines, and Points settings in a single URL.
+- Experimental [voice and typed commands](https://ndvis.github.io/octant-docs/docs/voice-commands) powered by local on-device Whisper speech-to-text, plus optional spoken responses on desktop (Phonon 31m).
+- Full keyboard navigation and an interface in 15 languages.
 
 Rendering is powered by [`wgpu`](https://wgpu.rs/) (Vulkan, Metal, DirectX, WebGPU, and WebGL2) with an [`egui`](https://github.com/emilk/egui) interface.
 
@@ -101,9 +111,9 @@ Many good viewers exist for scientific arrays, and most specialize in one domain
 
 What Octant brings together:
 
-- **Earth-science and bioimaging data in one app**: from GRIB forecasts and NetCDF model output to OME-Zarr plates ([formats](#data)).
+- **Earth-science, bioimaging, and LiDAR data in one app**: from GRIB forecasts and NetCDF model output to OME-Zarr plates and COPC point clouds ([formats](#data)).
 - **A native desktop app that streams from the cloud**: S3, Google Cloud Storage, Azure, or HTTP, with no download, server, Java, Julia, or Python.
-- **Heatmaps, globes, and GPU volume rendering in the same window**, switched with a click on the same data.
+- **Heatmaps, globes, GPU volume rendering, and point clouds in the same window**, switched with a click on the same data.
 - **One codebase for desktop and browser**: the web version is the same Rust compiled to WebAssembly, so a shared link opens the same view in a browser, or in the desktop app when pasted into its input field (for publicly reachable data).
 
 The tools below each do their job well, and you may prefer one of them for its own strengths.
