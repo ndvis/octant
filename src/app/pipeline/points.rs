@@ -2,9 +2,9 @@
 //! batches need next (`points_next.rs`) and runs it (`points_spawn.rs`), applies the replies (`points_poll.rs`), and uploads
 //! and paints them (`points_paint.rs`).
 
-use crate::app::OctantApp;
 use crate::app::layers::LayerId;
 use crate::app::layers::points_state::PointsState;
+use crate::app::{OctantApp, PointsPlotConfig};
 use crate::data::StoreHandle;
 use crate::data::points_job::{BatchRef, PointJob};
 use crate::utils::colormap::registry;
@@ -61,8 +61,19 @@ impl OctantApp {
         let saved_colormap = self.release_point_records();
         let attributes = self.point_attributes();
         let refinable = (self.effective_dataset_metadata()).is_some_and(|m| m.store_type == "COPC");
-        self.plot_configs.points.color_by = "Z".to_owned();
-        self.plot_configs.points.size_by = None;
+        // A colour or size attribute the new file lacks goes back to the default; one it has
+        // stays (set by a share link before it plots, or kept from the last file).
+        let cfg = &mut self.plot_configs.points;
+        if !attributes.contains(&cfg.color_by) {
+            cfg.color_by = PointsPlotConfig::DEFAULT_COLOR_BY.to_owned();
+        }
+        if cfg
+            .size_by
+            .as_ref()
+            .is_some_and(|s| !attributes.contains(s))
+        {
+            cfg.size_by = None;
+        }
         let mut state = PointsState::new(store, attributes, refinable);
         state.colormap_before_classes = saved_colormap;
         self.layers.base.data.scattered = Some(state);
@@ -72,7 +83,7 @@ impl OctantApp {
         self.layers.base.data.pyramid = None;
         self.layers.base.composite.enabled = false;
         self.layers.base.composite.channel_configs.clear();
-        self.apply_point_variable_style("Z");
+        self.apply_point_variable_style(PointsPlotConfig::DEFAULT_COLOR_BY);
     }
 
     /// Stops plotting points once the base layer's other data arrived.
@@ -110,14 +121,9 @@ impl OctantApp {
         colormap
     }
 
-    /// The attributes the dataset's points carry (its `point_attributes`).
+    /// The attributes the plotted dataset's points carry.
     fn point_attributes(&self) -> Vec<String> {
-        let var = self
-            .effective_dataset_metadata()
-            .and_then(|m| m.variables.first());
-        let list = var.and_then(|v| v.attributes.get("point_attributes"));
-        let names = list.map(|l| l.split(',').map(str::trim).filter(|s| !s.is_empty()));
-        names.map_or_else(Vec::new, |n| n.map(str::to_owned).collect())
+        point_attributes_of(self.effective_dataset_metadata())
     }
 
     /// Drives the plotted points each frame: replies, the next job, GPU uploads.
@@ -229,4 +235,12 @@ impl OctantApp {
         state.hover = Some(((batch_id, index), None));
         self.spawn_point_job(ctx, PointJob::Details { batch, index }, None);
     }
+}
+
+/// The attributes a point dataset's points carry (its variable's `point_attributes`).
+pub(crate) fn point_attributes_of(meta: Option<&crate::data::DatasetMetadata>) -> Vec<String> {
+    let var = meta.and_then(|m| m.variables.first());
+    let list = var.and_then(|v| v.attributes.get("point_attributes"));
+    let names = list.map(|l| l.split(',').map(str::trim).filter(|s| !s.is_empty()));
+    names.map_or_else(Vec::new, |n| n.map(str::to_owned).collect())
 }

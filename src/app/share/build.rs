@@ -81,6 +81,7 @@ impl OctantApp {
         self.composite_pairs(sel, &mut q);
         self.style_pairs(&mut q);
         self.coastlines_pair(sel.plot_type, &mut q);
+        self.points_pairs(sel.plot_type, &mut q);
         if let Some(view) = self.view_value(sel) {
             pair(&mut q, "view", &view);
         }

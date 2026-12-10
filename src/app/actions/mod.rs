@@ -33,6 +33,7 @@ mod open_tests;
 mod outcome;
 mod phrases;
 mod plate;
+mod points_style;
 mod queue;
 mod report;
 pub mod resolve;
@@ -59,6 +60,7 @@ pub(crate) use coord_match::value_text;
 use outcome::resolved;
 pub use outcome::{Done, Failure, NameKind, Outcome};
 pub(crate) use phrases::{PromptMore, voice_prompt};
+pub use points_style::PointsSetting;
 pub use queue::{CommandQueue, Origin};
 pub(crate) use style::{CURVES, hex_rgba};
 pub use style::{ChannelSetting, ColorSetting, CompositeSetting};
@@ -190,6 +192,12 @@ pub enum AppAction {
     SetColorStyle {
         #[serde(flatten)]
         style: ColorSetting,
+    },
+    /// A point cloud's colour and size attributes, point size, size range and
+    /// Z-scale; those left out are kept.
+    SetPointsStyle {
+        #[serde(flatten)]
+        points: PointsSetting,
     },
     /// Geographic coastline overlay: on or off, resolution, color, width and
     /// domain cropping.

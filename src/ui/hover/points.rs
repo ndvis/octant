@@ -2,8 +2,8 @@
 
 use egui::{Pos2, Rect};
 
-use crate::app::OctantApp;
 use crate::app::layers::points_state::PointsState;
+use crate::app::{OctantApp, PointsPlotConfig};
 use crate::ui::hover::Camera3D;
 use crate::ui::hover::card::{self, Anchoring, HoverCard, HoverValue};
 use crate::ui::hover::points_fields::point_fields;
@@ -40,7 +40,9 @@ pub fn show_points_hover(
     let details = (state.hover.as_ref())
         .filter(|(key, _)| *key == hit.key)
         .and_then(|(_, d)| d.as_deref());
-    let color_var = state.color_var().unwrap_or("Z");
+    let color_var = state
+        .color_var()
+        .unwrap_or(PointsPlotConfig::DEFAULT_COLOR_BY);
     let (swatch, value) = headline(app, color_var, hit.color_val);
     let units = app
         .effective_dataset_metadata()

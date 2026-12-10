@@ -26,10 +26,11 @@ fn every_action_is_a_tool_with_a_description() {
         "set_view",
         "set_camera",
         "set_coastlines",
+        "set_points_style",
     ] {
         assert!(names.contains(&expected), "{expected} in {names:?}");
     }
-    assert_eq!(all.len(), 28, "one per AppAction variant: {names:?}");
+    assert_eq!(all.len(), 29, "one per AppAction variant: {names:?}");
     for t in &all {
         assert!(!t.description.is_empty(), "{}", t.name);
         assert_eq!(t.input_schema["type"], "object", "{}", t.name);
