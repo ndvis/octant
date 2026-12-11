@@ -17,6 +17,9 @@ pub struct Crs {
     pub geographic: bool,
     /// The unit of its x/y (`m`, `us-ft`, ...; `degrees` when geographic).
     pub unit: &'static str,
+    /// Whether grid +Y aligns closely with true north (geographic, cylindrical,
+    /// UTM, transverse Mercator; false for polar stereographic, conic, rotated).
+    pub north_up: bool,
 }
 
 /// What a `CrsRef` resolves to.
@@ -77,9 +80,25 @@ fn from_proj4(proj4: &str) -> Resolution {
             } else {
                 proj.units()
             },
+            north_up: proj.is_latlong() || proj4_north_up(proj4),
         })),
         Err(e) => Resolution::Unsupported(e.to_string().into()),
     }
+}
+
+/// Whether a proj4 string's grid +Y aligns closely with true north across its
+/// domain (excludes polar stereographic, conic, azimuthal, and rotated-pole).
+fn proj4_north_up(proj4: &str) -> bool {
+    let Some(method) = proj4
+        .split_whitespace()
+        .find_map(|tok| tok.strip_prefix("+proj="))
+    else {
+        return false;
+    };
+    matches!(
+        method,
+        "longlat" | "latlong" | "lonlat" | "latlon" | "merc" | "utm" | "tmerc" | "eqc" | "cea"
+    )
 }
 
 /// A WKT without an EPSG code (`discover` reads those as `Epsg`).

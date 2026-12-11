@@ -6,6 +6,7 @@ pub mod cache;
 pub mod color_picker;
 pub mod colorbar;
 pub mod colormap;
+pub mod compass;
 pub mod crop_overlay;
 pub mod drag_grip;
 pub mod drop_zone;

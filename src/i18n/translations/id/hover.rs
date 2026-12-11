@@ -30,5 +30,11 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::PointIndex => "Titik",
         HoverKey::PointFlags => "Penanda",
         HoverKey::DegreesValue => "{}°",
+        HoverKey::CompassN => "U",
+        HoverKey::CompassE => "T",
+        HoverKey::CompassS => "S",
+        HoverKey::CompassW => "B",
+        HoverKey::CompassNorth => "Utara di atas",
+        HoverKey::CompassAlignNorth => "Arah {}° - seret untuk memutar, klik untuk sejajarkan ke Utara",
     })
 }

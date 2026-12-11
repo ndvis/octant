@@ -28,5 +28,11 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::PointIndex => "점",
         HoverKey::PointFlags => "플래그",
         HoverKey::DegreesValue => "{}°",
+        HoverKey::CompassN => "북",
+        HoverKey::CompassE => "동",
+        HoverKey::CompassS => "남",
+        HoverKey::CompassW => "서",
+        HoverKey::CompassNorth => "북쪽 위",
+        HoverKey::CompassAlignNorth => "방위 {}° - 드래그하여 회전, 클릭하여 북쪽 정렬",
     })
 }

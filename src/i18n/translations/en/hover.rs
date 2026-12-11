@@ -28,5 +28,11 @@ pub fn text(key: HoverKey) -> &'static str {
         HoverKey::PointIndex => "Point",
         HoverKey::PointFlags => "Flags",
         HoverKey::DegreesValue => "{}°",
+        HoverKey::CompassN => "N",
+        HoverKey::CompassE => "E",
+        HoverKey::CompassS => "S",
+        HoverKey::CompassW => "W",
+        HoverKey::CompassNorth => "North up",
+        HoverKey::CompassAlignNorth => "Heading {}° - drag to rotate, click to align North",
     }
 }

@@ -137,10 +137,13 @@ crate::i18n::keys::define_keys! {
     ChannelsNone,
     ChannelTintHover,
     BandNumber,
-    // Scale bar
+    // Scale bar & compass
     ScaleBar,
     ShowScaleBarHover,
     HideScaleBarHover,
+    Compass,
+    ShowCompassHover,
+    HideCompassHover,
     Slicer,
     SlicerOff,
     SlicerOffHover,

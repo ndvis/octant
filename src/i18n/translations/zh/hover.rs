@@ -28,5 +28,11 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::PointIndex => "点",
         HoverKey::PointFlags => "标志",
         HoverKey::DegreesValue => "{}°",
+        HoverKey::CompassN => "北",
+        HoverKey::CompassE => "东",
+        HoverKey::CompassS => "南",
+        HoverKey::CompassW => "西",
+        HoverKey::CompassNorth => "正北朝上",
+        HoverKey::CompassAlignNorth => "方位 {}° - 拖动旋转，点击对齐正北",
     })
 }
