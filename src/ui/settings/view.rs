@@ -87,6 +87,20 @@ fn toggles_row(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) 
                 },
             );
         }
+        if support.compass.is_yes() {
+            let plot_type = app.effective_canvas_plot_type();
+            let shown = app.layout.compass_shown(plot_type);
+            toggle(
+                ui,
+                app.layout.compass_shown_mut(plot_type),
+                K::Compass,
+                if shown {
+                    K::HideCompassHover
+                } else {
+                    K::ShowCompassHover
+                },
+            );
+        }
     });
 }
 

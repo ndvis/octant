@@ -271,6 +271,38 @@ fn scale_bar_needs_a_physical_heatmap() {
 }
 
 #[test]
+fn compass_needs_georeferenced_map_sphere_or_points() {
+    let geo = |plot_type| PlotState {
+        georeferenced: true,
+        ..state(plot_type)
+    };
+    for plot_type in [
+        PlotType::Heatmap,
+        PlotType::Surface,
+        PlotType::Sphere,
+        PlotType::Points,
+    ] {
+        assert_eq!(
+            geo(plot_type).support().compass,
+            Support::Yes,
+            "{plot_type:?}"
+        );
+        assert_eq!(
+            state(plot_type).support().compass,
+            Support::No,
+            "{plot_type:?}"
+        );
+    }
+    for plot_type in [PlotType::Line, PlotType::Volume, PlotType::PointCloud] {
+        assert_eq!(
+            geo(plot_type).support().compass,
+            Support::No,
+            "{plot_type:?}"
+        );
+    }
+}
+
+#[test]
 fn axis_ticks_and_grid_lines_are_for_2d_plots() {
     for plot_type in ALL_TYPES {
         assert_eq!(

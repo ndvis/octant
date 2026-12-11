@@ -30,5 +30,11 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::PointIndex => "Точка",
         HoverKey::PointFlags => "Флаги",
         HoverKey::DegreesValue => "{}°",
+        HoverKey::CompassN => "С",
+        HoverKey::CompassE => "В",
+        HoverKey::CompassS => "Ю",
+        HoverKey::CompassW => "З",
+        HoverKey::CompassNorth => "Север вверху",
+        HoverKey::CompassAlignNorth => "Азимут {}° - тяните для поворота, нажмите для выравнивания по северу",
     })
 }

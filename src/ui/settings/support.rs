@@ -50,6 +50,8 @@ pub(crate) struct PlotState {
     pub geographic: bool,
     /// The x axis has a physical length (an OME-Zarr pixel size).
     pub physical: bool,
+    /// Georeferenced horizontal map or point cloud (known CRS, horizontal axes).
+    pub georeferenced: bool,
 }
 
 /// Support of every setting whose effect depends on the plot.
@@ -78,6 +80,8 @@ pub(crate) struct OptionSupport {
     pub aspect_ratio: Support,
     /// The scale bar of 2D images with a physical pixel size.
     pub scale_bar: Support,
+    /// The compass rose of georeferenced maps, spheres, and point clouds.
+    pub compass: Support,
     /// Ticks and grid lines of the axes 2D plots draw.
     pub axes: Support,
     /// The slicer's toggle and gizmo.
@@ -104,14 +108,16 @@ impl PlotState {
             translucent: layer.color.is_translucent(),
             geographic: false,
             physical: false,
+            georeferenced: false,
         }
     }
 
     /// The state of the plot on `app`'s canvas.
     pub(crate) fn of(app: &OctantApp) -> Self {
         let base = &app.layers.base;
+        let plot_type = app.effective_canvas_plot_type();
         Self {
-            plot_type: app.effective_canvas_plot_type(),
+            plot_type,
             volume_algorithm: app.plot_configs.volume.algorithm,
             composite: base.composite.enabled || app.is_points_direct_color(base),
             line_custom_color: app.plot_configs.line.use_custom_color,
@@ -119,6 +125,7 @@ impl PlotState {
             translucent: app.has_color_alpha(),
             geographic: app.plot_is_geographic(),
             physical: crate::ui::scale_bar::meters_per_pixel(app).is_some(),
+            georeferenced: crate::ui::compass::is_georeferenced_plot(app, plot_type),
         }
     }
 
@@ -138,6 +145,9 @@ impl PlotState {
             camera: support_if(self.plot_type.is_3d()),
             aspect_ratio: support_if(self.plot_type == PlotType::Heatmap),
             scale_bar: support_if(self.physical && self.plot_type == PlotType::Heatmap),
+            compass: support_if(
+                self.georeferenced && crate::ui::compass::plot_supports_compass(self.plot_type),
+            ),
             axes: support_if(!self.plot_type.is_3d()),
             slice: support_if(crate::app::SliceMode::Box.offered_for(self.plot_type)),
         }

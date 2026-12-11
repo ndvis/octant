@@ -30,5 +30,11 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::PointIndex => "Punkt",
         HoverKey::PointFlags => "Flagg",
         HoverKey::DegreesValue => "{}°",
+        HoverKey::CompassN => "N",
+        HoverKey::CompassE => "Ø",
+        HoverKey::CompassS => "S",
+        HoverKey::CompassW => "V",
+        HoverKey::CompassNorth => "Nord opp",
+        HoverKey::CompassAlignNorth => "Kurs {}° - dra for å rotere, klikk for å rette mot nord",
     })
 }

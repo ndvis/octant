@@ -33,5 +33,12 @@ crate::i18n::keys::define_keys! {
     PointIndex,
     PointFlags,
     DegreesValue,
+    // Compass
+    CompassN,
+    CompassE,
+    CompassS,
+    CompassW,
+    CompassNorth,
+    CompassAlignNorth,
     }
 }

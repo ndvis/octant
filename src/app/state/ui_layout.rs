@@ -23,6 +23,12 @@ pub struct UiLayoutState {
     pub show_hover_card: bool,
     /// Scale bar on 2D plots of images with a physical pixel size.
     pub show_scale_bar: bool,
+    /// Compass rose on rotating horizontal 3D plots (`Points`, `Surface`), on by default.
+    pub show_compass: bool,
+    /// Compass rose on North-up plots (`Heatmap`, `Sphere`), off by default.
+    pub show_compass_static: bool,
+    /// Dragged compass center as a canvas fraction (`None` = top-right corner).
+    pub compass_pos: Option<egui::Pos2>,
     /// Ticks and grid lines on 2D plots' axes.
     pub axis_style: crate::ui::axes::AxisStyle,
     /// Whether 2D plots draw their axes (off for `--snapshot --no-axes`).
@@ -70,6 +76,9 @@ impl Default for UiLayoutState {
             show_top_bar: true,
             show_hover_card: true,
             show_scale_bar: true,
+            show_compass: true,
+            show_compass_static: false,
+            compass_pos: None,
             axis_style: Default::default(),
             show_axes: true,
             settings_overlay_width: 0.0,
@@ -109,6 +118,24 @@ impl UiLayoutState {
             Panel::Dimensions => &mut self.show_variable_controls,
         }
     }
+
+    /// Whether the compass is enabled for `plot_type`: on by default for rotating
+    /// horizontal 3D plots (`Points`, `Surface`), off by default for `Heatmap` and `Sphere`.
+    pub fn compass_shown(&self, plot_type: crate::plots::PlotType) -> bool {
+        if crate::ui::compass::is_rotating(plot_type) {
+            self.show_compass
+        } else {
+            self.show_compass_static
+        }
+    }
+
+    pub fn compass_shown_mut(&mut self, plot_type: crate::plots::PlotType) -> &mut bool {
+        if crate::ui::compass::is_rotating(plot_type) {
+            &mut self.show_compass
+        } else {
+            &mut self.show_compass_static
+        }
+    }
 }
 
 impl super::app_state::OctantApp {
@@ -124,5 +151,28 @@ impl super::app_state::OctantApp {
         layout.show_about_window = false;
         layout.show_shortcuts = false;
         layout.show_plot_picker = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::UiLayoutState;
+    use crate::plots::PlotType;
+
+    #[test]
+    fn compass_defaults_on_for_rotating_3d_and_off_for_heatmap_and_sphere() {
+        let mut layout = UiLayoutState::default();
+        assert!(layout.compass_shown(PlotType::Points));
+        assert!(layout.compass_shown(PlotType::Surface));
+        assert!(!layout.compass_shown(PlotType::Heatmap));
+        assert!(!layout.compass_shown(PlotType::Sphere));
+
+        *layout.compass_shown_mut(PlotType::Heatmap) = true;
+        assert!(layout.compass_shown(PlotType::Heatmap));
+        assert!(layout.compass_shown(PlotType::Sphere));
+
+        *layout.compass_shown_mut(PlotType::Points) = false;
+        assert!(!layout.compass_shown(PlotType::Points));
+        assert!(layout.compass_shown(PlotType::Heatmap));
     }
 }

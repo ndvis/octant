@@ -30,5 +30,11 @@ pub fn text(key: HoverKey) -> Option<&'static str> {
         HoverKey::PointIndex => "点",
         HoverKey::PointFlags => "フラグ",
         HoverKey::DegreesValue => "{}°",
+        HoverKey::CompassN => "北",
+        HoverKey::CompassE => "東",
+        HoverKey::CompassS => "南",
+        HoverKey::CompassW => "西",
+        HoverKey::CompassNorth => "北を上",
+        HoverKey::CompassAlignNorth => "方位 {}° - ドラッグで回転、クリックで北を上に揃える",
     })
 }

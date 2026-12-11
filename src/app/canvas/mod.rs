@@ -79,7 +79,9 @@ pub fn render_canvas(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
     let canvas_plot_type = app.effective_canvas_plot_type();
 
     // Handle Zoom, Pan, Orbit, and Reset interactions
-    if !crate::ui::slice_gizmo::interact(app, ui, &response) {
+    if !crate::ui::compass::interact(app, ui, &response, canvas_rect, canvas_plot_type)
+        && !crate::ui::slice_gizmo::interact(app, ui, &response)
+    {
         handle_canvas_interactions(app, ui, &response, canvas_rect, canvas_plot_type);
     }
     keys::handle_canvas_keys(app, ui, &response, canvas_rect, canvas_plot_type);
@@ -118,11 +120,14 @@ pub fn render_canvas(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
         uniforms.plot_rect,
         canvas_plot_type,
     );
+    crate::ui::compass::draw_compass(app, ui, &response, canvas_rect, canvas_plot_type);
 
     // Render high-performance Hover Pixel Info Tooltip & Canvas Reticle (suppressed during export capture)
     if app.pending_export.is_none() {
-        // Not over the slicer's handles, which the card would cover.
-        if !crate::ui::slice_gizmo::is_hovered(ui, &response) {
+        // Not over the slicer's handles or compass, which the card would cover.
+        if !crate::ui::slice_gizmo::is_hovered(ui, &response)
+            && !crate::ui::compass::is_hovered(app, ui, &response, canvas_rect, canvas_plot_type)
+        {
             crate::ui::hover_tooltip::show_hover_tooltip(app, &ctx, ui, &response, canvas_rect);
         }
         focus::paint_ring(ui, &response, 0.0);
