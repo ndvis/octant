@@ -58,7 +58,9 @@ pub async fn open_worker(uri: &str) -> Result<WorkerSource, String> {
         let len = file.size() as u64;
         let guard = LocalFileGuard::insert(file);
         let label = uri.to_owned();
-        let fetch: Fetch = Box::new(move |o, n| read_local(guard.0, &label, o, n));
+        // Pass `&guard` (not `guard.0`, which is `Copy`) so the `move` closure owns `guard`
+        // and keeps the file in `FILES` until `ReadAhead` is dropped.
+        let fetch: Fetch = Box::new(move |o, n| read_local(&guard, &label, o, n));
         return Ok(ReadAhead::new(len, fetch));
     }
     let url = crate::utils::remote::s3_to_https(uri);
@@ -77,12 +79,19 @@ fn buffer(what: &str, length: u64) -> Result<Vec<u8>, RangeError> {
     Ok(vec![0; n])
 }
 
-/// `length` bytes at `offset` of the local file owned by `id`.
-fn read_local(id: u64, label: &str, offset: u64, length: u64) -> Result<Vec<u8>, RangeError> {
+/// `length` bytes at `offset` of the local file owned by `guard`.
+fn read_local(
+    guard: &LocalFileGuard,
+    label: &str,
+    offset: u64,
+    length: u64,
+) -> Result<Vec<u8>, RangeError> {
     let mut buf = buffer(label, length)?;
     let end = offset.saturating_add(length);
     let slice = FILES.with_borrow(|f| {
-        let file = f.get(&id).ok_or_else(|| source_error(label, "released"))?;
+        let file = f
+            .get(&guard.0)
+            .ok_or_else(|| source_error(label, "released"))?;
         file.slice_with_f64_and_f64(offset as f64, end as f64)
             .map_err(|e| source_error(label, e))
     })?;
