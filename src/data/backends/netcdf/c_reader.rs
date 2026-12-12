@@ -9,8 +9,8 @@ use super::attrs::{
     extract_global_attributes, extract_variable_attributes, extract_variable_calibration,
     var_type_to_string,
 };
-use super::coord_read::{char_labels, clean_label};
-use super::reader::{NcReader, NcVar, Raw, join};
+use crate::data::backends::array_file::coord_read::{char_labels, clean_label};
+use crate::data::backends::array_file::reader::{ArrayFileReader, FileVar, Raw, join};
 use crate::data::blocks::BlockStoreError;
 
 pub struct CReader {
@@ -25,7 +25,7 @@ impl CReader {
     }
 }
 
-fn describe(var: &netcdf::Variable<'_>, path: String) -> NcVar {
+fn describe(var: &netcdf::Variable<'_>, path: String) -> FileVar {
     let dims: Vec<(String, usize)> = (var.dimensions().iter())
         .map(|d| (d.name(), d.len()))
         .collect();
@@ -34,10 +34,12 @@ fn describe(var: &netcdf::Variable<'_>, path: String) -> NcVar {
     let record = var.dimensions().first().is_some_and(|d| d.is_unlimited());
     let chunks = match var.chunking() {
         Ok(Some(chunks)) => Some(chunks),
-        _ if record => Some(super::reader::slice_chunks(&dims, 1)),
+        _ if record => Some(crate::data::backends::array_file::reader::slice_chunks(
+            &dims, 1,
+        )),
         _ => None,
     };
-    NcVar {
+    FileVar {
         path,
         data_type: var_type_to_string(&var.vartype()),
         dims,
@@ -47,7 +49,7 @@ fn describe(var: &netcdf::Variable<'_>, path: String) -> NcVar {
     }
 }
 
-fn collect_group(group: &netcdf::Group<'_>, prefix: &str, out: &mut Vec<NcVar>) {
+fn collect_group(group: &netcdf::Group<'_>, prefix: &str, out: &mut Vec<FileVar>) {
     out.extend(
         group
             .variables()
@@ -58,13 +60,13 @@ fn collect_group(group: &netcdf::Group<'_>, prefix: &str, out: &mut Vec<NcVar>) 
     }
 }
 
-impl NcReader for CReader {
+impl ArrayFileReader for CReader {
     fn global_attributes(&self) -> HashMap<String, String> {
         extract_global_attributes(&self.file)
     }
 
-    fn variables(&self) -> Vec<NcVar> {
-        let mut out: Vec<NcVar> = (self.file.variables())
+    fn variables(&self) -> Vec<FileVar> {
+        let mut out: Vec<FileVar> = (self.file.variables())
             .map(|v| describe(&v, v.name()))
             .collect();
         if let Ok(groups) = self.file.groups() {
@@ -75,12 +77,17 @@ impl NcReader for CReader {
         out
     }
 
-    fn variable(&self, path: &str) -> Option<NcVar> {
+    fn variable(&self, path: &str) -> Option<FileVar> {
         let clean = path.trim_matches('/').to_owned();
         with_netcdf_variable(&self.file, path, |v| Ok(describe(v, clean))).ok()
     }
 
-    fn read(&self, var: &NcVar, start: &[usize], count: &[usize]) -> Result<Raw, BlockStoreError> {
+    fn read(
+        &self,
+        var: &FileVar,
+        start: &[usize],
+        count: &[usize],
+    ) -> Result<Raw, BlockStoreError> {
         let extents = Extents::from(
             (start.iter().zip(count))
                 .map(|(&start, &count)| Extent::SliceCount {
@@ -93,7 +100,7 @@ impl NcReader for CReader {
         with_netcdf_variable(&self.file, &var.path, |v| read_raw(v, &extents))
     }
 
-    fn labels(&self, var: &NcVar) -> Option<Vec<String>> {
+    fn labels(&self, var: &FileVar) -> Option<Vec<String>> {
         with_netcdf_variable(&self.file, &var.path, |v| Ok(read_labels(v)))
             .ok()
             .flatten()

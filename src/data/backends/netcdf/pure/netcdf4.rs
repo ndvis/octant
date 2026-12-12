@@ -10,9 +10,9 @@ use std::collections::HashMap;
 use hdf5_pure::{AttrValue, File, Group};
 
 use super::attrs::{calibration, ints, text, texts};
-use super::{Entry, chunks_of, report_left_out, shape_of, type_name, windowed};
-use crate::data::backends::netcdf::coord_read::{group_ancestors, group_of};
-use crate::data::backends::netcdf::reader::{NcVar, join};
+use super::{Entry, chunks_of, shape_of, type_name, windowed};
+use crate::data::backends::array_file::coord_read::{group_ancestors, group_of};
+use crate::data::backends::array_file::reader::{FileVar, join, report_left_out};
 use crate::i18n::DatasetKey;
 
 const PHONY: &str = "This is a netCDF dimension but not a netCDF variable";
@@ -84,7 +84,7 @@ pub(super) fn catalog(
     let entries = (found.iter())
         .filter(|f| !phony(f))
         .map(|f| Entry {
-            var: NcVar {
+            var: FileVar {
                 path: f.path.clone(),
                 data_type: f.data_type,
                 dims: dimensions(f, &dimids, &scales),

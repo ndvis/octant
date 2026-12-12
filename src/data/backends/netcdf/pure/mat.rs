@@ -12,8 +12,8 @@ use hdf5_pure::mat::MatClass;
 use hdf5_pure::{AttrValue, DType, Dataset, File, Group};
 
 use super::attrs::{calibration, text, texts};
-use super::{Entry, chunks_of, report_left_out, shape_of, type_name, windowed};
-use crate::data::backends::netcdf::reader::{NcVar, join};
+use super::{Entry, chunks_of, shape_of, type_name, windowed};
+use crate::data::backends::array_file::reader::{FileVar, join, report_left_out};
 use crate::i18n::DatasetKey;
 
 /// Every numeric variable of `file`; MATLAB files have no global attributes.
@@ -99,7 +99,7 @@ fn variable(
     let dims = (shape.into_iter().enumerate())
         .map(|(i, len)| (format!("dim_{}", rank - i), len))
         .collect();
-    let var = NcVar {
+    let var = FileVar {
         path,
         data_type: type_name(&ds.dtype()?, ds.datatype()?.type_size()),
         dims,

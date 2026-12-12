@@ -167,11 +167,11 @@ mod tests {
         let kind =
             |path: &str| crate::utils::infer_store_kind_from_target(&format!("ssh://hpc/{path}"));
         for (path, expected) in [
-            ("run.nc", StoreKind::LocalNetCdf),
-            ("~/run.nc4", StoreKind::LocalNetCdf),
-            ("out.h5", StoreKind::LocalNetCdf),
-            ("out.hdf5", StoreKind::LocalNetCdf),
-            ("vars.mat", StoreKind::LocalNetCdf),
+            ("run.nc", StoreKind::NetCdf),
+            ("~/run.nc4", StoreKind::NetCdf),
+            ("out.h5", StoreKind::NetCdf),
+            ("out.hdf5", StoreKind::NetCdf),
+            ("vars.mat", StoreKind::NetCdf),
             ("gfs.t00z.pgrb2.0p25.f000", StoreKind::Grib),
             ("era.grib2", StoreKind::Grib),
             ("dem.tif", StoreKind::RemoteGeoTiff),

@@ -4,12 +4,12 @@
 //! each file's first plane is also written there as PNGs, as gribberish decodes it and as
 //! the store hands it to the plot, to look at.
 
-use crate::data::backends::netcdf::NetCdfBlockStore;
+use crate::data::backends::array_file::ArrayFileBlockStore;
 use crate::data::blocks::BlockStore;
 use crate::data::octant_block::OctantBlock;
 
 /// The first `y`, `x` plane of variable `name`, shaped `shape`.
-fn first_plane(store: &NetCdfBlockStore, name: &str, shape: &[usize]) -> OctantBlock {
+fn first_plane(store: &ArrayFileBlockStore, name: &str, shape: &[usize]) -> OctantBlock {
     let lead = vec![0; shape.len().saturating_sub(2)];
     let block = store.fetch_block(&super::plane_request(name, shape, &lead));
     block.expect(name)
@@ -59,7 +59,7 @@ fn grib_dev_files_open_and_read() {
     for name in names {
         let path = format!("{dir}/{name}");
         let bytes = std::fs::read(&path).expect("read");
-        let store = match NetCdfBlockStore::open_local(&path) {
+        let store = match ArrayFileBlockStore::open_local(&path) {
             Ok(store) => store,
             Err(e) => {
                 println!("{name}: not opened: {e}");

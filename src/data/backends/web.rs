@@ -10,8 +10,10 @@ pub enum WebFormat {
     Zarr,
     Icechunk,
     GeoTiff,
-    /// Read only in data workers (`netcdf/wasm.rs`).
+    /// Single-file array formats read only in data workers (`array_file/store_wasm.rs`).
     NetCdf,
+    /// GRIB2 files, read only in data workers (`array_file/store_wasm.rs`).
+    Grib,
     /// LiDAR point clouds, read only in data workers (`las/wasm.rs`).
     Las,
     Procedural,
@@ -32,7 +34,8 @@ impl WebFormat {
             Kind::RemoteZarr => Self::Zarr,
             Kind::RemoteIcechunk => Self::Icechunk,
             Kind::RemoteGeoTiff => Self::GeoTiff,
-            Kind::NetCdf | Kind::Grib => Self::NetCdf,
+            Kind::NetCdf => Self::NetCdf,
+            Kind::Grib => Self::Grib,
             Kind::Las => Self::Las,
             Kind::Procedural => Self::Procedural,
             Kind::LocalZarr | Kind::LocalIcechunk | Kind::LocalGeoTiff => Self::DesktopPath,
@@ -73,9 +76,9 @@ mod ops {
                 Self::GeoTiff => {
                     crate::data::backends::geotiff::wasm::inspect_wasm_remote_geotiff(uri).await
                 }
-                // Only workers open NetCDF (`worker::host::open`): no call to it here, so
-                // `hdf5-pure` stays out of the page's `.wasm`. The page asks a worker.
-                Self::NetCdf | Self::Las => crate::data::worker::inspect(source).await,
+                // Only workers open single-file array and LiDAR formats (`worker::host::open`):
+                // no call here keeps `hdf5-pure`, `gribberish`, and `las` out of the page's `.wasm`.
+                Self::NetCdf | Self::Grib | Self::Las => crate::data::worker::inspect(source).await,
                 Self::Procedural | Self::DesktopPath => return None,
             })
         }
@@ -105,7 +108,7 @@ mod ops {
                     let store = WasmGeoTiffBlockStore::get_or_create(uri).open().await?;
                     store.fetch_async(&request.slice).await
                 }
-                Self::NetCdf | Self::Las | Self::Procedural | Self::DesktopPath => {
+                Self::NetCdf | Self::Grib | Self::Las | Self::Procedural | Self::DesktopPath => {
                     request.store.fetch(&request.slice)
                 }
             }
@@ -129,11 +132,14 @@ mod ops {
                     let source = WasmIcechunkBlockStore::get_or_create(uri);
                     Ok(load_variable_coordinates(&*source, variable).await)
                 }
-                Self::GeoTiff | Self::NetCdf | Self::Las | Self::Procedural | Self::DesktopPath => {
-                    store
-                        .variable_coordinates(variable)
-                        .map_err(|e| e.to_string())
-                }
+                Self::GeoTiff
+                | Self::NetCdf
+                | Self::Grib
+                | Self::Las
+                | Self::Procedural
+                | Self::DesktopPath => store
+                    .variable_coordinates(variable)
+                    .map_err(|e| e.to_string()),
             }
         }
     }
@@ -162,7 +168,7 @@ mod tests {
             WebFormat::GeoTiff
         );
         assert_eq!(of(Kind::NetCdf, "https://x/a.nc"), WebFormat::NetCdf);
-        assert_eq!(of(Kind::Grib, "local://4/a.grib2"), WebFormat::NetCdf);
+        assert_eq!(of(Kind::Grib, "local://4/a.grib2"), WebFormat::Grib);
         assert_eq!(of(Kind::Las, "local://5/a.copc.laz"), WebFormat::Las);
         assert_eq!(
             of(Kind::Procedural, "procedural://x"),

@@ -1,8 +1,7 @@
-//! What the NetCDF backend reads of a file, whatever reads it: netCDF-C on the
-//! desktop (`c_reader.rs`), `hdf5-pure` in the browser's data workers and for
-//! MATLAB files (`pure/`). Inspection, coordinates, calibration, slicing and
-//! orientation run once over it (`inspect.rs`, `coord_scan.rs`, `coords.rs`,
-//! `slice.rs`), so a file shows the same on both.
+//! What the single-file array backend reads of a file, whatever reader backs it:
+//! netCDF-C on the desktop (`netcdf/c_reader.rs`), classic NetCDF (`netcdf/classic/`),
+//! `hdf5-pure` (`netcdf/pure/`), or GRIB2 (`grib/reader.rs`). Inspection, coordinates,
+//! calibration, slicing and orientation run once over [`ArrayFileReader`].
 
 use std::collections::HashMap;
 
@@ -11,7 +10,7 @@ use crate::data::blocks::BlockStoreError;
 
 /// One variable as its reader describes it.
 #[derive(Debug, Clone)]
-pub struct NcVar {
+pub struct FileVar {
     /// Its path from the root: `t`, or `group/t`.
     pub path: String,
     /// `float32`, `int16`, ..., `char` (`NC_CHAR`), `string`, or the kind of an
@@ -28,7 +27,7 @@ pub struct NcVar {
     pub chunks: Option<Vec<usize>>,
 }
 
-impl NcVar {
+impl FileVar {
     /// Its name within its group.
     pub fn name(&self) -> &str {
         self.path.rsplit('/').next().unwrap_or(&self.path)
@@ -62,17 +61,18 @@ pub enum Raw {
     F64(Vec<f64>),
 }
 
-pub trait NcReader {
+pub trait ArrayFileReader {
     /// The root group's attributes.
     fn global_attributes(&self) -> HashMap<String, String>;
     /// Every variable: the root's, then each group's followed by its subgroups'.
-    fn variables(&self) -> Vec<NcVar>;
+    fn variables(&self) -> Vec<FileVar>;
     /// The variable at `path`, or `None`.
-    fn variable(&self, path: &str) -> Option<NcVar>;
+    fn variable(&self, path: &str) -> Option<FileVar>;
     /// The window `start..start + count` of numeric `var`, uncalibrated.
-    fn read(&self, var: &NcVar, start: &[usize], count: &[usize]) -> Result<Raw, BlockStoreError>;
+    fn read(&self, var: &FileVar, start: &[usize], count: &[usize])
+    -> Result<Raw, BlockStoreError>;
     /// The labels of a text variable `coord_read::text_dimension` accepts.
-    fn labels(&self, var: &NcVar) -> Option<Vec<String>>;
+    fn labels(&self, var: &FileVar) -> Option<Vec<String>>;
 }
 
 /// `what` failed with `e`.
@@ -94,4 +94,20 @@ pub fn join(prefix: &str, name: &str) -> String {
         "" => name.to_owned(),
         _ => format!("{prefix}/{name}"),
     }
+}
+
+/// How many of the arrays or messages left out a warning names.
+const SHOWN_LEFT_OUT: usize = 10;
+
+/// One warning naming the arrays or messages left out for the reason `title` gives.
+pub(crate) fn report_left_out(title: crate::i18n::DatasetKey, paths: &[String]) {
+    if paths.is_empty() {
+        return;
+    }
+    let title = crate::i18n::filled(crate::i18n::tr(title), &[&paths.len()]);
+    let mut shown = paths[..paths.len().min(SHOWN_LEFT_OUT)].join(", ");
+    if paths.len() > SHOWN_LEFT_OUT {
+        shown.push_str(", ...");
+    }
+    crate::ui::toast::report(crate::ui::toast::Severity::Warning, &title, shown);
 }

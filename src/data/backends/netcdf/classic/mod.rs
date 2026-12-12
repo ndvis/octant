@@ -9,9 +9,9 @@ mod values;
 
 use std::collections::HashMap;
 
-use super::coord_read::char_labels;
-use super::pure::read_ahead::{BLOCK, RangeSource};
-use super::reader::{NcReader, NcVar, Raw, failed};
+use crate::data::backends::array_file::coord_read::char_labels;
+use crate::data::backends::array_file::reader::{ArrayFileReader, FileVar, Raw, failed};
+use crate::data::backends::range::{BLOCK, RangeSource};
 use crate::data::blocks::BlockStoreError;
 use header::{Header, NcType, Short};
 
@@ -25,7 +25,7 @@ const MAX_HEADER: u64 = 64 << 20;
 pub struct ClassicReader {
     source: Box<dyn RangeSource + Send + Sync>,
     header: Header,
-    vars: Vec<NcVar>,
+    vars: Vec<FileVar>,
     /// Bytes from one record to the next.
     recsize: u64,
 }
@@ -127,29 +127,34 @@ impl ClassicReader {
         Ok(out)
     }
 
-    fn index_of(&self, var: &NcVar) -> Result<usize, BlockStoreError> {
+    fn index_of(&self, var: &FileVar) -> Result<usize, BlockStoreError> {
         (self.vars.iter().position(|v| v.path == var.path))
             .ok_or_else(|| format!("Variable '{}' not found", var.path).into())
     }
 }
 
-impl NcReader for ClassicReader {
+impl ArrayFileReader for ClassicReader {
     fn global_attributes(&self) -> HashMap<String, String> {
         (self.header.attrs.iter())
             .map(|a| (a.name.clone(), values::text(a)))
             .collect()
     }
 
-    fn variables(&self) -> Vec<NcVar> {
+    fn variables(&self) -> Vec<FileVar> {
         self.vars.clone()
     }
 
-    fn variable(&self, path: &str) -> Option<NcVar> {
+    fn variable(&self, path: &str) -> Option<FileVar> {
         let path = path.trim_matches('/');
         self.vars.iter().find(|v| v.path == path).cloned()
     }
 
-    fn read(&self, var: &NcVar, start: &[usize], count: &[usize]) -> Result<Raw, BlockStoreError> {
+    fn read(
+        &self,
+        var: &FileVar,
+        start: &[usize],
+        count: &[usize],
+    ) -> Result<Raw, BlockStoreError> {
         let index = self.index_of(var)?;
         let bytes = self.window(index, start, count)?;
         Ok(match self.header.vars[index].ty {
@@ -158,7 +163,7 @@ impl NcReader for ClassicReader {
         })
     }
 
-    fn labels(&self, var: &NcVar) -> Option<Vec<String>> {
+    fn labels(&self, var: &FileVar) -> Option<Vec<String>> {
         let [(_, rows), (_, width)] = var.dims.as_slice() else {
             return None;
         };

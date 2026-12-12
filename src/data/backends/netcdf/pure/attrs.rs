@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use hdf5_pure::AttrValue;
 
 use crate::data::DataCalibration;
-use crate::data::backends::netcdf::reader::list;
+use crate::data::backends::array_file::reader::list;
 
 /// The text of `value`, or `None` for kinds netCDF has no text for.
 pub fn text(value: &AttrValue) -> Option<String> {

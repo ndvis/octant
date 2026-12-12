@@ -5,7 +5,6 @@
 mod attrs;
 mod mat;
 mod netcdf4;
-pub mod read_ahead;
 
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
@@ -18,12 +17,28 @@ use std::collections::HashMap;
 
 use hdf5_pure::{
     ChunkCacheConfig, ChunkIndex, Dataset, DatasetAccessProperties, File, FileAccessProperties,
-    Group, MetadataCacheConfig, Source,
+    FormatError, Group, MetadataCacheConfig, Source,
 };
 
-use super::coord_read::{char_labels, clean_label};
-use super::reader::{NcReader, NcVar, Raw, failed};
+use crate::data::backends::array_file::coord_read::{char_labels, clean_label};
+use crate::data::backends::array_file::reader::{ArrayFileReader, FileVar, Raw, failed};
+use crate::data::backends::range::RangeSource;
 use crate::data::blocks::BlockStoreError;
+
+/// Adapts any [`RangeSource`] into an [`hdf5_pure::Source`], confining `hdf5-pure` to this module.
+struct Hdf5Source<S>(S);
+
+impl<S: RangeSource> Source for Hdf5Source<S> {
+    fn len(&self) -> u64 {
+        self.0.len()
+    }
+
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<(), FormatError> {
+        self.0
+            .read_at(offset, buf)
+            .map_err(|e| FormatError::Source(e.to_string()))
+    }
+}
 
 /// Parsed metadata kept per open file: a remote one would otherwise pay a round trip per read.
 const METADATA_CACHE: usize = 16 << 20;
@@ -40,7 +55,7 @@ const CHUNKS: ChunkCacheConfig = ChunkCacheConfig::from_h5p_cache(521, CHUNK_CAC
 /// parsed chunk index and decoded chunks on its handle, so a handle per read would walk the
 /// whole chunk index again each time (the entire file, for small chunks spread through it).
 pub(super) struct Entry {
-    var: NcVar,
+    var: FileVar,
     dataset: hdf5_pure::Dataset,
 }
 
@@ -61,10 +76,11 @@ fn refusal(head: &[u8]) -> Option<&'static str> {
 
 impl PureReader {
     /// Opens the file `source` reads, `name` naming it in errors.
-    pub fn open<S: Source + Send + Sync + 'static>(
+    pub fn open<S: RangeSource + Send + Sync + 'static>(
         source: S,
         name: &str,
     ) -> Result<Self, BlockStoreError> {
+        let source = Hdf5Source(source);
         let mut head = vec![0; source.len().min(128) as usize];
         source
             .read_at(0, &mut head)
@@ -93,7 +109,7 @@ impl PureReader {
         })
     }
 
-    fn dataset(&self, var: &NcVar) -> Result<&hdf5_pure::Dataset, BlockStoreError> {
+    fn dataset(&self, var: &FileVar) -> Result<&hdf5_pure::Dataset, BlockStoreError> {
         let entry = (self.by_path.get(&var.path))
             .and_then(|&i| self.entries.get(i))
             .ok_or_else(|| format!("Variable '{}' not found", var.path))?;
@@ -101,21 +117,26 @@ impl PureReader {
     }
 }
 
-impl NcReader for PureReader {
+impl ArrayFileReader for PureReader {
     fn global_attributes(&self) -> HashMap<String, String> {
         self.globals.clone()
     }
 
-    fn variables(&self) -> Vec<NcVar> {
+    fn variables(&self) -> Vec<FileVar> {
         self.entries.iter().map(|e| e.var.clone()).collect()
     }
 
-    fn variable(&self, path: &str) -> Option<NcVar> {
+    fn variable(&self, path: &str) -> Option<FileVar> {
         let i = *self.by_path.get(path.trim_matches('/'))?;
         Some(self.entries.get(i)?.var.clone())
     }
 
-    fn read(&self, var: &NcVar, start: &[usize], count: &[usize]) -> Result<Raw, BlockStoreError> {
+    fn read(
+        &self,
+        var: &FileVar,
+        start: &[usize],
+        count: &[usize],
+    ) -> Result<Raw, BlockStoreError> {
         let ds = self.dataset(var)?;
         let start: Vec<u64> = start.iter().map(|&s| s as u64).collect();
         let count: Vec<u64> = count.iter().map(|&c| c as u64).collect();
@@ -132,7 +153,7 @@ impl NcReader for PureReader {
         })
     }
 
-    fn labels(&self, var: &NcVar) -> Option<Vec<String>> {
+    fn labels(&self, var: &FileVar) -> Option<Vec<String>> {
         let ds = self.dataset(var).ok()?;
         let labels: Vec<String> = match (var.data_type, var.dims.as_slice()) {
             ("string", [_]) => ds
@@ -200,22 +221,4 @@ pub(super) fn chunks_of(ds: &hdf5_pure::Dataset) -> Option<Vec<usize>> {
         .into_iter()
         .map(|n| usize::try_from(n).ok())
         .collect()
-}
-
-/// How many of the arrays or messages left out a warning names.
-const SHOWN_LEFT_OUT: usize = 10;
-
-/// One warning naming the arrays left out for the reason `title` gives (with their count).
-pub(crate) fn report_left_out(title: crate::i18n::DatasetKey, paths: &[String]) {
-    if paths.is_empty() {
-        return;
-    }
-    let title = crate::i18n::filled(crate::i18n::tr(title), &[&paths.len()]);
-    // The first few: a file leaving out hundreds (a GRIB file on an unsupported grid) would
-    // fill the screen. The title gives the count.
-    let mut shown = paths[..paths.len().min(SHOWN_LEFT_OUT)].join(", ");
-    if paths.len() > SHOWN_LEFT_OUT {
-        shown.push_str(", ...");
-    }
-    crate::ui::toast::report(crate::ui::toast::Severity::Warning, &title, shown);
 }

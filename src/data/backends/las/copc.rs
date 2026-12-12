@@ -11,9 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use hdf5_pure::FormatError;
-
-use crate::data::backends::netcdf::pure::read_ahead::RangeSource;
+use crate::data::backends::range::{RangeError, RangeSource};
 
 use super::bytes::{f64_at, i32_at, u64_at};
 pub use super::voxel_key::VoxelKey;
@@ -139,7 +137,7 @@ impl CopcHierarchy {
         let mut buf = vec![0u8; size];
         source
             .read_direct(offset, &mut buf)
-            .map_err(|e: FormatError| format!("Failed to read COPC hierarchy page: {e}"))?;
+            .map_err(|e: RangeError| format!("Failed to read COPC hierarchy page: {e}"))?;
         // Marked once read: a failed read is tried again by the next expansion.
         self.loaded_pages.insert(offset);
         for chunk in buf.as_chunks::<HIERARCHY_ENTRY_SIZE>().0 {

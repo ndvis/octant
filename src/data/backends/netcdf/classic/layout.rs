@@ -3,7 +3,7 @@
 
 use super::header::{Header, Var};
 use super::values;
-use crate::data::backends::netcdf::reader::NcVar;
+use crate::data::backends::array_file::reader::FileVar;
 
 /// Whether `var`'s first dimension is the record (unlimited) dimension.
 pub fn is_record(header: &Header, var: &Var) -> bool {
@@ -40,7 +40,7 @@ pub fn records(header: &Header, len: u64) -> Result<(u64, u64), String> {
 /// Every variable as the reader describes it, the record dimension `numrecs` long; an
 /// error for a dimension longer than `usize` or a variable over `u64` bytes. (A variable
 /// may outgrow the browser's 32-bit memory; only the windows read must fit, `window`.)
-pub fn describe(header: &Header, numrecs: u64) -> Result<Vec<NcVar>, String> {
+pub fn describe(header: &Header, numrecs: u64) -> Result<Vec<FileVar>, String> {
     let dim = |d: usize| {
         let (name, len) = &header.dims[d];
         let len = if *len == 0 { numrecs } else { *len };
@@ -58,8 +58,9 @@ pub fn describe(header: &Header, numrecs: u64) -> Result<Vec<NcVar>, String> {
             .ok_or_else(|| format!("'{}' is too large", v.name))?;
             let record = (v.dimids.first())
                 .is_some_and(|&d| header.dims.get(d).is_some_and(|(_, len)| *len == 0));
-            let chunks = record.then(|| super::super::reader::slice_chunks(&dims, 1));
-            Ok(NcVar {
+            let chunks =
+                record.then(|| crate::data::backends::array_file::reader::slice_chunks(&dims, 1));
+            Ok(FileVar {
                 path: v.name.clone(),
                 data_type: v.ty.name(),
                 dims,

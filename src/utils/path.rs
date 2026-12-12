@@ -97,7 +97,7 @@ pub fn infer_store_kind_from_target(target: &str) -> Result<crate::app::StoreKin
             return Ok(StoreKind::RemoteGeoTiff);
         }
         if has_ext(path_part, NETCDF_EXTS) {
-            return Ok(StoreKind::LocalNetCdf);
+            return Ok(StoreKind::NetCdf);
         }
         if is_grib_name(path_part) {
             return Ok(StoreKind::Grib);
@@ -110,7 +110,7 @@ pub fn infer_store_kind_from_target(target: &str) -> Result<crate::app::StoreKin
 
     // 3. Explicit Scheme Prefixes
     if trimmed.starts_with("netcdf://") || trimmed.starts_with("hdf5://") {
-        return Ok(StoreKind::LocalNetCdf);
+        return Ok(StoreKind::NetCdf);
     }
     if trimmed.starts_with("icechunk://") {
         return Ok(StoreKind::LocalIcechunk);
@@ -134,7 +134,7 @@ pub fn infer_store_kind_from_target(target: &str) -> Result<crate::app::StoreKin
     }
 
     if has_ext(&lower, NETCDF_EXTS) {
-        return Ok(StoreKind::LocalNetCdf);
+        return Ok(StoreKind::NetCdf);
     }
     if is_grib_name(&lower) {
         return Ok(StoreKind::Grib);
@@ -283,27 +283,27 @@ mod tests {
     fn test_infer_store_kind_from_target_supported_and_unsupported() {
         assert_eq!(
             infer_store_kind_from_target("/data/sample.nc"),
-            Ok(StoreKind::LocalNetCdf)
+            Ok(StoreKind::NetCdf)
         );
         assert_eq!(
             infer_store_kind_from_target("/data/sample.nc4"),
-            Ok(StoreKind::LocalNetCdf)
+            Ok(StoreKind::NetCdf)
         );
         assert_eq!(
             infer_store_kind_from_target("/data/sample.h5"),
-            Ok(StoreKind::LocalNetCdf)
+            Ok(StoreKind::NetCdf)
         );
         assert_eq!(
             infer_store_kind_from_target("/data/sample.hdf5"),
-            Ok(StoreKind::LocalNetCdf)
+            Ok(StoreKind::NetCdf)
         );
         assert_eq!(
             infer_store_kind_from_target("/data/sample.cdf"),
-            Ok(StoreKind::LocalNetCdf)
+            Ok(StoreKind::NetCdf)
         );
         assert_eq!(
             infer_store_kind_from_target("netcdf:///path/to/data"),
-            Ok(StoreKind::LocalNetCdf)
+            Ok(StoreKind::NetCdf)
         );
         assert_eq!(
             infer_store_kind_from_target("/path/to/dataset.zarr"),
@@ -315,7 +315,7 @@ mod tests {
         );
         assert_eq!(
             infer_store_kind_from_target("file:///data/sample.nc"),
-            Ok(StoreKind::LocalNetCdf)
+            Ok(StoreKind::NetCdf)
         );
         assert_eq!(
             infer_store_kind_from_target("file:///data/dataset.zarr"),
@@ -349,7 +349,7 @@ mod tests {
         );
         assert_eq!(
             infer_store_kind_from_target("https://example.com/model/output.nc"),
-            Ok(StoreKind::LocalNetCdf)
+            Ok(StoreKind::NetCdf)
         );
         for grib in [
             "/data/hrrr.t06z.wrfsfcf01.grib2",

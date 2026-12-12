@@ -1,19 +1,19 @@
-//! GRIB files opened as the desktop app opens them (`NetCdfBlockStore::open_local`, which
+//! GRIB files opened as the desktop app opens them (`ArrayFileBlockStore::open_local`, which
 //! sends them to the GRIB reader, never to netCDF-C), and messages too large to decode.
 
 use super::scan::is_grib;
 use super::test_files::RRFS_PEVAP;
 use super::tests::{data_vars, open, section};
-use crate::data::backends::netcdf::NetCdfBlockStore;
-use crate::data::backends::netcdf::pure::read_ahead::{RangeSource, ReadAhead};
-use crate::data::backends::netcdf::reader::NcReader;
+use crate::data::backends::array_file::ArrayFileBlockStore;
+use crate::data::backends::array_file::reader::ArrayFileReader;
+use crate::data::backends::range::{RangeSource, ReadAhead};
 use crate::data::blocks::BlockStore;
 
 /// The variables the desktop store lists for a file holding `bytes`.
 fn variables_on_disk(bytes: &[u8], name: &str) -> Vec<String> {
     let path = std::env::temp_dir().join(format!("octant_{}_{name}", std::process::id()));
     std::fs::write(&path, bytes).expect("write");
-    let store = NetCdfBlockStore::open_local(path.to_str().expect("path"));
+    let store = ArrayFileBlockStore::open_local(path.to_str().expect("path"));
     let _ = std::fs::remove_file(&path);
     let meta = store.expect("open").inspect().expect("inspect");
     meta.variables.into_iter().map(|v| v.name).collect()

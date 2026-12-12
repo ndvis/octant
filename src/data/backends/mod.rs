@@ -1,3 +1,4 @@
+pub mod array_file;
 pub mod coord_bounds;
 pub mod geotiff;
 pub mod grib;
@@ -7,20 +8,19 @@ pub mod las;
 pub mod local;
 pub mod netcdf;
 pub mod procedural;
+pub mod range;
 pub mod web;
-#[cfg(target_arch = "wasm32")]
-pub mod worker_reads;
 pub mod zarr;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod release_tests;
 
+pub use array_file::ArrayFileBlockStore;
 pub use coord_bounds::fetch_all_dimension_coordinates_for_variables;
 pub use geotiff::GeoTiffBlockStore;
 #[cfg(not(target_arch = "wasm32"))]
 pub use icechunk::IcechunkBlockStore;
 pub use las::LasBlockStore;
-pub use netcdf::NetCdfBlockStore;
 pub use procedural::ProceduralBlockStore;
 pub use zarr::{GenericZarrBlockStore, WasmZarrBlockStore, ZarrBlockStore};
 
@@ -43,7 +43,7 @@ pub fn release_stores(uri: &str) {
     icechunk::wasm::WasmIcechunkBlockStore::release(uri);
     geotiff::WasmGeoTiffBlockStore::release(uri);
     #[cfg(target_arch = "wasm32")]
-    netcdf::wasm::release(uri);
+    array_file::store_wasm::release(uri);
     #[cfg(target_arch = "wasm32")]
     las::wasm::release(uri);
     #[cfg(target_arch = "wasm32")]

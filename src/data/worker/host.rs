@@ -190,12 +190,14 @@ pub(super) async fn open(source: &DataSource) -> Opened {
     }
     OPENING.with_borrow_mut(|o| o.insert(source.clone(), Vec::new()));
     use crate::data::backends::web::WebFormat;
-    // NetCDF opens here, never through `WebFormat::inspect`, which the page links.
+    // Single-file array formats open here, never through `WebFormat::inspect`, which the page links.
     let inspected = match WebFormat::of(source) {
-        WebFormat::NetCdf => crate::data::backends::netcdf::wasm::open(source)
-            .await
-            .err()
-            .map(Err),
+        WebFormat::NetCdf | WebFormat::Grib => {
+            crate::data::backends::array_file::store_wasm::open(source)
+                .await
+                .err()
+                .map(Err)
+        }
         WebFormat::Las => crate::data::backends::las::wasm::open(source)
             .await
             .err()

@@ -42,7 +42,7 @@ pub async fn read_from_page(url: &str, read: LocalRead) -> ReadAnswer {
         .map_err(|_| "A read without its bytes".to_owned())
 }
 
-/// The local file at `url` itself, for synchronous reads (`netcdf/wasm.rs`).
+/// The local file at `url` itself, for synchronous reads (`range/worker.rs`).
 pub async fn file_from_page(url: &str) -> Result<web_sys::File, String> {
     let part = ask_page(url, LocalRead::File).await?;
     part.dyn_into()

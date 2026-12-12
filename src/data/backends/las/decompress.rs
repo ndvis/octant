@@ -2,13 +2,12 @@
 
 use std::io::Cursor;
 
-use hdf5_pure::FormatError;
 use laz::DecompressionSelection;
 use laz::record::{
     LayeredPointRecordDecompressor, RecordDecompressor, SequentialPointRecordDecompressor,
 };
 
-use crate::data::backends::netcdf::pure::read_ahead::RangeSource;
+use crate::data::backends::range::{RangeError, RangeSource};
 
 use super::header::LasHeaderInfo;
 use super::records::NodeRef;
@@ -55,7 +54,7 @@ pub fn read_chunk_bytes(
     let mut bytes = vec![0u8; len];
     source
         .read_direct(node.offset, &mut bytes)
-        .map_err(|e: FormatError| format!("Failed to read LAS/LAZ chunk: {e}"))?;
+        .map_err(|e: RangeError| format!("Failed to read LAS/LAZ chunk: {e}"))?;
     Ok(bytes)
 }
 

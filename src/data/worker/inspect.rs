@@ -1,4 +1,4 @@
-//! Inspections in a worker, for stores only workers read (NetCDF, `netcdf/wasm.rs`).
+//! Inspections in a worker, for stores only workers read (`array_file/store_wasm.rs`, `las/wasm.rs`).
 
 use super::pool::{Outcome, run};
 use super::wire::ToWorker;

@@ -1,33 +1,28 @@
 //! Synthetic minimal LAS/LAZ byte builders for unit tests (no external files needed).
 
-use hdf5_pure::{FormatError, Source};
-
-use crate::data::backends::netcdf::pure::read_ahead::RangeSource;
+use crate::data::backends::range::{RangeError, RangeSource};
 
 /// In-memory `RangeSource` for unit tests.
 pub struct MemSource(pub Vec<u8>);
 
-impl Source for MemSource {
+impl RangeSource for MemSource {
     fn len(&self) -> u64 {
         self.0.len() as u64
     }
 
-    fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<(), FormatError> {
-        let start =
-            usize::try_from(offset).map_err(|_| FormatError::Source("offset overflow".into()))?;
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<(), RangeError> {
+        let start = usize::try_from(offset).map_err(|_| RangeError::new("offset overflow"))?;
         let end = start
             .checked_add(buf.len())
-            .ok_or_else(|| FormatError::Source("end overflow".into()))?;
+            .ok_or_else(|| RangeError::new("end overflow"))?;
         let slice = self
             .0
             .get(start..end)
-            .ok_or_else(|| FormatError::Source("out of bounds".into()))?;
+            .ok_or_else(|| RangeError::new("out of bounds"))?;
         buf.copy_from_slice(slice);
         Ok(())
     }
 }
-
-impl RangeSource for MemSource {}
 
 /// Builds a tiny uncompressed LAS 1.2 format 3 file with 4 points and a WKT VLR.
 pub fn tiny_las12_format3() -> Vec<u8> {

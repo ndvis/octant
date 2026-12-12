@@ -2,9 +2,7 @@
 
 use std::io::Cursor;
 
-use hdf5_pure::FormatError;
-
-use crate::data::backends::netcdf::pure::read_ahead::RangeSource;
+use crate::data::backends::range::{RangeError, RangeSource};
 
 use super::attributes::GpsTimeKind;
 use super::bytes::{trim_nul, u16_at};
@@ -116,14 +114,14 @@ fn read_raw_header(source: &dyn RangeSource, file_size: u64) -> Result<las::raw:
     let mut size_buf = [0u8; 2];
     source
         .read_at(94, &mut size_buf)
-        .map_err(|e: FormatError| format!("Failed to read LAS header: {e}"))?;
+        .map_err(|e: RangeError| format!("Failed to read LAS header: {e}"))?;
     let header_size = u64::from(u16_at(&size_buf, 0));
     let head_len = usize::try_from(header_size.max(375).min(file_size))
         .map_err(|_| "LAS header size overflow".to_string())?;
     let mut head_buf = vec![0u8; head_len];
     source
         .read_at(0, &mut head_buf)
-        .map_err(|e: FormatError| format!("Failed to read LAS header: {e}"))?;
+        .map_err(|e: RangeError| format!("Failed to read LAS header: {e}"))?;
     if head_buf.get(0..4) != Some(LAS_SIGNATURE.as_slice()) {
         return Err("Not a LAS/LAZ file (missing 'LASF' signature)".into());
     }

@@ -12,7 +12,7 @@ use super::entry::{Entry, Item, attrs};
 use super::grid::Grids;
 use super::kind::kind;
 use super::scan::Field;
-use crate::data::backends::netcdf::reader::{NcVar, slice_chunks};
+use crate::data::backends::array_file::reader::{FileVar, slice_chunks};
 use crate::data::blocks::BlockStoreError;
 
 /// The slots (one per combination of a variable's leading dimensions, 24 bytes) a whole
@@ -112,7 +112,7 @@ fn variable(
     dims.extend([(ydim, grid.ny), (xdim, grid.nx)]);
     // Each message holds one grid, its last two dimensions.
     let chunks = slice_chunks(&dims, dims.len().saturating_sub(2));
-    let var = NcVar {
+    let var = FileVar {
         path: name,
         data_type: "float32",
         dims,

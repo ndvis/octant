@@ -1,6 +1,6 @@
 use octant::data::{
     BlockStore, SliceRequest,
-    backends::NetCdfBlockStore,
+    backends::ArrayFileBlockStore,
     coordinates::CoordinateGrid,
     procedural::{
         generate_clenshaw_curtis_2d, generate_clenshaw_curtis_coords, generate_gaussian_coords,
@@ -60,7 +60,7 @@ fn test_generate_and_load_ground_truth_clenshaw_netcdf() {
         var.put_values(&data, ..).expect("put data values");
     }
 
-    let store = NetCdfBlockStore::open_local(file_path.to_str().unwrap()).expect("open store");
+    let store = ArrayFileBlockStore::open_local(file_path.to_str().unwrap()).expect("open store");
     let request = SliceRequest::full_range("clenshaw_wave", &[ny, nx]);
     let block = store.fetch_block(&request).expect("fetch block");
 
@@ -124,7 +124,7 @@ fn test_generate_and_load_ground_truth_gaussian_netcdf() {
         var.put_values(&data, ..).expect("put data values");
     }
 
-    let store = NetCdfBlockStore::open_local(file_path.to_str().unwrap()).expect("open store");
+    let store = ArrayFileBlockStore::open_local(file_path.to_str().unwrap()).expect("open store");
     let request = SliceRequest::full_range("gaussian_wave", &[ny, nx]);
     let block = store.fetch_block(&request).expect("fetch block");
 
@@ -188,7 +188,7 @@ fn test_generate_and_load_ground_truth_stretched_regional_netcdf() {
         var.put_values(&data, ..).expect("put data values");
     }
 
-    let store = NetCdfBlockStore::open_local(file_path.to_str().unwrap()).expect("open store");
+    let store = ArrayFileBlockStore::open_local(file_path.to_str().unwrap()).expect("open store");
     let request = SliceRequest::full_range("stretched_checkerboard", &[ny, nx]);
     let block = store.fetch_block(&request).expect("fetch block");
 
@@ -257,7 +257,7 @@ fn test_generate_and_load_ground_truth_stepped_netcdf() {
         var.put_values(&data, ..).expect("put data values");
     }
 
-    let store = NetCdfBlockStore::open_local(file_path.to_str().unwrap()).expect("open store");
+    let store = ArrayFileBlockStore::open_local(file_path.to_str().unwrap()).expect("open store");
     let request = SliceRequest::full_range("stepped_stripes", &[ny, nx]);
     let block = store.fetch_block(&request).expect("fetch block");
 

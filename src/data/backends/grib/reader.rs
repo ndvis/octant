@@ -1,4 +1,4 @@
-//! A GRIB2 file read as the NetCDF backend reads any file (`NcReader`): its messages
+//! A GRIB2 file read through the single-file array seam (`array_file::ArrayFileReader`): its messages
 //! scanned once from their heads (`scan.rs`), laid out as variables (`layout.rs`), and a
 //! window decoded from the messages it covers, each read whole and only when asked.
 
@@ -9,8 +9,8 @@ use gribberish::message::read_message;
 use super::entry::{Entry, Item};
 use super::layout::layout;
 use super::scan::{Scan, scan};
-use crate::data::backends::netcdf::pure::read_ahead::RangeSource;
-use crate::data::backends::netcdf::reader::{NcReader, NcVar, Raw, failed};
+use crate::data::backends::array_file::reader::{ArrayFileReader, FileVar, Raw, failed};
+use crate::data::backends::range::RangeSource;
 use crate::data::blocks::BlockStoreError;
 use crate::data::octant_block::OctantBlock;
 use crate::i18n::DatasetKey;
@@ -54,7 +54,7 @@ impl GribReader {
         let left_out: Vec<&u64> = found.unreadable.iter().chain(&placed_twice).collect();
         if !left_out.is_empty() {
             let offsets: Vec<String> = left_out.iter().map(|o| format!("byte {o}")).collect();
-            crate::data::backends::netcdf::pure::report_left_out(
+            crate::data::backends::array_file::reader::report_left_out(
                 DatasetKey::GribMessagesLeftOut,
                 &offsets,
             );
@@ -189,20 +189,25 @@ impl Window {
     }
 }
 
-impl NcReader for GribReader {
+impl ArrayFileReader for GribReader {
     fn global_attributes(&self) -> HashMap<String, String> {
         HashMap::from([("source".to_owned(), "GRIB2".to_owned())])
     }
 
-    fn variables(&self) -> Vec<NcVar> {
+    fn variables(&self) -> Vec<FileVar> {
         self.entries.iter().map(|e| e.var.clone()).collect()
     }
 
-    fn variable(&self, path: &str) -> Option<NcVar> {
+    fn variable(&self, path: &str) -> Option<FileVar> {
         self.entry(path).map(|e| e.var.clone())
     }
 
-    fn read(&self, var: &NcVar, start: &[usize], count: &[usize]) -> Result<Raw, BlockStoreError> {
+    fn read(
+        &self,
+        var: &FileVar,
+        start: &[usize],
+        count: &[usize],
+    ) -> Result<Raw, BlockStoreError> {
         let entry = self
             .entry(&var.path)
             .ok_or_else(|| format!("No variable '{}' in '{}'", var.path, self.name))?;
@@ -220,7 +225,7 @@ impl NcReader for GribReader {
         }
     }
 
-    fn labels(&self, _var: &NcVar) -> Option<Vec<String>> {
+    fn labels(&self, _var: &FileVar) -> Option<Vec<String>> {
         None
     }
 }

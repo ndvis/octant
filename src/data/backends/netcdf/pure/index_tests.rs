@@ -4,8 +4,8 @@
 use hdf5_pure::{ChunkIndex, FileBuilder};
 
 use super::PureReader;
-use super::read_ahead::ReadAhead;
 use crate::data::backends::netcdf::test_support::{TempNc, netcdf_lock};
+use crate::data::backends::range::ReadAhead;
 
 /// The open file's dataset holding `path`.
 fn dataset<'a>(reader: &'a PureReader, path: &str) -> &'a hdf5_pure::Dataset {
@@ -52,8 +52,15 @@ fn other_chunk_indexes_keep_theirs() {
     let v = dataset(&reader, "v");
     assert!(!matches!(v.chunk_index(), Ok(Some(ChunkIndex::BTreeV1))));
     assert!(v.chunk_cache_config().index_cache_enabled());
-    let var = super::NcReader::variable(&reader, "v").expect("v");
-    let read = super::NcReader::read(&reader, &var, &[2, 4], &[2, 4]).expect("read");
+    let var = crate::data::backends::array_file::reader::ArrayFileReader::variable(&reader, "v")
+        .expect("v");
+    let read = crate::data::backends::array_file::reader::ArrayFileReader::read(
+        &reader,
+        &var,
+        &[2, 4],
+        &[2, 4],
+    )
+    .expect("read");
     let super::Raw::F32(read) = read else {
         panic!("float32 values");
     };
