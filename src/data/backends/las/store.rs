@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
-use crate::data::backends::netcdf::pure::read_ahead::RangeSource;
+use crate::data::backends::range::RangeSource;
 use crate::data::blocks::{BlockStore, BlockStoreError};
 use crate::data::octant_block::OctantBlock;
 use crate::data::slice_request::SliceRequest;
@@ -90,25 +90,12 @@ impl LasBlockStore {
             || lower.starts_with("az://")
         {
             let url = crate::utils::remote::s3_to_https(trimmed);
-            let runtime = crate::utils::executor::get_shared_tokio_rt();
-            let len = runtime.block_on(crate::data::backends::http::fetch_url_size(&url))?;
-            Arc::new(
-                crate::data::backends::netcdf::pure::read_ahead::ReadAhead::new(
-                    len,
-                    move |offset, length| {
-                        let req =
-                            crate::data::backends::http::fetch_url_byte_range(&url, offset, length);
-                        runtime
-                            .block_on(req)
-                            .map_err(hdf5_pure::FormatError::Source)
-                    },
-                ),
-            )
+            Arc::new(crate::data::backends::range::open_http(&url)?)
         } else {
             let expanded = crate::utils::path::expand_tilde(trimmed);
             let file = std::fs::File::open(&expanded)
                 .map_err(|e| format!("Failed to open '{}': {e}", expanded.display()))?;
-            Arc::new(hdf5_pure::ReadSeekSource::new(file)?)
+            Arc::new(crate::data::backends::range::FileSource::new(file)?)
         };
         Self::from_source(source, name)
     }

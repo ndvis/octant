@@ -2,40 +2,38 @@
 //! GRIB2 files (`backends/grib/`) and remote (`http(s)://`, `s3://`) files through the
 //! readers of any byte source, the remote ones read by ranged requests.
 
-use super::c_reader::CReader;
 use super::open::{Shared, open_path, open_source};
-use super::pure::read_ahead::{RangeSource, ReadAhead};
-use super::reader::NcReader;
+use super::reader::ArrayFileReader;
+use crate::data::backends::netcdf::c_reader::CReader;
+use crate::data::backends::range::{RangeSource, open_http};
 use crate::data::blocks::BlockStoreError;
 
 #[derive(Clone)]
-pub struct NetCdfBlockStore {
+pub struct ArrayFileBlockStore {
     pub(crate) file_path: String,
-    /// The file open in `hdf5-pure` (`.mat` files); netCDF files are opened by netCDF-C
-    /// per read.
+    /// The file open in a pure-Rust reader (GRIB2, MATLAB v7.3, or remote); local NetCDF
+    /// files are opened by netCDF-C per read.
     pure: Option<Shared>,
 }
 
-impl std::fmt::Debug for NetCdfBlockStore {
+impl std::fmt::Debug for ArrayFileBlockStore {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("NetCdfBlockStore")
+        f.debug_struct("ArrayFileBlockStore")
             .field("file_path", &self.file_path)
             .finish()
     }
 }
 
-/// Whether the file at `path` is one netCDF-C does not read: a MATLAB file (`MATLAB 7.3
-/// MAT-file`, or an older one, which `hdf5-pure`'s reader refuses with its reason) or a
-/// GRIB file.
+/// Whether the file at `path` is one netCDF-C does not read (GRIB2 or MATLAB).
 fn is_pure_only(path: &std::path::Path) -> bool {
     use std::io::Read;
-    let bytes = crate::data::backends::grib::SIGNATURE_BYTES;
+    let bytes = super::sniff::SNIFF_BYTES;
     let mut head = Vec::with_capacity(bytes);
     let read = std::fs::File::open(path).and_then(|f| f.take(bytes as u64).read_to_end(&mut head));
-    read.is_ok() && (head.starts_with(b"MATLAB") || crate::data::backends::grib::is_grib(&head))
+    read.is_ok() && super::sniff::sniff(&head).is_pure_only()
 }
 
-impl NetCdfBlockStore {
+impl ArrayFileBlockStore {
     /// Opens a NetCDF, HDF5 or MATLAB v7.3 dataset from a local filesystem path, or a
     /// NetCDF-4/HDF5 one from an `http(s)` URL.
     pub fn open_local(path: &str) -> Result<Self, BlockStoreError> {
@@ -81,9 +79,9 @@ impl NetCdfBlockStore {
         Ok(Self { file_path, pure })
     }
 
-    /// The file at `path` read by `hdf5-pure`, whatever it holds, for the parity tests.
+    /// The file at `path` read by the pure-Rust readers, whatever it holds, for parity tests.
     #[cfg(test)]
-    pub(super) fn open_pure(path: &str) -> Result<Self, BlockStoreError> {
+    pub(crate) fn open_pure(path: &str) -> Result<Self, BlockStoreError> {
         let pure = Some(open_path(path)?);
         Ok(Self {
             file_path: path.to_owned(),
@@ -98,7 +96,7 @@ impl NetCdfBlockStore {
     /// Runs `f` on the file's reader.
     pub(super) fn with_reader<R>(
         &self,
-        f: impl FnOnce(&dyn NcReader) -> Result<R, BlockStoreError>,
+        f: impl FnOnce(&dyn ArrayFileReader) -> Result<R, BlockStoreError>,
     ) -> Result<R, BlockStoreError> {
         match &self.pure {
             Some(reader) => f(reader.as_ref()),
@@ -109,11 +107,10 @@ impl NetCdfBlockStore {
 
 /// The remote file at `url`, `name` naming it in errors; a GRIB file through its sidecar
 /// index when it has one (`grib::sidecar_offsets`), its messages' heads read in parallel.
-pub(super) fn open_remote(url: &str, name: &str) -> Result<Shared, BlockStoreError> {
-    let source = http_source(url)?;
+pub(crate) fn open_remote(url: &str, name: &str) -> Result<Shared, BlockStoreError> {
+    let source = open_http(url)?;
     if crate::utils::path::is_grib_name(&url.to_ascii_lowercase())
-        && let Some(offsets) =
-            crate::data::backends::grib::sidecar_offsets(url, hdf5_pure::Source::len(&source))
+        && let Some(offsets) = crate::data::backends::grib::sidecar_offsets(url, source.len())
     {
         use crate::data::backends::grib::GribReader;
         // An index not matching its file (rewritten since) is passed over for a scan.
@@ -121,20 +118,7 @@ pub(super) fn open_remote(url: &str, name: &str) -> Result<Shared, BlockStoreErr
             Ok(reader) => return Ok(std::sync::Arc::new(reader)),
             Err(e) => log::warn!("'{name}': its sidecar index does not fit, scanning: {e}"),
         }
-        return open_source(http_source(url)?, name);
+        return open_source(open_http(url)?, name);
     }
     open_source(source, name)
-}
-
-/// The remote file at `url`, read by ranged requests on the shared runtime through a
-/// [`ReadAhead`]. Reads come from the background pool's threads, never from the runtime's
-/// own, which `block_on` forbids.
-fn http_source(url: &str) -> Result<impl RangeSource + Send + Sync + 'static, BlockStoreError> {
-    let runtime = crate::utils::executor::get_shared_tokio_rt();
-    let len = runtime.block_on(crate::data::backends::http::fetch_url_size(url))?;
-    let url = url.to_owned();
-    Ok(ReadAhead::new(len, move |offset, length| {
-        let read = crate::data::backends::http::fetch_url_byte_range(&url, offset, length);
-        (runtime.block_on(read)).map_err(hdf5_pure::FormatError::Source)
-    }))
 }

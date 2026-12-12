@@ -10,12 +10,12 @@ use super::{
 use crate::data::backends::web::WebFormat;
 use crate::data::blocks::{BlockStore, BlockStoreError};
 
+use crate::data::backends::{array_file::ArrayFileBlockStore, procedural::ProceduralBlockStore};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::data::backends::{
     geotiff::GeoTiffBlockStore, icechunk::IcechunkBlockStore, las::LasBlockStore,
     zarr::ZarrBlockStore,
 };
-use crate::data::backends::{netcdf::NetCdfBlockStore, procedural::ProceduralBlockStore};
 
 pub struct SourceFactory;
 
@@ -54,9 +54,9 @@ impl SourceFactory {
 
             DataSourceKind::Procedural => Arc::new(ProceduralBlockStore::open(&source.uri)?),
 
-            // GRIB files are read by the NetCDF store, through `grib::GribReader`.
+            // Single-file N-D array formats (NetCDF, HDF5, MATLAB v7.3, GRIB2).
             DataSourceKind::NetCdf | DataSourceKind::Grib => {
-                Arc::new(NetCdfBlockStore::open_local(&source.uri)?)
+                Arc::new(ArrayFileBlockStore::open_local(&source.uri)?)
             }
 
             #[cfg(not(target_arch = "wasm32"))]

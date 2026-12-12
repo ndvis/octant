@@ -1,16 +1,16 @@
-//! Read-ahead for remote and browser-local files: HDF5 makes many small reads close
-//! together (object headers, heaps, B-tree nodes, small chunks), each a round trip if sent
-//! alone. Reads smaller than a block are served from aligned `BLOCK`-byte blocks, fetched
-//! once and kept (the last `KEPT` of them); larger reads go to the source as they are.
-//! Blocks missed one after another (a chunk index walked through the file, a run of
-//! chunks) are fetched several at a time, twice as many each time up to `MAX_SPAN`.
-//! A miss far from the last one (a time series' chunk and its index node, one per time
-//! row) fetches only the `PAGE`s it needs: a block there would be read for a few KB.
+//! Read-ahead for remote and browser-local files: formats like HDF5, GRIB and LAS make
+//! many small reads close together (headers, heaps, B-tree nodes, small chunks), each a
+//! round trip if sent alone. Reads smaller than a block are served from aligned `BLOCK`-byte
+//! blocks, fetched once and kept (the last `KEPT` of them); larger reads go to the source as
+//! they are. Blocks missed one after another (a chunk index walked through the file, a run of
+//! chunks) are fetched several at a time, twice as many each time up to `MAX_SPAN`. A miss
+//! far from the last one (a time series' chunk and its index node, one per time row) fetches
+//! only the `PAGE`s it needs: a block there would be read for a few KB.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use hdf5_pure::{FormatError, Source};
+use super::{RangeError, RangeSource};
 
 pub const BLOCK: u64 = 256 << 10;
 /// Blocks kept: 16 MiB.
@@ -85,7 +85,7 @@ pub struct ReadAhead<F> {
     kept: Mutex<Kept>,
 }
 
-impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> ReadAhead<F> {
+impl<F: Fn(u64, u64) -> Result<Vec<u8>, RangeError>> ReadAhead<F> {
     pub fn new(len: u64, fetch: F) -> Self {
         Self {
             len,
@@ -100,7 +100,7 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> ReadAhead<F> {
 
     /// The kept or fetched bytes holding `at` (a block or a page), and where they start;
     /// a page fetch covers `at..end` within its block.
-    fn piece(&self, at: u64, end: u64) -> Result<(Arc<[u8]>, u64), FormatError> {
+    fn piece(&self, at: u64, end: u64) -> Result<(Arc<[u8]>, u64), RangeError> {
         let (index, page) = (at / BLOCK, at / PAGE);
         let span = {
             let mut kept = self.lock();
@@ -123,11 +123,11 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> ReadAhead<F> {
         };
         let expected = length.min(self.len.saturating_sub(start));
         if expected == 0 {
-            return Err(FormatError::Source("Read past the end of the file".into()));
+            return Err(RangeError::new("Read past the end of the file"));
         }
         let bytes = (self.fetch)(start, expected)?;
         if (bytes.len() as u64) != expected {
-            return Err(FormatError::Source("Short read".into()));
+            return Err(RangeError::new("Short read"));
         }
         let mut kept = self.lock();
         let mut first = None;
@@ -140,22 +140,21 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> ReadAhead<F> {
                 None => kept.pages.keep(key, piece, KEPT_PAGES),
             }
         }
-        let first =
-            first.ok_or_else(|| FormatError::Source("Read past the end of the file".into()));
+        let first = first.ok_or_else(|| RangeError::new("Read past the end of the file"));
         Ok((first?, start))
     }
 }
 
-impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> Source for ReadAhead<F> {
+impl<F: Fn(u64, u64) -> Result<Vec<u8>, RangeError>> RangeSource for ReadAhead<F> {
     fn len(&self) -> u64 {
         self.len
     }
 
-    fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<(), FormatError> {
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<(), RangeError> {
         let end = offset
             .checked_add(buf.len() as u64)
             .filter(|&e| e <= self.len)
-            .ok_or_else(|| FormatError::Source("Read past the end of the file".into()))?;
+            .ok_or_else(|| RangeError::new("Read past the end of the file"))?;
         if buf.is_empty() {
             return Ok(());
         }
@@ -168,7 +167,7 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> Source for ReadAhead<F> {
             let from = (at - start) as usize;
             let to = (end.min(start + piece.len() as u64) - start) as usize;
             let Some(part) = piece.get(from..to).filter(|p| !p.is_empty()) else {
-                return Err(FormatError::Source("Read past the end of the file".into()));
+                return Err(RangeError::new("Read past the end of the file"));
             };
             let done = (at - offset) as usize;
             buf[done..done + part.len()].copy_from_slice(part);
@@ -176,23 +175,12 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> Source for ReadAhead<F> {
         }
         Ok(())
     }
-}
 
-/// A [`Source`] whose reads may also skip the read-ahead: reads at least a `BLOCK` apart
-/// (a classic file's records) would each fetch a page or a block and keep none for long.
-pub trait RangeSource: Source {
-    /// Fills `buf` from `offset`, straight from the file.
-    fn read_direct(&self, offset: u64, buf: &mut [u8]) -> Result<(), FormatError> {
-        self.read_at(offset, buf)
-    }
-}
-
-impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> RangeSource for ReadAhead<F> {
-    fn read_direct(&self, offset: u64, buf: &mut [u8]) -> Result<(), FormatError> {
+    fn read_direct(&self, offset: u64, buf: &mut [u8]) -> Result<(), RangeError> {
         offset
             .checked_add(buf.len() as u64)
             .filter(|&e| e <= self.len)
-            .ok_or_else(|| FormatError::Source("Read past the end of the file".into()))?;
+            .ok_or_else(|| RangeError::new("Read past the end of the file"))?;
         if buf.is_empty() {
             return Ok(());
         }
@@ -200,13 +188,9 @@ impl<F: Fn(u64, u64) -> Result<Vec<u8>, FormatError>> RangeSource for ReadAhead<
     }
 }
 
-/// A file on disk reads nothing ahead.
-#[cfg(not(target_arch = "wasm32"))]
-impl<R: std::io::Read + std::io::Seek> RangeSource for hdf5_pure::ReadSeekSource<R> {}
-
-fn copy_all(bytes: &[u8], buf: &mut [u8]) -> Result<(), FormatError> {
+fn copy_all(bytes: &[u8], buf: &mut [u8]) -> Result<(), RangeError> {
     if bytes.len() != buf.len() {
-        return Err(FormatError::Source("Short read".into()));
+        return Err(RangeError::new("Short read"));
     }
     buf.copy_from_slice(bytes);
     Ok(())

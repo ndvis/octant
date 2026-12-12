@@ -31,7 +31,7 @@ pub enum ToWorker {
         language: Language,
     },
     /// Inspect `source`, answered by `Inspected` or `Failed` with `id`: stores only a
-    /// worker reads (NetCDF, `netcdf/wasm.rs`).
+    /// worker reads (`array_file/store_wasm.rs`, `las/wasm.rs`).
     Inspect {
         id: u64,
         source: DataSource,

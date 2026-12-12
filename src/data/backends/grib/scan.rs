@@ -8,8 +8,8 @@ use gribberish::message_metadata::MessageMetadata;
 
 use super::sections::MAX_MESSAGE_BYTES;
 
-use crate::data::backends::netcdf::pure::read_ahead::{BLOCK, RangeSource};
-use crate::data::backends::netcdf::reader::failed;
+use crate::data::backends::array_file::reader::failed;
+use crate::data::backends::range::{BLOCK, RangeSource};
 use crate::data::blocks::BlockStoreError;
 
 /// Bytes read at each message; a message whose sections up to its data do not fit is

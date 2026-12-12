@@ -1,27 +1,15 @@
-//! NetCDF backend implementation for `BlockStore`.
+//! NetCDF / HDF5 / MATLAB v7.3 format readers implementing `array_file::ArrayFileReader`.
 //!
-//! The desktop reads classic NetCDF, 64-bit offset, CDF-5 and NetCDF-4/HDF5 files through
-//! netCDF-C (`c_reader.rs`); the browser reads NetCDF-4/HDF5 in its data workers and both
-//! targets read MATLAB v7.3 `.mat` files through `hdf5-pure` (`pure/`). Everything above
-//! the reader (`reader.rs`) is shared.
+//! - `c_reader.rs`: desktop netCDF-C FFI reader.
+//! - `classic/`: pure-Rust classic NetCDF (CDF-1, CDF-2, CDF-5) reader over `backends::range`.
+//! - `pure/`: pure-Rust HDF5 / NetCDF-4 / MATLAB v7.3 reader over `hdf5-pure`.
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod attrs;
 #[cfg(not(target_arch = "wasm32"))]
-mod c_reader;
+pub mod c_reader;
 pub mod classic;
-pub mod coord_read;
-pub mod coord_scan;
-pub mod coords;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod desktop;
-pub mod inspect;
-pub mod open;
 pub mod pure;
-pub mod reader;
-pub mod slice;
-#[cfg(target_arch = "wasm32")]
-pub mod wasm;
 
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
@@ -46,9 +34,3 @@ pub(crate) mod test_support;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod tests;
-
-#[cfg(not(target_arch = "wasm32"))]
-pub use desktop::NetCdfBlockStore;
-
-#[cfg(target_arch = "wasm32")]
-pub use wasm::NetCdfBlockStore;

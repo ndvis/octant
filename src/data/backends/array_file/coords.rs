@@ -1,7 +1,7 @@
 //! Coordinate extraction for NetCDF sliced hyperslabs.
 
 use super::coord_read::{group_ancestors, group_of, read_numbers_f64, text_dimension};
-use super::reader::{NcReader, NcVar};
+use super::reader::{ArrayFileReader, FileVar};
 use crate::data::block_orientation::BlockCoords;
 use crate::data::blocks::BlockStoreError;
 use crate::data::slice_request::DimensionSelection;
@@ -25,7 +25,7 @@ enum Found {
 /// `var_path`, looking for each dimension's coordinate variable from the variable's group
 /// up to the root. Text coordinates give no block coordinates.
 pub fn extract_sliced_coordinates(
-    reader: &dyn NcReader,
+    reader: &dyn ArrayFileReader,
     var_path: &str,
     dim_names: &[String],
     origin: &[usize],
@@ -49,7 +49,7 @@ pub fn extract_sliced_coordinates(
 /// The window of the numeric coordinate named `name` (or its lowercase form) nearest to
 /// `var_path`'s group, or `None` when none is found or the nearest one is text.
 fn find_coordinate(
-    reader: &dyn NcReader,
+    reader: &dyn ArrayFileReader,
     var_path: &str,
     name: &str,
     window: (usize, usize),
@@ -80,7 +80,7 @@ fn find_coordinate(
     None
 }
 
-fn classify(reader: &dyn NcReader, var: &NcVar, window: (usize, usize)) -> Found {
+fn classify(reader: &dyn ArrayFileReader, var: &FileVar, window: (usize, usize)) -> Found {
     if text_dimension(var).is_some() {
         return Found::Text;
     }
@@ -90,8 +90,8 @@ fn classify(reader: &dyn NcReader, var: &NcVar, window: (usize, usize)) -> Found
 /// The values `start..start + count` of a 1D numeric coordinate variable, and its first
 /// and last value.
 fn read_window(
-    reader: &dyn NcReader,
-    var: &NcVar,
+    reader: &dyn ArrayFileReader,
+    var: &FileVar,
     (start, count): (usize, usize),
 ) -> Result<WindowRead, BlockStoreError> {
     let [(_, dim_len)] = var.dims.as_slice() else {

@@ -58,7 +58,7 @@ into the `LayerStack`, and only plotted layers request data.
 
 | Area | Where | What | Reference |
 |---|---|---|---|
-| Sources and readers | `src/data/dataset/`, `src/data/backends/` | `DataSourceKind`, `SourceFactory`, one `BlockStore` per format; NetCDF, HDF5, MATLAB and GRIB share the `NcReader` seam (`backends/netcdf/reader.rs`) | [data.md](.agents/skills/octant-data-engine/data.md) |
+| Sources and readers | `src/data/dataset/`, `src/data/backends/` | `DataSourceKind`, `SourceFactory`, one `BlockStore` per format; single-file formats share `backends/range/` for byte I/O, and NetCDF, HDF5, MATLAB and GRIB share `ArrayFileReader` (`backends/array_file/reader.rs`) | [data.md](.agents/skills/octant-data-engine/data.md) |
 | Blocks and caching | `src/data/blocks/`, `src/data/worker/` | `BlockCache` (LRU), prefetcher, coordinate loader, memory budget; browser data workers and their job protocol | [data.md](.agents/skills/octant-data-engine/data.md) |
 | Metadata and coordinates | `src/data/metadata/`, `src/data/coordinates/`, `src/data/crs/`, `src/data/calibration/` | variables and dimensions, grids and topologies (DGGS, HEALPix), CRS discovery, scale/offset and fill values | [data.md](.agents/skills/octant-data-engine/data.md) |
 | OME-Zarr and pyramids | `src/data/ome/`, `src/data/multiscale/`, `src/app/detail/` | OME images, labels, plates; OME, GeoZarr and GeoTIFF level stacks; detail tiles | [data.md](.agents/skills/octant-data-engine/data.md) |
@@ -90,8 +90,8 @@ into the `LayerStack`, and only plotted layers request data.
 1. Write the reader in `src/data/backends/<format>/` and implement `BlockStore`
    ([store.rs](src/data/blocks/store.rs)): `backend_name`, `variables`, `inspect`,
    `variable_coordinates` (when coordinates load after the dataset opens) and `fetch_block`. A
-   file format with NetCDF-like variables can instead implement `NcReader` and reuse the NetCDF
-   backend, as GRIB does.
+   file format with NetCDF-like variables can instead implement `ArrayFileReader` and reuse
+   `backends/array_file/`, as GRIB does.
 2. Store values in `Arc<[f32]>` and index blocks in stored order through
    `src/data/block_orientation.rs`.
 3. Add one `DataSourceKind` variant ([source.rs](src/data/dataset/source.rs)), no catch-all, and

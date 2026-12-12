@@ -1,6 +1,6 @@
 use hdf5_pure::mat::{MatBuilder, Options};
 
-use crate::data::backends::netcdf::NetCdfBlockStore;
+use crate::data::backends::array_file::ArrayFileBlockStore;
 use crate::data::backends::netcdf::test_support::TempNc;
 use crate::data::blocks::BlockStore;
 use crate::data::slice_request::SliceRequest;
@@ -19,7 +19,7 @@ fn matlab_files_open_with_their_numeric_arrays() {
         .expect("c");
     mb.write(&mat.0).expect("write");
 
-    let store = NetCdfBlockStore::open_local(mat.path()).expect("open");
+    let store = ArrayFileBlockStore::open_local(mat.path()).expect("open");
     let meta = store.inspect().expect("inspect");
     let mut names: Vec<&str> = meta.variables.iter().map(|v| v.name.as_str()).collect();
     names.sort();
@@ -40,6 +40,6 @@ fn matlab_files_before_v7_3_are_refused_with_the_way_out() {
     let mut head = b"MATLAB 5.0 MAT-file, Platform: x".to_vec();
     head.resize(256, b' ');
     std::fs::write(&mat.0, head).expect("write");
-    let error = NetCdfBlockStore::open_local(mat.path()).expect_err("refused");
+    let error = ArrayFileBlockStore::open_local(mat.path()).expect_err("refused");
     assert!(error.to_string().contains("-v7.3"), "{error}");
 }

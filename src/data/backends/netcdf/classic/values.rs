@@ -3,7 +3,7 @@
 
 use super::header::{Attr, NcType};
 use crate::data::DataCalibration;
-use crate::data::backends::netcdf::reader::list;
+use crate::data::backends::array_file::reader::list;
 
 /// `bytes` of type `ty` as `f64`s (`char` as its byte values).
 pub fn numbers(ty: NcType, bytes: &[u8]) -> Vec<f64> {

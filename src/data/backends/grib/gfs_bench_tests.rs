@@ -6,24 +6,22 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use hdf5_pure::{FormatError, Source};
-
 use super::GribReader;
-use crate::data::backends::netcdf::pure::read_ahead::{RangeSource, ReadAhead};
-use crate::data::backends::netcdf::reader::NcReader;
+use crate::data::backends::array_file::reader::ArrayFileReader;
 use crate::data::backends::netcdf::test_support::Counts;
+use crate::data::backends::range::{RangeError, RangeSource, ReadAhead};
 
 const GFS: &str =
     "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20250101/00/atmos/gfs.t00z.pgrb2.0p25.f000";
 
-/// The desktop's remote source (`netcdf/desktop.rs` `http_source`), counting its fetches.
+/// The desktop's remote source (`range::open_http`), counting its fetches.
 fn counted(counts: Arc<Counts>) -> Result<impl RangeSource + Send + Sync + 'static, String> {
     let runtime = crate::utils::executor::get_shared_tokio_rt();
     let len = runtime.block_on(crate::data::backends::http::fetch_url_size(GFS))?;
     Ok(ReadAhead::new(len, move |offset, length| {
         counts.add(length);
         let read = crate::data::backends::http::fetch_url_byte_range(GFS, offset, length);
-        runtime.block_on(read).map_err(FormatError::Source)
+        runtime.block_on(read).map_err(RangeError::new)
     }))
 }
 

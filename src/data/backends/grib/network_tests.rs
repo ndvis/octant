@@ -3,13 +3,13 @@
 
 use std::time::Instant;
 
-use crate::data::backends::netcdf::NetCdfBlockStore;
+use crate::data::backends::array_file::ArrayFileBlockStore;
 use crate::data::blocks::BlockStore;
 
 /// Opens `url`, then reads the first plane of `var` (`[y, x]`); prints how long each took.
 fn open_and_read(url: &str, var: &str) -> Vec<f32> {
     let started = Instant::now();
-    let store = NetCdfBlockStore::open_local(url).expect("open");
+    let store = ArrayFileBlockStore::open_local(url).expect("open");
     let meta = store.inspect().expect("inspect");
     println!(
         "{url}: {} variables in {:?}",

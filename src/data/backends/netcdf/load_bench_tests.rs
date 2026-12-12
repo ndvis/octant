@@ -12,10 +12,10 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use super::c_reader::CReader;
-use super::inspect::inspect_reader;
-use super::open::{Shared, open_path, open_source};
-use super::pure::read_ahead::ReadAhead;
 use super::test_support::{Counts, netcdf_lock};
+use crate::data::backends::array_file::inspect::inspect_reader;
+use crate::data::backends::array_file::open::{Shared, open_path, open_source};
+use crate::data::backends::range::{RangeError, ReadAhead};
 
 const DIR: &str = "dev/test-data";
 
@@ -53,8 +53,7 @@ fn read_ahead(path: &str, counts: Arc<Counts>) -> Result<Shared, String> {
     let source = ReadAhead::new(len, move |offset, length| {
         counts.add(length);
         let mut buf = vec![0; length as usize];
-        (file.read_exact_at(&mut buf, offset))
-            .map_err(|e| hdf5_pure::FormatError::Source(e.to_string()))?;
+        (file.read_exact_at(&mut buf, offset)).map_err(RangeError::from)?;
         Ok(buf)
     });
     open_source(source, path).map_err(|e| e.to_string())
@@ -128,7 +127,10 @@ fn netcdf_load_timed() {
         warm(&path);
         if let Some(base) = std::env::var_os("OCTANT_BENCH_URL") {
             let url = format!("{}{name}", base.to_string_lossy());
-            let http = || super::desktop::open_remote(&url, name).map_err(|e| e.to_string());
+            let http = || {
+                crate::data::backends::array_file::store_desktop::open_remote(&url, name)
+                    .map_err(|e| e.to_string())
+            };
             run("pure http", &url, time_chunk, &http, false, None);
             continue;
         }

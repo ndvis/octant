@@ -3,8 +3,8 @@
 
 use super::reader::GribReader;
 use super::test_files::{HRRR_DPT_CONSTANT, RRFS_PEVAP, S2S_ANOMALY};
-use crate::data::backends::netcdf::pure::read_ahead::{RangeSource, ReadAhead};
-use crate::data::backends::netcdf::reader::{NcReader, NcVar, Raw};
+use crate::data::backends::array_file::reader::{ArrayFileReader, FileVar, Raw};
+use crate::data::backends::range::{RangeSource, ReadAhead};
 
 /// `bytes` read through the read-ahead, as browser and remote files are.
 pub(super) fn source(bytes: Vec<u8>) -> Box<dyn RangeSource + Send + Sync> {
@@ -20,7 +20,7 @@ pub(super) fn open(bytes: Vec<u8>) -> GribReader {
     GribReader::open(source(bytes), "test.grib2").expect("open")
 }
 
-pub(super) fn data_vars(reader: &GribReader) -> Vec<NcVar> {
+pub(super) fn data_vars(reader: &GribReader) -> Vec<FileVar> {
     (reader.variables().into_iter())
         .filter(|v| v.data_type == "float32")
         .collect()
@@ -28,7 +28,7 @@ pub(super) fn data_vars(reader: &GribReader) -> Vec<NcVar> {
 
 pub(super) fn read_f32(
     reader: &GribReader,
-    var: &NcVar,
+    var: &FileVar,
     start: &[usize],
     count: &[usize],
 ) -> Vec<f32> {

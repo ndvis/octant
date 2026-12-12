@@ -130,7 +130,9 @@ fn a_missing_dimension_id_is_an_error() {
     bytes.extend([be(0), be(0), be(5), be(16), be(0)].concat()); // attrs, float, vsize, begin
     let nc = TempNc::new("bad_dimid");
     std::fs::write(&nc.0, &bytes).expect("write");
-    let error = super::open::open_path(nc.path()).err().expect("refused");
+    let error = crate::data::backends::array_file::open::open_path(nc.path())
+        .err()
+        .expect("refused");
     assert!(error.to_string().contains("no dimension 5"), "{error}");
 }
 
@@ -171,7 +173,9 @@ fn a_header_length_past_the_file_is_an_error() {
     );
     let nc = TempNc::new("bad_name_length");
     std::fs::write(&nc.0, &bytes).expect("write");
-    let error = super::open::open_path(nc.path()).err().expect("refused");
+    let error = crate::data::backends::array_file::open::open_path(nc.path())
+        .err()
+        .expect("refused");
     assert!(error.to_string().contains("past the end"), "{error}");
 }
 
@@ -183,7 +187,7 @@ fn records_far_apart_read_only_their_bytes() {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use super::pure::read_ahead::ReadAhead;
+    use crate::data::backends::range::ReadAhead;
 
     let _lock = netcdf_lock();
     let nc = TempNc::new("far_records");
@@ -216,10 +220,13 @@ fn records_far_apart_read_only_their_bytes() {
         let range = offset as usize..(offset + length) as usize;
         Ok(file.get(range).unwrap_or_default().to_vec())
     });
-    let reader = super::open::open_source(source, "far_records").expect("open");
+    let reader =
+        crate::data::backends::array_file::open::open_source(source, "far_records").expect("open");
     let time = reader.variable("time").expect("time");
     let before = fetched.load(Ordering::SeqCst);
-    let Ok(super::reader::Raw::F64(values)) = reader.read(&time, &[0], &[4]) else {
+    let Ok(crate::data::backends::array_file::reader::Raw::F64(values)) =
+        reader.read(&time, &[0], &[4])
+    else {
         panic!("time read as f64");
     };
     assert_eq!(values, [0.0, 1.0, 2.0, 3.0]);
@@ -230,7 +237,9 @@ fn records_far_apart_read_only_their_bytes() {
     );
     let w = reader.variable("w").expect("w");
     let before = fetched.load(Ordering::SeqCst);
-    let Ok(super::reader::Raw::F32(values)) = reader.read(&w, &[0, 5], &[4, 1]) else {
+    let Ok(crate::data::backends::array_file::reader::Raw::F32(values)) =
+        reader.read(&w, &[0, 5], &[4, 1])
+    else {
         panic!("w read as f32");
     };
     assert_eq!(values, [5.0, 70_005.0, 140_005.0, 210_005.0]);
@@ -260,10 +269,12 @@ fn a_streaming_record_count_comes_from_the_file_size() {
     let mut bytes = std::fs::read(&nc.0).expect("read");
     bytes[4..8].copy_from_slice(&[0xFF; 4]);
     std::fs::write(&nc.0, &bytes).expect("write");
-    let reader = super::open::open_path(nc.path()).expect("open");
+    let reader = crate::data::backends::array_file::open::open_path(nc.path()).expect("open");
     let t = reader.variable("t").expect("t");
     assert_eq!(t.dims[0], ("time".to_owned(), 3), "three records");
-    let Ok(super::reader::Raw::F64(values)) = reader.read(&t, &[2, 2, 3], &[1, 1, 1]) else {
+    let Ok(crate::data::backends::array_file::reader::Raw::F64(values)) =
+        reader.read(&t, &[2, 2, 3], &[1, 1, 1])
+    else {
         panic!("t read as f64");
     };
     assert_eq!(values, [35.0], "the last record's last value");

@@ -18,10 +18,14 @@ This skill guides development and debugging of Octant's N-dimensional tensor ext
 ```
 Storage Backends (src/data/backends/)
 ├── http/           (Browser window.fetch / Desktop reqwest range requests)
+├── range/          (Format-neutral RangeSource, ReadAhead, FileSource, desktop HTTP & worker sync XHR/FileReaderSync)
 ├── coord_bounds/   (Unified coordinate bounds extraction & global caching)
 ├── zarr/           (Zarr v2/v3, chunk cache, async wasm HTTP streaming)
 ├── icechunk/       (Native iceberg-style repository & pure-Rust wasm client)
-├── netcdf/         (Desktop libnetcdf FFI & wasm notice handlers)
+├── array_file/     (Shared single-file N-D array store: ArrayFileReader, sniff, inspect, coords, slice, desktop & wasm stores)
+├── netcdf/         (NetCDF/HDF5/MATLAB readers: libnetcdf FFI c_reader, classic CDF-1/2/5, hdf5-pure)
+├── grib/           (GRIB2 reader implementing ArrayFileReader)
+├── las/            (LiDAR LAS/LAZ/COPC point cloud store over backends/range)
 └── procedural/     (Analytical 2D/3D/4D grids, Gaussians, HEALPix synthesis)
             │
             ▼
@@ -94,9 +98,19 @@ Every backend submodule is strictly modularized into single-responsibility files
 - **`icechunk/`**:
   - `native.rs`: Desktop `IcechunkBlockStore` connecting to S3 / local repositories via `icechunk` crate.
   - `wasm/`: Pure-Rust client (`discovery.rs`, `header.rs`, `inspect.rs`, `loader.rs`, `preload.rs`, `store.rs`) resolving manifests over HTTP.
+- **`range/`**:
+  - `mod.rs`: Format-neutral `RangeSource` trait, `RangeError`, and `BLOCK` constant.
+  - `read_ahead.rs`: `ReadAhead<F>` block/page read-ahead cache for remote and browser-local files.
+  - `file.rs` / `http.rs` (desktop): `FileSource` for local files and `open_http` for ranged `reqwest` on the shared Tokio runtime.
+  - `worker.rs` (wasm): `open_worker` for `FileReaderSync` local files (auto-released on drop) and synchronous ranged `XmlHttpRequest` with GCS CORS fallback.
+- **`array_file/`**:
+  - `reader.rs`: `ArrayFileReader` trait, `FileVar`, `Raw`, and shared `report_left_out`.
+  - `sniff.rs` / `open.rs`: Single magic-byte `sniff(head)` (`Classic`, `Grib`, `Matlab`, `Hdf5`) and `open_source`/`open_path`.
+  - `inspect.rs`, `coord_read.rs`, `coord_scan.rs`, `coords.rs`, `slice.rs`, `store_desktop.rs`, `store_wasm.rs` (`ArrayFileBlockStore`).
 - **`netcdf/`**:
-  - `desktop.rs`: Native NetCDF4 / HDF5 file reader using `libnetcdf` FFI.
-  - `inspect.rs`, `slice.rs`, `attrs.rs`, `coords.rs`, `wasm.rs`.
+  - `c_reader.rs`, `attrs.rs`: Desktop `libnetcdf` FFI reader implementing `ArrayFileReader`.
+  - `classic/`: Pure-Rust CDF-1/2/5 reader over `range::RangeSource`.
+  - `pure/`: Pure-Rust `hdf5-pure` reader (netCDF-4, HDF5, MATLAB v7.3) with `Hdf5Source<S>` confining `hdf5_pure` to this module.
 - **`procedural/`**:
   - `store.rs`: Synthetic procedural datasets (Wave Packets, Gaussian Spheres, Stepped Resolutions, Regional Grids).
   - `slice_2d.rs`, `slice_3d.rs`, `healpix.rs`, `healpix_meta.rs`, `inspect.rs`.

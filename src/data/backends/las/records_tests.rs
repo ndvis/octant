@@ -48,21 +48,27 @@ struct CountingSource {
     chunk_reads: std::sync::atomic::AtomicUsize,
 }
 
-impl hdf5_pure::Source for CountingSource {
+impl crate::data::backends::range::RangeSource for CountingSource {
     fn len(&self) -> u64 {
-        hdf5_pure::Source::len(&self.inner)
+        self.inner.len()
     }
 
-    fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<(), hdf5_pure::FormatError> {
-        hdf5_pure::Source::read_at(&self.inner, offset, buf)
+    fn read_at(
+        &self,
+        offset: u64,
+        buf: &mut [u8],
+    ) -> Result<(), crate::data::backends::range::RangeError> {
+        self.inner.read_at(offset, buf)
     }
-}
 
-impl crate::data::backends::netcdf::pure::read_ahead::RangeSource for CountingSource {
-    fn read_direct(&self, offset: u64, buf: &mut [u8]) -> Result<(), hdf5_pure::FormatError> {
+    fn read_direct(
+        &self,
+        offset: u64,
+        buf: &mut [u8],
+    ) -> Result<(), crate::data::backends::range::RangeError> {
         self.chunk_reads
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        hdf5_pure::Source::read_at(&self.inner, offset, buf)
+        self.inner.read_at(offset, buf)
     }
 }
 

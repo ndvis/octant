@@ -4,10 +4,10 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use super::coord_scan::extract_dimension_coordinates;
-use super::reader::{NcReader, NcVar};
+use super::reader::{ArrayFileReader, FileVar};
 use crate::data::metadata::{DatasetMetadata, VariableInfo};
 
-fn variable_info(var: &NcVar, global_attrs: &HashMap<String, String>) -> VariableInfo {
+fn variable_info(var: &FileVar, global_attrs: &HashMap<String, String>) -> VariableInfo {
     let attributes = (*var.attributes).clone();
     let shape: Vec<u64> = var.shape().map(|len| len as u64).collect();
     let data_type = var.data_type.to_string();
@@ -37,7 +37,7 @@ fn variable_info(var: &NcVar, global_attrs: &HashMap<String, String>) -> Variabl
 }
 
 /// The metadata of the file `reader` reads, named by its title or else by `file_path`.
-pub fn inspect_reader(reader: &dyn NcReader, file_path: &str) -> DatasetMetadata {
+pub fn inspect_reader(reader: &dyn ArrayFileReader, file_path: &str) -> DatasetMetadata {
     let global_attrs = reader.global_attributes();
     let nc_vars = reader.variables();
     let mut variables: Vec<VariableInfo> = (nc_vars.iter())

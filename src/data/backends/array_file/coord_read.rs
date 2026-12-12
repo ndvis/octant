@@ -1,15 +1,15 @@
 //! Reading NetCDF coordinate variables: numbers as calibrated `f64`, text (`NC_STRING`, or
 //! `NC_CHAR` shaped `(dim, strlen)`) as labels.
 
-use super::reader::{NcReader, NcVar, Raw};
+use super::reader::{ArrayFileReader, FileVar, Raw};
 use crate::data::CoordValues;
 use crate::data::blocks::BlockStoreError;
 
 /// Reads the window `start..start + count` of a numeric variable as `f64`, applying CF scale,
 /// offset and masking.
 pub fn read_numbers_f64(
-    reader: &dyn NcReader,
-    var: &NcVar,
+    reader: &dyn ArrayFileReader,
+    var: &FileVar,
     start: &[usize],
     count: &[usize],
 ) -> Result<Vec<f64>, BlockStoreError> {
@@ -29,7 +29,7 @@ pub fn read_numbers_f64(
 }
 
 /// The whole of a 1D numeric coordinate variable, kept as start and step when evenly spaced.
-pub fn read_number_coordinate(reader: &dyn NcReader, var: &NcVar) -> Option<CoordValues> {
+pub fn read_number_coordinate(reader: &dyn ArrayFileReader, var: &FileVar) -> Option<CoordValues> {
     let [(_, len)] = var.dims.as_slice() else {
         return None;
     };
@@ -39,7 +39,7 @@ pub fn read_number_coordinate(reader: &dyn NcReader, var: &NcVar) -> Option<Coor
 
 /// The dimension a text variable would label, from its metadata alone: a 1D `NC_STRING`
 /// variable, or an `NC_CHAR` variable shaped `(dim, strlen)`. `None` for anything else.
-pub fn text_dimension(var: &NcVar) -> Option<&str> {
+pub fn text_dimension(var: &FileVar) -> Option<&str> {
     match (var.data_type, var.dims.as_slice()) {
         ("string", [(dim, _)]) => Some(dim),
         ("char", [(dim, _), (_, strlen)]) if *strlen > 0 => Some(dim),

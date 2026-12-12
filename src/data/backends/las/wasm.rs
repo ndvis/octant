@@ -1,7 +1,7 @@
 //! Browser data-worker LAS / LAZ / COPC store (`wasm32`).
 //!
 //! A data worker opens the file (`open`, from `data::worker::host`, reading it through
-//! `backends::worker_reads`) and runs the page's point jobs on it (`data::worker::points`).
+//! `backends::range`) and runs the page's point jobs on it (`data::worker::points`).
 //! On the page the store only says it serves points.
 
 use std::cell::RefCell;
@@ -60,11 +60,8 @@ pub async fn open(source: &DataSource) -> Result<(), String> {
         .next()
         .filter(|s| !s.is_empty())
         .unwrap_or(&uri);
-    let source = crate::data::backends::worker_reads::open(&uri).await?;
-    let store = LasBlockStore::from_source(Arc::new(source), name).map_err(|e| {
-        crate::data::backends::worker_reads::release(&uri);
-        e.to_string()
-    })?;
+    let source = crate::data::backends::range::open_worker(&uri).await?;
+    let store = LasBlockStore::from_source(Arc::new(source), name).map_err(|e| e.to_string())?;
     OPEN.with_borrow_mut(|o| o.insert(uri, Arc::new(store)));
     Ok(())
 }
@@ -73,7 +70,6 @@ pub async fn open(source: &DataSource) -> Result<(), String> {
 pub fn release(uri: &str) {
     let uri = uri.trim_end_matches('/');
     OPEN.with_borrow_mut(|o| o.remove(uri));
-    crate::data::backends::worker_reads::release(uri);
 }
 
 impl BlockStore for WasmLasBlockStore {

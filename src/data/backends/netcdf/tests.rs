@@ -48,7 +48,7 @@ fn test_create_and_read_netcdf() {
         temp_var.put_values(&data, ..).expect("put temp data");
     }
 
-    // Open with NetCdfBlockStore
+    // Open with ArrayFileBlockStore
     let store = super::test_support::Parity::open(&path_str).expect("open store");
     let vars = store.variables().expect("get variables");
     assert!(vars.contains(&"temperature".to_string()));
@@ -259,7 +259,8 @@ fn remote_netcdf_opens() {
     ];
     for (url, name, shape) in files {
         let started = std::time::Instant::now();
-        let store = super::NetCdfBlockStore::open_local(url).expect("open");
+        let store =
+            crate::data::backends::array_file::ArrayFileBlockStore::open_local(url).expect("open");
         let meta = store.inspect().expect("inspect");
         let var = meta.variables.iter().find(|v| v.name == name).expect(name);
         let block = store

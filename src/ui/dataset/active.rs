@@ -54,7 +54,7 @@ fn store_badge(kind: StoreKind) -> (Icon, &'static str, IconTone) {
         StoreKind::RemoteGeoTiff | StoreKind::LocalGeoTiff => {
             (Icon::Folder, "GeoTIFF", IconTone::Success)
         }
-        StoreKind::LocalNetCdf => (Icon::Folder, "NetCDF", IconTone::Muted),
+        StoreKind::NetCdf => (Icon::Folder, "NetCDF", IconTone::Muted),
         StoreKind::Grib => (Icon::Folder, "GRIB2", IconTone::Muted),
         StoreKind::Las => (Icon::PlotPointCloud, "LiDAR", IconTone::Accent),
         StoreKind::ProceduralVolume4D => (

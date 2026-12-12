@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::data::backends::netcdf::reader::NcVar;
+use crate::data::backends::array_file::reader::FileVar;
 
 /// Attributes from `(name, value)` pairs.
 pub fn attrs(pairs: &[(&str, &str)]) -> HashMap<String, String> {
@@ -29,14 +29,14 @@ pub enum Item {
 
 /// One variable and its values.
 pub struct Entry {
-    pub var: NcVar,
+    pub var: FileVar,
     pub item: Item,
 }
 
 impl Entry {
     /// The 1D coordinate `name` along its own dimension.
     pub fn coordinate(name: &str, values: Arc<[f64]>, attrs: HashMap<String, String>) -> Self {
-        let var = NcVar {
+        let var = FileVar {
             path: name.to_owned(),
             data_type: "float64",
             dims: vec![(name.to_owned(), values.len())],
@@ -50,7 +50,7 @@ impl Entry {
 
     /// The scalar grid mapping `name`.
     pub fn mapping(name: &str, attrs: HashMap<String, String>) -> Self {
-        let var = NcVar {
+        let var = FileVar {
             path: name.to_owned(),
             data_type: "int32",
             dims: Vec::new(),

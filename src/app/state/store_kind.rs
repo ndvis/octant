@@ -8,7 +8,7 @@ pub enum StoreKind {
     LocalIcechunk,
     RemoteGeoTiff,
     LocalGeoTiff,
-    LocalNetCdf,
+    NetCdf,
     Grib,
     Las,
     ProceduralVolume4D,
@@ -29,7 +29,7 @@ impl StoreKind {
             StoreKind::LocalIcechunk => crate::data::DataSourceKind::LocalIcechunk,
             StoreKind::RemoteGeoTiff => crate::data::DataSourceKind::RemoteGeoTiff,
             StoreKind::LocalGeoTiff => crate::data::DataSourceKind::LocalGeoTiff,
-            StoreKind::LocalNetCdf => crate::data::DataSourceKind::NetCdf,
+            StoreKind::NetCdf => crate::data::DataSourceKind::NetCdf,
             StoreKind::Grib => crate::data::DataSourceKind::Grib,
             StoreKind::Las => crate::data::DataSourceKind::Las,
             StoreKind::ProceduralVolume4D | StoreKind::ProceduralRandom => {
@@ -46,7 +46,7 @@ impl StoreKind {
             crate::data::DataSourceKind::LocalIcechunk => StoreKind::LocalIcechunk,
             crate::data::DataSourceKind::RemoteGeoTiff => StoreKind::RemoteGeoTiff,
             crate::data::DataSourceKind::LocalGeoTiff => StoreKind::LocalGeoTiff,
-            crate::data::DataSourceKind::NetCdf => StoreKind::LocalNetCdf,
+            crate::data::DataSourceKind::NetCdf => StoreKind::NetCdf,
             crate::data::DataSourceKind::Grib => StoreKind::Grib,
             crate::data::DataSourceKind::Las => StoreKind::Las,
             crate::data::DataSourceKind::Procedural => StoreKind::ProceduralVolume4D,
@@ -71,13 +71,13 @@ impl StoreKind {
                 if (kind == StoreKind::RemoteZarr && inf == StoreKind::RemoteIcechunk)
                     || (kind == StoreKind::RemoteZarr && inf == StoreKind::RemoteGeoTiff)
                     || (kind == StoreKind::RemoteZarr && inf == StoreKind::LocalGeoTiff)
-                    || (kind == StoreKind::RemoteZarr && inf == StoreKind::LocalNetCdf)
+                    || (kind == StoreKind::RemoteZarr && inf == StoreKind::NetCdf)
                     || (kind == StoreKind::RemoteZarr && inf == StoreKind::Grib)
                     || (kind == StoreKind::LocalZarr && inf == StoreKind::Grib)
                     || (kind == StoreKind::RemoteZarr && inf == StoreKind::Las)
                     || (kind == StoreKind::LocalZarr && inf == StoreKind::Las)
                     || (kind == StoreKind::LocalZarr && inf == StoreKind::LocalIcechunk)
-                    || (kind == StoreKind::LocalZarr && inf == StoreKind::LocalNetCdf)
+                    || (kind == StoreKind::LocalZarr && inf == StoreKind::NetCdf)
                     || (kind == StoreKind::LocalZarr && inf == StoreKind::LocalGeoTiff)
                     || (kind == StoreKind::LocalZarr && inf == StoreKind::RemoteGeoTiff)
                 {

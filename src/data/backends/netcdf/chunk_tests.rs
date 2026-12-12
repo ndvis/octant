@@ -3,12 +3,10 @@
 
 use std::sync::Arc;
 
-use hdf5_pure::{FormatError, Source};
-
-use super::open::open_source;
-use super::pure::read_ahead::RangeSource;
 use super::test_support::{Counts, TempNc, inspect, netcdf_lock};
 use crate::data::DatasetMetadata;
+use crate::data::backends::array_file::open::open_source;
+use crate::data::backends::range::{RangeError, RangeSource};
 use crate::data::blocks::BlockStore;
 
 /// The bytes of a file in memory, counting what is read of them.
@@ -17,22 +15,20 @@ struct Counted {
     read: Arc<Counts>,
 }
 
-impl Source for Counted {
+impl RangeSource for Counted {
     fn len(&self) -> u64 {
         self.bytes.len() as u64
     }
 
-    fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<(), FormatError> {
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> Result<(), RangeError> {
         let start = offset as usize;
         let part = (self.bytes.get(start..start + buf.len()))
-            .ok_or_else(|| FormatError::Source("past the end".into()))?;
+            .ok_or_else(|| RangeError::new("past the end"))?;
         buf.copy_from_slice(part);
         self.read.add(buf.len() as u64);
         Ok(())
     }
 }
-
-impl RangeSource for Counted {}
 
 /// `v(time=12, y=40, x=40)` in deflated `2 x 4 x 4` chunks: 600 of them, a
 /// chunk index of several B-tree nodes.
@@ -67,7 +63,7 @@ fn a_read_again_reads_nothing_from_the_file() {
     let again = reader.read(&var, &window.0, &window.1).expect("again");
     assert_eq!(read.bytes(), after_first, "index and chunks kept");
     assert!(
-        matches!((&first, &again), (super::reader::Raw::F32(a), super::reader::Raw::F32(b)) if a == b && a[0] == 3.0 * 1600.0)
+        matches!((&first, &again), (crate::data::backends::array_file::reader::Raw::F32(a), crate::data::backends::array_file::reader::Raw::F32(b)) if a == b && a[0] == 3.0 * 1600.0)
     );
 }
 

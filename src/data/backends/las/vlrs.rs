@@ -2,9 +2,7 @@
 
 use std::io::Cursor;
 
-use hdf5_pure::FormatError;
-
-use crate::data::backends::netcdf::pure::read_ahead::RangeSource;
+use crate::data::backends::range::{RangeError, RangeSource};
 
 use super::bytes::{trim_nul, u16_at, u64_at};
 use super::copc::CopcInfo;
@@ -101,7 +99,7 @@ pub fn read_vlrs(
         }
         source
             .read_at(pos, hdr_buf)
-            .map_err(|e: FormatError| format!("Failed to read LAS VLR header: {e}"))?;
+            .map_err(|e: RangeError| format!("Failed to read LAS VLR header: {e}"))?;
         let data_len = if is_extended {
             u64_at(hdr_buf, 20)
         } else {
@@ -121,7 +119,7 @@ pub fn read_vlrs(
             let mut full = vec![0u8; total_usize];
             source
                 .read_at(pos, &mut full)
-                .map_err(|e: FormatError| format!("Failed to read LAS VLR body: {e}"))?;
+                .map_err(|e: RangeError| format!("Failed to read LAS VLR body: {e}"))?;
             if let Ok(vlr) = las::raw::Vlr::read_from(&mut Cursor::new(&full), is_extended) {
                 vlrs.push(vlr);
             }

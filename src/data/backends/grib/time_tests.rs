@@ -4,7 +4,7 @@
 
 use super::test_files::HRRR_DPT_CONSTANT;
 use super::tests::{data_vars, open, read_f32, section};
-use crate::data::backends::netcdf::reader::{NcReader, Raw};
+use crate::data::backends::array_file::reader::{ArrayFileReader, Raw};
 
 /// The HRRR message run at `hour` (section 1's reference hour), `step` hours ahead.
 fn run(hour: u8, step: u32) -> Vec<u8> {

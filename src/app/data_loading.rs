@@ -52,7 +52,7 @@ impl OctantApp {
                     async {
                         // NetCDF opens by URL: picked or dropped files (`local://`) and remote ones.
                         let path = match store_kind {
-                            StoreKind::LocalNetCdf | StoreKind::Grib | StoreKind::Las => {
+                            StoreKind::NetCdf | StoreKind::Grib | StoreKind::Las => {
                                 !target_clone.contains("://")
                             }
                             kind => matches!(

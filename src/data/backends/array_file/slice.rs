@@ -1,9 +1,9 @@
 //! NetCDF hyperslab reading and the `BlockStore` implementation, over whichever reader the
-//! store opens (`NetCdfBlockStore::with_reader`).
+//! store opens (`ArrayFileBlockStore::with_reader`).
 
-use super::NetCdfBlockStore;
+use super::ArrayFileBlockStore;
 use super::inspect::inspect_reader;
-use super::reader::{NcReader, NcVar, Raw};
+use super::reader::{ArrayFileReader, FileVar, Raw};
 use crate::data::blocks::{BlockStore, BlockStoreError};
 use crate::data::metadata::DatasetMetadata;
 use crate::data::octant_block::OctantBlock;
@@ -11,8 +11,8 @@ use crate::data::slice_request::SliceRequest;
 
 /// Reads the window of `var` as `f32`, applying scale/offset/fill masking.
 pub fn read_variable_hyperslab_as_f32(
-    reader: &dyn NcReader,
-    var: &NcVar,
+    reader: &dyn ArrayFileReader,
+    var: &FileVar,
     start: &[usize],
     count: &[usize],
 ) -> Result<Vec<f32>, BlockStoreError> {
@@ -33,7 +33,7 @@ pub fn read_variable_hyperslab_as_f32(
     })
 }
 
-impl BlockStore for NetCdfBlockStore {
+impl BlockStore for ArrayFileBlockStore {
     fn backend_name(&self) -> &str {
         "NetCDF"
     }
@@ -68,7 +68,7 @@ struct BlockWindow {
 }
 
 /// The window `request` reads from `var` (`SliceRequest::window`).
-fn selection_window(var: &NcVar, request: &SliceRequest) -> Result<BlockWindow, BlockStoreError> {
+fn selection_window(var: &FileVar, request: &SliceRequest) -> Result<BlockWindow, BlockStoreError> {
     let lens: Vec<u64> = var.dims.iter().map(|(_, len)| *len as u64).collect();
     let (origin, shape) = request.window(&lens)?;
     let dim_names = var.dims.iter().map(|(name, _)| name.clone()).collect();
@@ -82,9 +82,9 @@ fn selection_window(var: &NcVar, request: &SliceRequest) -> Result<BlockWindow, 
 /// The block of `raw_values` read from `var` over `window`, with its window coordinates,
 /// oriented north-up and west-left.
 fn oriented_block(
-    reader: &dyn NcReader,
+    reader: &dyn ArrayFileReader,
     request: &SliceRequest,
-    var: &NcVar,
+    var: &FileVar,
     raw_values: Vec<f32>,
     window: BlockWindow,
 ) -> Result<OctantBlock, BlockStoreError> {

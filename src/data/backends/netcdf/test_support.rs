@@ -7,7 +7,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use netcdf::types::{NcTypeDescriptor, NcVariableType};
 
-use super::NetCdfBlockStore;
+use crate::data::backends::array_file::ArrayFileBlockStore;
 use crate::data::blocks::{BlockStore, BlockStoreError};
 use crate::data::metadata::DatasetMetadata;
 use crate::data::octant_block::OctantBlock;
@@ -91,15 +91,15 @@ pub fn inspect(nc: &TempNc, build: impl FnOnce(&mut netcdf::FileMut)) -> Dataset
 /// A file read by netCDF-C and by `hdf5-pure` (`pure/`) at once: every inspection and
 /// block must come out the same from both, so the browser shows what the desktop shows.
 pub struct Parity {
-    c: NetCdfBlockStore,
-    pure: NetCdfBlockStore,
+    c: ArrayFileBlockStore,
+    pure: ArrayFileBlockStore,
 }
 
 impl Parity {
     pub fn open(path: &str) -> Result<Self, BlockStoreError> {
         Ok(Self {
-            c: NetCdfBlockStore::open_local(path)?,
-            pure: NetCdfBlockStore::open_pure(path)?,
+            c: ArrayFileBlockStore::open_local(path)?,
+            pure: ArrayFileBlockStore::open_pure(path)?,
         })
     }
 }

@@ -41,7 +41,7 @@ pub(super) fn cors_url(url: &str) -> Option<String> {
 
 /// `url` as first sent: at the JSON endpoint when its bucket was blocked before.
 #[cfg(target_arch = "wasm32")]
-pub(super) fn known(url: &str) -> Cow<'_, str> {
+pub(crate) fn known(url: &str) -> Cow<'_, str> {
     let blocked = split(url).is_some_and(|(b, _)| NO_CORS.with_borrow(|s| s.contains(b)));
     match blocked.then(|| cors_url(url)).flatten() {
         Some(json) => json.into(),

@@ -2,9 +2,7 @@
 
 use std::io::Cursor;
 
-use hdf5_pure::FormatError;
-
-use crate::data::backends::netcdf::pure::read_ahead::RangeSource;
+use crate::data::backends::range::{RangeError, RangeSource};
 
 use super::header::LasHeaderInfo;
 
@@ -35,7 +33,7 @@ pub fn read_laz_chunk_table(
     let mut off_buf = [0u8; 8];
     source
         .read_at(header.offset_to_point_data, &mut off_buf)
-        .map_err(|e: FormatError| format!("Failed to read LAZ chunk table offset: {e}"))?;
+        .map_err(|e: RangeError| format!("Failed to read LAZ chunk table offset: {e}"))?;
     let table_offset = chunk_table_offset(source, header, i64::from_le_bytes(off_buf))?;
     let table_bytes = read_table_bytes(source, header, table_offset)?;
 
@@ -77,7 +75,7 @@ pub(super) fn read_table_bytes(
     let mut head = [0u8; 8];
     source
         .read_at(table_offset, &mut head)
-        .map_err(|e: FormatError| format!("Failed to read LAZ chunk table: {e}"))?;
+        .map_err(|e: RangeError| format!("Failed to read LAZ chunk table: {e}"))?;
     let chunks = u64::from(u32::from_le_bytes([head[4], head[5], head[6], head[7]]));
     let end = (header.evlr_start)
         .filter(|&at| at > table_offset)
@@ -93,7 +91,7 @@ pub(super) fn read_table_bytes(
     offset.copy_from_slice(&8i64.to_le_bytes());
     source
         .read_direct(table_offset, table)
-        .map_err(|e: FormatError| format!("Failed to read LAZ chunk table: {e}"))?;
+        .map_err(|e: RangeError| format!("Failed to read LAZ chunk table: {e}"))?;
     Ok(bytes)
 }
 
@@ -112,7 +110,7 @@ fn chunk_table_offset(
             .ok_or("LAZ file too short")?;
         source
             .read_at(at, &mut tail)
-            .map_err(|e: FormatError| format!("Failed to read LAZ chunk table offset: {e}"))?;
+            .map_err(|e: RangeError| format!("Failed to read LAZ chunk table offset: {e}"))?;
         i64::from_le_bytes(tail)
     } else {
         stored

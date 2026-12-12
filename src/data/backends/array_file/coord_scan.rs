@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::coord_read::{group_ancestors, group_of, read_number_coordinate, text_dimension};
-use super::reader::{NcReader, NcVar};
+use super::reader::{ArrayFileReader, FileVar};
 use crate::data::coordinates::naming::{is_spatial_x_name, is_spatial_y_name, is_spatial_z_name};
 use crate::data::metadata::{CoordValues, VariableInfo};
 
@@ -18,13 +18,13 @@ type GroupCoords = HashMap<String, CoordValues>;
 /// its group chain provides, and grouped coordinates fill unscoped keys still free, in group
 /// path order.
 pub fn extract_dimension_coordinates(
-    reader: &dyn NcReader,
-    nc_vars: &[NcVar],
+    reader: &dyn ArrayFileReader,
+    nc_vars: &[FileVar],
     variables: &[VariableInfo],
 ) -> HashMap<String, CoordValues> {
     let aux = auxiliary_names(variables);
     // Sorted by path, so unscoped keys shared by several groups resolve the same way every run.
-    let mut by_group: BTreeMap<&str, Vec<&NcVar>> = BTreeMap::new();
+    let mut by_group: BTreeMap<&str, Vec<&FileVar>> = BTreeMap::new();
     by_group.entry("").or_default();
     for var in nc_vars {
         by_group.entry(group_of(&var.path)).or_default().push(var);
@@ -54,7 +54,11 @@ pub fn extract_dimension_coordinates(
 
 /// The coordinates among one group's variables. Labels replace a numeric coordinate only
 /// when it is a plain `0..n-1` index, as xarray writes for dimensions it has no values for.
-fn scan_variables(reader: &dyn NcReader, vars: &[&NcVar], aux: &HashSet<String>) -> GroupCoords {
+fn scan_variables(
+    reader: &dyn ArrayFileReader,
+    vars: &[&FileVar],
+    aux: &HashSet<String>,
+) -> GroupCoords {
     let mut coords = GroupCoords::new();
     let mut labels = Vec::new();
     for var in vars {

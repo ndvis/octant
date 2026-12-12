@@ -3,8 +3,7 @@
 
 use std::cell::RefCell;
 
-use hdf5_pure::Source;
-
+use super::super::{RangeError, RangeSource};
 use super::{BLOCK, PAGE, ReadAhead};
 
 /// A file of `len` bytes and the `(offset, length)` of every fetch from it.
@@ -22,9 +21,7 @@ impl File {
         }
     }
 
-    fn ahead(
-        &self,
-    ) -> ReadAhead<impl Fn(u64, u64) -> Result<Vec<u8>, hdf5_pure::FormatError> + '_> {
+    fn ahead(&self) -> ReadAhead<impl Fn(u64, u64) -> Result<Vec<u8>, RangeError> + '_> {
         let len = self.bytes.len() as u64;
         ReadAhead::new(len, move |offset, length| {
             self.fetches.borrow_mut().push((offset, length));
@@ -33,7 +30,7 @@ impl File {
     }
 
     /// Reads `n` bytes at `offset` through `ahead` and checks them.
-    fn read(&self, ahead: &impl Source, offset: u64, n: usize) {
+    fn read(&self, ahead: &impl RangeSource, offset: u64, n: usize) {
         let mut buf = vec![0; n];
         ahead.read_at(offset, &mut buf).expect("read");
         assert_eq!(buf, self.bytes[offset as usize..offset as usize + n]);
@@ -116,15 +113,9 @@ fn overflow_and_past_eof_fail_without_fetching() {
     let mut buf = [0u8; 16];
 
     let overflow = ahead.read_at(u64::MAX, &mut buf).unwrap_err();
-    assert!(
-        matches!(&overflow, hdf5_pure::FormatError::Source(msg) if msg == "Read past the end of the file"),
-        "unexpected error: {overflow:?}"
-    );
+    assert_eq!(overflow.to_string(), "Read past the end of the file");
     let past_eof = ahead.read_at(1020, &mut buf).unwrap_err();
-    assert!(
-        matches!(&past_eof, hdf5_pure::FormatError::Source(msg) if msg == "Read past the end of the file"),
-        "unexpected error: {past_eof:?}"
-    );
+    assert_eq!(past_eof.to_string(), "Read past the end of the file");
     assert_eq!(file.count(), 0);
 }
 
@@ -142,10 +133,7 @@ fn short_read_errors_without_poisoning_cache() {
     });
     let mut buf = [0u8; 16];
     let err = ahead.read_at(0, &mut buf).unwrap_err();
-    assert!(
-        matches!(&err, hdf5_pure::FormatError::Source(msg) if msg == "Short read"),
-        "unexpected error: {err:?}"
-    );
+    assert_eq!(err.to_string(), "Short read");
     ahead.read_at(0, &mut buf).expect("retry succeeds");
     assert_eq!(buf, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
     assert_eq!(calls.get(), 2);
