@@ -104,7 +104,7 @@ fn main() {
         };
 
         let runner = eframe::WebRunner::new();
-        if let Err(e) = runner
+        match runner
             .start(
                 canvas,
                 web_options,
@@ -112,7 +112,23 @@ fn main() {
             )
             .await
         {
-            log::error!("Failed to start Octant web runner: {e:?}");
+            Ok(()) => set_loading_state(&document, "ready", None),
+            Err(e) => {
+                log::error!("Failed to start Octant web runner: {e:?}");
+                set_loading_state(&document, "error", Some("Failed to start graphics engine"));
+            }
         }
     });
+}
+
+#[cfg(target_arch = "wasm32")]
+fn set_loading_state(document: &web_sys::Document, state: &str, message: Option<&str>) {
+    if let Some(msg) = message
+        && let Some(status) = document.get_element_by_id("loading_status")
+    {
+        status.set_text_content(Some(msg));
+    }
+    if let Some(screen) = document.get_element_by_id("loading_screen") {
+        screen.set_attribute("data-state", state).ok();
+    }
 }

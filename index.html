@@ -23,27 +23,29 @@
     <style>
         :root {
             --bg-color: #121416;
-            --text-primary: #f0f6fc;
-            --text-secondary: #8b949e;
-            --track-bg: rgba(255, 255, 255, 0.08);
-            --badge-bg: rgba(255, 255, 255, 0.08);
-            --badge-border: rgba(255, 255, 255, 0.06);
-            --badge-color: #8b949e;
-            --title-color: #fbfbf2;
-            --bar-glow: rgba(56, 139, 253, 0.6);
+            --text-muted: #8d9298;
+            --grid-stroke: #8d9298;
+            --cube-top: #e6e8eb;
+            --cube-right: #a6a7a9;
+            --cube-left: #78797a;
+            --cube-stroke: #e6e8eb;
+            --line-track: rgba(141, 146, 152, 0.18);
+            --line-fill: rgba(230, 232, 235, 0.72);
+            --error-color: #f85149;
         }
 
         @media (prefers-color-scheme: light) {
             :root {
-                --bg-color: #f6f8fa;
-                --text-primary: #1f2328;
-                --text-secondary: #656d76;
-                --track-bg: rgba(0, 0, 0, 0.07);
-                --badge-bg: rgba(0, 0, 0, 0.05);
-                --badge-border: rgba(0, 0, 0, 0.08);
-                --badge-color: #656d76;
-                --title-color: #1f2328;
-                --bar-glow: rgba(56, 139, 253, 0.35);
+                --bg-color: #f8f8f8;
+                --text-muted: #5f6368;
+                --grid-stroke: #5f6368;
+                --cube-top: #121416;
+                --cube-right: #6b6d70;
+                --cube-left: #a9abae;
+                --cube-stroke: #f8f8f8;
+                --line-track: rgba(95, 99, 104, 0.16);
+                --line-fill: rgba(18, 20, 22, 0.65);
+                --error-color: #cf222e;
             }
         }
 
@@ -57,13 +59,12 @@
             margin: 0;
             padding: 0;
             background-color: var(--bg-color);
-            color: var(--text-primary);
+            color: var(--text-muted);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             overflow: hidden;
             touch-action: none;
             user-select: none;
             -webkit-user-select: none;
-            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
         #octant_canvas_anchor {
@@ -78,158 +79,201 @@
 
         #loading_screen {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             display: flex;
             align-items: center;
             justify-content: center;
             background-color: var(--bg-color);
             z-index: 100;
-            transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s ease;
+            opacity: 1;
+            transition: opacity 220ms ease-out;
             pointer-events: none;
         }
 
-        .loading-content {
+        #loading_screen[data-fade="true"] {
+            opacity: 0;
+        }
+
+        .loading-stage {
             position: relative;
-            width: 360px;
-            max-width: 85vw;
             display: flex;
             flex-direction: column;
             align-items: center;
+        }
+
+        .octant-mark {
+            width: 88px;
+            height: 88px;
+            display: block;
+            overflow: visible;
+        }
+
+        .octant-grid {
+            fill: none;
+            stroke: var(--grid-stroke);
+            stroke-opacity: 0.45;
+            stroke-width: 2.13;
+            stroke-linecap: round;
+            stroke-dasharray: 62;
+            stroke-dashoffset: 62;
+            animation: octant-draw-grid 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .octant-face {
+            stroke: var(--cube-stroke);
+            stroke-width: 2.05;
+            stroke-linejoin: round;
+            transform-origin: 128px 128px;
+            opacity: 0;
+            transform: scale(0.92);
+            animation: octant-face-in 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .octant-face-top {
+            fill: var(--cube-top);
+            animation-delay: 280ms;
+        }
+
+        .octant-face-right {
+            fill: var(--cube-right);
+            animation-delay: 360ms;
+        }
+
+        .octant-face-left {
+            fill: var(--cube-left);
+            animation-delay: 440ms;
+        }
+
+        .loading-line {
+            position: absolute;
+            top: calc(100% + 18px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 88px;
+            height: 2px;
+            border-radius: 999px;
+            background: var(--line-track);
+            overflow: hidden;
+            opacity: 0;
+            animation: octant-line-in 150ms ease-out forwards;
+        }
+
+        .loading-line::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 40%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, transparent 0%, var(--line-fill) 65%, var(--line-fill) 100%);
+            transform: translateX(-100%);
+            animation: octant-line-glide 550ms cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+        }
+
+        #loading_screen[data-state="error"] .loading-line {
+            opacity: 0;
+            animation: none;
+        }
+
+        .loading-status {
+            position: absolute;
+            top: calc(100% + 30px);
+            left: 50%;
+            transform: translateX(-50%);
+            margin: 0;
+            font-size: 12px;
+            font-weight: 400;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+            color: var(--text-muted);
+            opacity: 0;
+            transition: opacity 500ms ease-in;
+        }
+
+        #loading_screen[data-slow="true"] .loading-status,
+        #loading_screen[data-state="error"] .loading-status {
+            opacity: 1;
+        }
+
+        #loading_screen[data-state="error"] .loading-status {
+            color: var(--error-color);
+            white-space: normal;
+            max-width: 80vw;
             text-align: center;
         }
 
-        .brand-header {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 6px;
+        @keyframes octant-draw-grid {
+            from {
+                stroke-dashoffset: 62;
+                stroke-opacity: 0;
+            }
+            to {
+                stroke-dashoffset: 0;
+                stroke-opacity: 0.45;
+            }
         }
 
-        .brand-title {
-            font-size: 22px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: var(--title-color);
-            text-transform: uppercase;
-            transition: color 0.3s ease;
+        @keyframes octant-face-in {
+            from {
+                opacity: 0;
+                transform: scale(0.92);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
         }
 
-        .brand-badge {
-            font-size: 10px;
-            font-weight: 600;
-            letter-spacing: 0.06em;
-            padding: 2px 7px;
-            border-radius: 999px;
-            background: var(--badge-bg);
-            color: var(--badge-color);
-            border: 1px solid var(--badge-border);
-            transition: all 0.3s ease;
+        @keyframes octant-line-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
 
-        .loading-subtitle {
-            font-size: 13px;
-            color: var(--text-secondary);
-            margin-top: 4px;
-            margin-bottom: 24px;
-            font-weight: 400;
-            transition: color 0.3s ease;
+        @keyframes octant-line-glide {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(250%); }
         }
 
-        /* Progress Bar with Ivory -> Blue -> Orange gradient */
-        .progress-track {
-            position: relative;
-            width: 100%;
-            height: 6px;
-            background: var(--track-bg);
-            border-radius: 999px;
-            overflow: hidden;
-            margin-bottom: 18px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) inset;
-            transition: background 0.3s ease;
-        }
-
-        .progress-bar {
-            position: absolute;
-            top: 0;
-            left: 0;
-            height: 100%;
-            width: 0%;
-            border-radius: 999px;
-            background: linear-gradient(90deg, #fbfbf2 0%, #388bfd 50%, #f0883e 100%);
-            background-size: 200% 100%;
-            animation: gradient-shift 2s ease infinite, progress-pulse 1.8s ease-in-out infinite alternate;
-            box-shadow: 0 0 12px var(--bar-glow);
-            transition: width 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        @keyframes gradient-shift {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        @keyframes progress-pulse {
-            0% { opacity: 0.85; filter: brightness(1); }
-            100% { opacity: 1; filter: brightness(1.15); }
-        }
-
-        /* Backend Detector (Clean text + pulse dot) */
-        .backend-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11.5px;
-            font-weight: 500;
-            color: var(--text-secondary);
-            transition: color 0.3s ease;
-        }
-
-        .backend-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #e3b341;
-            box-shadow: 0 0 8px #e3b341;
-            animation: pulse-dot 1.5s ease-in-out infinite;
-        }
-
-        .backend-dot.webgpu {
-            background: #7B61FF;
-            box-shadow: 0 0 8px rgba(123, 97, 255, 0.7);
-        }
-
-        .backend-dot.webgl {
-            background: #D42027;
-            box-shadow: 0 0 8px rgba(212, 32, 39, 0.7);
-        }
-
-        @keyframes pulse-dot {
-            0%, 100% { transform: scale(1); opacity: 0.8; }
-            50% { transform: scale(1.25); opacity: 1; }
+        @media (prefers-reduced-motion: reduce) {
+            #loading_screen {
+                transition: none;
+            }
+            .octant-grid {
+                animation: none;
+                stroke-dashoffset: 0;
+                stroke-opacity: 0.45;
+            }
+            .octant-face {
+                animation: none;
+                opacity: 1;
+                transform: none;
+            }
+            .loading-line {
+                animation: none;
+                opacity: 1;
+            }
+            .loading-line::after {
+                animation: none;
+                width: 100%;
+                transform: none;
+                opacity: 0.35;
+            }
+            .loading-status {
+                transition: none;
+            }
         }
     </style>
 </head>
 <body>
-    <div id="loading_screen">
-        <div class="loading-content">
-            <div class="brand-header">
-                <span class="brand-title">Octant</span>
-                <span class="brand-badge">WASM</span>
-            </div>
-            <div class="loading-subtitle" id="loading_status_text">Loading scientific engine & assets...</div>
-
-            <div class="progress-track">
-                <div class="progress-bar" id="loading_progress_bar"></div>
-            </div>
-
-            <div class="backend-indicator" id="backend_indicator_pill">
-                <div class="backend-dot" id="backend_dot"></div>
-                <span id="backend_name">Detecting graphics backend...</span>
-            </div>
+    <div id="loading_screen" aria-busy="true">
+        <div class="loading-stage">
+            <svg class="octant-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true">
+                <path class="octant-grid" d="M22.43 67.05L22.43 128.0M22.43 67.05L75.21 36.57M22.43 67.05L75.21 97.52M22.43 128.0L22.43 188.95M22.43 128.0L75.21 97.52M22.43 128.0L75.21 158.48M22.43 188.95L75.21 158.48M22.43 188.95L75.21 219.43M75.21 36.57L75.21 97.52M75.21 36.57L128.0 6.1M75.21 36.57L128.0 67.05M75.21 97.52L75.21 158.48M75.21 97.52L128.0 67.05M75.21 97.52L128.0 128.0M75.21 158.48L75.21 219.43M75.21 158.48L128.0 128.0M75.21 158.48L128.0 188.95M75.21 219.43L128.0 188.95M75.21 219.43L128.0 249.9M128.0 6.1L128.0 67.05M128.0 6.1L180.79 36.57M128.0 67.05L128.0 128.0M128.0 67.05L180.79 36.57M128.0 67.05L180.79 97.52M128.0 128.0L128.0 188.95M128.0 128.0L180.79 97.52M128.0 128.0L180.79 158.48M128.0 188.95L128.0 249.9M128.0 188.95L180.79 158.48M128.0 188.95L180.79 219.43M128.0 249.9L180.79 219.43M180.79 36.57L180.79 97.52M180.79 36.57L233.57 67.05M180.79 97.52L180.79 158.48M180.79 97.52L233.57 67.05M180.79 97.52L233.57 128.0M180.79 158.48L180.79 219.43M180.79 158.48L233.57 128.0M180.79 158.48L233.57 188.95M180.79 219.43L233.57 188.95M233.57 67.05L233.57 128.0M233.57 128.0L233.57 188.95"/>
+                <polygon class="octant-face octant-face-top" points="128.00,67.05 180.79,97.52 128.00,128.00 75.21,97.52"/>
+                <polygon class="octant-face octant-face-right" points="180.79,158.48 180.79,97.52 128.00,128.00 128.00,188.95"/>
+                <polygon class="octant-face octant-face-left" points="75.21,158.48 128.00,188.95 128.00,128.00 75.21,97.52"/>
+            </svg>
+            <div class="loading-line" aria-hidden="true"></div>
+            <p class="loading-status" id="loading_status">Loading…</p>
         </div>
     </div>
 
@@ -237,76 +281,43 @@
 
     <script>
         (function() {
-            const progressBar = document.getElementById('loading_progress_bar');
-            const statusText = document.getElementById('loading_status_text');
-            const backendName = document.getElementById('backend_name');
-            const backendDot = document.getElementById('backend_dot');
-            const loadingScreen = document.getElementById('loading_screen');
+            const screen = document.getElementById('loading_screen');
+            const status = document.getElementById('loading_status');
+            if (!screen) return;
 
-            // Detect WebGPU vs WebGL2 backend
-            async function detectBackend() {
-                try {
-                    if (navigator.gpu) {
-                        const adapter = await navigator.gpu.requestAdapter();
-                        if (adapter) {
-                            backendDot.className = 'backend-dot webgpu';
-                            backendName.textContent = 'WebGPU Native Pipeline';
-                            return;
-                        }
-                    }
-                } catch (e) {
-                    console.warn('[Octant] WebGPU check fallback:', e);
+            // Only show the quiet status line if loading takes longer than the logo reveal.
+            const slowTimer = setTimeout(() => {
+                if (!screen.dataset.state) {
+                    screen.dataset.slow = 'true';
                 }
+            }, 1600);
 
-                // Fallback check for WebGL2
-                try {
-                    const canvas = document.createElement('canvas');
-                    const gl = canvas.getContext('webgl2');
-                    if (gl) {
-                        backendDot.className = 'backend-dot webgl';
-                        backendName.textContent = 'WebGL2 Compatibility';
-                        return;
-                    }
-                } catch (e) {
-                    console.warn('[Octant] WebGL2 check fallback:', e);
+            window.addEventListener('TrunkApplicationStarted', () => {
+                if (status && !screen.dataset.state) {
+                    status.textContent = 'Starting…';
                 }
-
-                backendName.textContent = 'Software Rasterizer';
-            }
-
-            detectBackend();
-
-            // Progress simulation for WASM compilation & asset download
-            let progress = 15;
-            progressBar.style.width = progress + '%';
-
-            const progressInterval = setInterval(() => {
-                if (progress < 85) {
-                    progress += Math.random() * 12 + 4;
-                    if (progress > 85) progress = 85;
-                    progressBar.style.width = progress + '%';
-                }
-            }, 180);
-
-            // Smooth fadeout when WASM application starts rendering
-            const finishLoading = () => {
-                clearInterval(progressInterval);
-                progressBar.style.width = '100%';
-                statusText.textContent = 'Engine ready';
-                
-                setTimeout(() => {
-                    if (loadingScreen) {
-                        loadingScreen.style.opacity = '0';
-                        loadingScreen.style.transform = 'scale(0.98)';
-                        setTimeout(() => loadingScreen.remove(), 500);
-                    }
-                }, 350);
-            };
-
-            // Detect when canvas receives frames or fallback to window load
-            window.addEventListener('load', () => {
-                setTimeout(finishLoading, 1200);
             });
+
+            // Rust sets data-state="ready" once eframe::WebRunner::start succeeds.
+            const observer = new MutationObserver(() => {
+                const state = screen.dataset.state;
+                if (state === 'ready') {
+                    clearTimeout(slowTimer);
+                    observer.disconnect();
+                    screen.setAttribute('aria-busy', 'false');
+                    requestAnimationFrame(() => {
+                        screen.dataset.fade = 'true';
+                        const remove = () => screen.remove();
+                        screen.addEventListener('transitionend', remove, { once: true });
+                        setTimeout(remove, 320);
+                    });
+                } else if (state === 'error') {
+                    clearTimeout(slowTimer);
+                    observer.disconnect();
+                    screen.setAttribute('aria-busy', 'false');
+                }
+            });
+            observer.observe(screen, { attributes: true, attributeFilter: ['data-state'] });
         })();
     </script>
 </body>
