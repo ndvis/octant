@@ -80,6 +80,12 @@ impl Slot {
             .flatten()
             .any(|&(layer, rect)| layer == focus.layer && rect.contains(focus.rect.center()))
     }
+
+    fn push_part(&mut self, layer: LayerId, area: Rect) {
+        if let Some(free) = self.parts.iter_mut().find(|p| p.is_none()) {
+            *free = Some((layer, area));
+        }
+    }
 }
 
 #[derive(Clone, Copy, Default)]
@@ -132,9 +138,7 @@ pub fn register(
         let regions = d.get_temp_mut_or_default::<Regions>(regions_id());
         let slot = &mut regions.drawing[region as usize];
         slot.entry.get_or_insert(entry);
-        if let Some(free) = slot.parts.iter_mut().find(|p| p.is_none()) {
-            *free = Some((layer, area));
-        }
+        slot.push_part(layer, area);
         let enter = regions.pending.is_some_and(|(r, _)| r == region);
         if enter {
             regions.pending = None;
@@ -144,6 +148,17 @@ pub fn register(
     if enter {
         entry.focus(ctx);
     }
+}
+
+/// Records that `region` also covers `area` of `layer` this frame (focus
+/// there counts as in the region), without becoming its entry or taking a
+/// pending jump: something drawn beside a region, such as the loading chip
+/// by the top bar.
+pub fn register_part(ctx: &Context, region: Region, layer: LayerId, area: Rect) {
+    ctx.data_mut(|d| {
+        let regions = d.get_temp_mut_or_default::<Regions>(regions_id());
+        regions.drawing[region as usize].push_part(layer, area);
+    });
 }
 
 fn drawn(ctx: &Context) -> [Slot; COUNT] {

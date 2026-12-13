@@ -29,7 +29,6 @@ pub fn text(key: CommonKey) -> Option<&'static str> {
         }
         CommonKey::FetchingProgress => "Recupero {} ({}%)",
         CommonKey::Abort => "Interrompi",
-        CommonKey::AbortHover => "Interrompi il trasferimento di dati in corso",
         CommonKey::Voice => "Voce",
         CommonKey::VoiceHover => "Input vocale: microfono e spettrogramma",
         CommonKey::More => "Altro",

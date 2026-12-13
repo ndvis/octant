@@ -27,7 +27,6 @@ pub fn text(key: CommonKey) -> Option<&'static str> {
         CommonKey::ToggleVariableControlsHover => "Показать/скрыть панель переменной",
         CommonKey::FetchingProgress => "Загрузка {} ({}%)",
         CommonKey::Abort => "Прервать",
-        CommonKey::AbortHover => "Прервать текущую передачу данных",
         CommonKey::Voice => "Голос",
         CommonKey::VoiceHover => "Голосовой ввод: микрофон и спектрограмма",
         CommonKey::More => "Ещё",

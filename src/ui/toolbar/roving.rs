@@ -48,6 +48,16 @@ impl Default for BarNav {
 
 impl BarNav {
     pub fn push(&mut self, response: &Response, stop: Stop) {
+        self.push_at(response, stop, response.rect.left());
+    }
+
+    /// Pushes an item drawn outside the bar as its last stop, whatever its
+    /// position (the loading chip's Stop button).
+    pub fn push_last(&mut self, response: &Response, stop: Stop) {
+        self.push_at(response, stop, f32::INFINITY);
+    }
+
+    fn push_at(&mut self, response: &Response, stop: Stop, left: f32) {
         if !response.sense.is_focusable() {
             return;
         }
@@ -56,7 +66,7 @@ impl BarNav {
         if let Some(free) = free {
             *free = Some(Item {
                 id: response.id,
-                left: response.rect.left(),
+                left,
                 stop,
             });
         }

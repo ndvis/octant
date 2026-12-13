@@ -1,5 +1,6 @@
 //! A procedural 4D store slowed down like a network, and optionally
-//! failing, for headless loading tests (`buffer_tests`, `prefetch_tests`).
+//! failing, for headless loading tests (`buffer_tests`, `prefetch_tests`,
+//! `ui/status/chip_tests`).
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -48,7 +49,7 @@ impl BlockStore for SlowStore {
 
 /// A heatmap of the procedural 4D variable over a store whose fetches take
 /// `delay`, its first step shown, one lookahead worker.
-pub(super) fn slow_app(delay: Duration) -> OctantApp {
+pub(crate) fn slow_app(delay: Duration) -> OctantApp {
     store_app(delay, None)
 }
 

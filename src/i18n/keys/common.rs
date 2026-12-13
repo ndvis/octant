@@ -29,7 +29,6 @@ crate::i18n::keys::define_keys! {
     // Fetch progress
     FetchingProgress,
     Abort,
-    AbortHover,
     // Voice input toggle
     Voice,
     VoiceHover,

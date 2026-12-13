@@ -25,7 +25,6 @@ pub fn text(key: CommonKey) -> &'static str {
         CommonKey::ToggleVariableControlsHover => "Toggle Variable Controls Panel",
         CommonKey::FetchingProgress => "Fetching {} ({}%)",
         CommonKey::Abort => "Abort",
-        CommonKey::AbortHover => "Interrupt and abort ongoing data transfer",
         CommonKey::Voice => "Voice",
         CommonKey::VoiceHover => "Voice input: microphone and spectrogram",
         CommonKey::More => "More",

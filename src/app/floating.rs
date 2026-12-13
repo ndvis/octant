@@ -27,6 +27,7 @@ impl OctantApp {
         crate::ui::plot_type::picker::show_plot_type_picker(self, &ctx);
         // Overlays anchor relative to the remaining canvas rect.
         let canvas_rect = ui.available_rect_before_wrap();
+        crate::ui::status::show_loading_hairline(self, &ctx, canvas_rect);
         self.show_floating_panels(&ctx, canvas_rect, plot_shown);
         canvas_rect
     }

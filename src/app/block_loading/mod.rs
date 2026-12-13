@@ -32,7 +32,7 @@ pub(crate) mod projection_channels;
 mod projection_channels_3d;
 pub mod projection_hash;
 #[cfg(test)]
-mod slow_store;
+pub(crate) mod slow_store;
 pub mod staging;
 pub mod step_nav;
 mod time_coverage;

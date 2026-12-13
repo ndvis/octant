@@ -23,14 +23,9 @@ fn test_overflows_only_when_the_icons_alone_do_not_fit() {
         compact: 30.0,
     };
     let widths = [w; ITEM_COUNT];
-    // Every item but Status, which the check leaves out.
-    let icons = 30.0 * (ITEM_COUNT - 1) as f32;
+    let icons = 30.0 * ITEM_COUNT as f32;
     assert!(!overflows(&widths, icons));
     assert!(overflows(&widths, icons - 1.0));
-    // A fetch's status never moves the items into the More menu.
-    let mut fetching = widths;
-    fetching[TopBarItem::Status as usize].compact = 200.0;
-    assert!(!overflows(&fetching, icons));
 }
 
 mod keys {

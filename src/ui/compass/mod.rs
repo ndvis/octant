@@ -86,6 +86,14 @@ pub(super) fn dial_rect(canvas_rect: egui::Rect, pos: Option<egui::Pos2>) -> Opt
     ))
 }
 
+/// The dial's rect on `canvas_rect` while the compass shows, wherever it
+/// was dragged (the loading chip keeps left of it).
+pub fn shown_dial(app: &OctantApp, canvas_rect: egui::Rect) -> Option<egui::Rect> {
+    (!app.hero_shown() && compass_visible(app, app.effective_canvas_plot_type()))
+        .then(|| dial_rect(canvas_rect, app.layout.compass_pos))
+        .flatten()
+}
+
 fn compass_visible(app: &OctantApp, plot_type: PlotType) -> bool {
     app.layout.compass_shown(plot_type) && is_georeferenced_plot(app, plot_type)
 }
