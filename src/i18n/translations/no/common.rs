@@ -25,7 +25,6 @@ pub fn text(key: CommonKey) -> Option<&'static str> {
         CommonKey::ToggleVariableControlsHover => "Vis/skjul variabelpanelet",
         CommonKey::FetchingProgress => "Henter {} ({}%)",
         CommonKey::Abort => "Stopp",
-        CommonKey::AbortHover => "Avbryt pågående dataoverføring",
         CommonKey::Voice => "Tale",
         CommonKey::VoiceHover => "Taleinndata: mikrofon og spektrogram",
         CommonKey::More => "Mer",

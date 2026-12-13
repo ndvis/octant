@@ -16,6 +16,9 @@
 mod actions;
 pub(crate) use actions::{AppAction, PromptMore, voice_prompt};
 mod block_loading;
+/// The slow test store, for UI tests that need a real, stoppable fetch.
+#[cfg(test)]
+pub(crate) use block_loading::slow_store;
 pub mod canvas;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod channel_blend_bench_tests;

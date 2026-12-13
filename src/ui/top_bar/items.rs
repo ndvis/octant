@@ -13,7 +13,7 @@ use crate::ui::{cache, plot_type};
 
 const BRAND_LABEL: &str = "Octant";
 
-/// Label of a toolbar-button item. Brand and Status are measured separately.
+/// Label of a toolbar-button item. Brand is measured separately.
 fn label(item: TopBarItem, app: &OctantApp, ui: &egui::Ui) -> &'static str {
     match item {
         TopBarItem::Brand => BRAND_LABEL,
@@ -22,7 +22,6 @@ fn label(item: TopBarItem, app: &OctantApp, ui: &egui::Ui) -> &'static str {
         TopBarItem::Dimensions => tr(CommonKey::Dimensions),
         TopBarItem::PlotType => app.selected.plot_type.display_name(),
         TopBarItem::Settings => tr(CommonKey::Settings),
-        TopBarItem::Status => "",
         TopBarItem::Cache => tr(CommonKey::Cache),
         TopBarItem::Voice => tr(CommonKey::Voice),
         TopBarItem::Language => crate::i18n::language().code(),
@@ -124,8 +123,6 @@ pub(super) fn show_item(
 ) {
     let (response, stop) = match item {
         TopBarItem::Brand => return show_brand(app, ui, compact, nav),
-        // Drawn by `show_contents`, which owns the fetch progress snapshot.
-        TopBarItem::Status => return,
         TopBarItem::Dataset => panel_button(Panel::Dataset, Icon::Dataset, item, app, ui, compact),
         TopBarItem::Variables => {
             panel_button(Panel::Variables, Icon::Variables, item, app, ui, compact)

@@ -64,9 +64,8 @@ impl eframe::App for OctantApp {
         } else if self.playback.is_playing && is_minimized {
             // When minimized or occluded, poll infrequently (500ms) without advancing playback or hammering the GPU.
             ctx.request_repaint_after(std::time::Duration::from_millis(500));
-        } else if self.block_prefetcher.pending_count() > 0
-            || self.coordinate_loader.pending_count() > 0
-            || self.metadata_rx.is_some()
+        } else if crate::ui::status::Loading::from_app(self).is_some()
+            || self.layout.loading_hairline.visible()
         {
             ctx.request_repaint_after(std::time::Duration::from_millis(50));
         }

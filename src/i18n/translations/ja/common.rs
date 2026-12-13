@@ -25,7 +25,6 @@ pub fn text(key: CommonKey) -> Option<&'static str> {
         CommonKey::ToggleVariableControlsHover => "変数コントロールパネルの表示切り替え",
         CommonKey::FetchingProgress => "取得中 {} ({}%)",
         CommonKey::Abort => "中止",
-        CommonKey::AbortHover => "実行中のデータ転送を中断して中止します",
         CommonKey::Voice => "音声",
         CommonKey::VoiceHover => "音声入力: マイクとスペクトログラム",
         CommonKey::More => "その他",

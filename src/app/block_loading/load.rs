@@ -227,6 +227,7 @@ impl OctantApp {
     /// Aborts all ongoing data transfers and prefetch worker threads.
     pub fn abort_current_fetch(&mut self) {
         self.block_prefetcher.abort();
+        self.layout.loading_hairline.abort();
         // What the aborted fetches free must not restart the lookahead.
         self.block_prefetcher.mute_freed();
         self.playback.is_playing = false;

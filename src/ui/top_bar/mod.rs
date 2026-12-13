@@ -10,7 +10,6 @@ mod more;
 #[cfg(test)]
 mod tests;
 
-use super::status::{self, FetchProgress};
 use crate::app::OctantApp;
 use crate::ui::keyboard::regions::Region;
 use crate::ui::toolbar::ItemWidths;
@@ -30,7 +29,6 @@ const ALL_ITEMS: [TopBarItem; ITEM_COUNT] = [
     TopBarItem::Dimensions,
     TopBarItem::PlotType,
     TopBarItem::Settings,
-    TopBarItem::Status,
     TopBarItem::Cache,
     TopBarItem::Voice,
     TopBarItem::Language,
@@ -63,15 +61,9 @@ pub fn show_top_bar(app: &mut OctantApp, ui: &mut egui::Ui) {
 }
 
 fn show_contents(app: &mut OctantApp, ui: &mut egui::Ui) {
-    let spacing = ui.spacing().item_spacing.x;
-    let progress = FetchProgress::from_app(app);
-
     let mut widths = [ItemWidths::default(); ITEM_COUNT];
     for item in ALL_ITEMS {
-        widths[item as usize] = match item {
-            TopBarItem::Status => status_widths(ui, progress, spacing),
-            _ => items::item_widths(item, app, ui),
-        };
+        widths[item as usize] = items::item_widths(item, app, ui);
     }
     let available = ui.available_width() - GROUP_GAP;
     let overflow = layout::overflows(&widths, available);
@@ -92,7 +84,7 @@ fn show_contents(app: &mut OctantApp, ui: &mut egui::Ui) {
 
     let layout = egui::Layout::right_to_left(egui::Align::Center);
     ui.with_layout(layout, |ui| {
-        show_right_group(app, ui, &mut nav, compact, overflow, progress);
+        show_right_group(app, ui, &mut nav, compact, overflow);
     });
     // Not while sliding away hidden, so focus asked for the top bar goes to
     // the strip.
@@ -102,14 +94,14 @@ fn show_contents(app: &mut OctantApp, ui: &mut egui::Ui) {
 }
 
 /// The right-aligned items, right to left: the items or the More menu
-/// holding them, then the fetch status.
+/// holding them. The loading chip's Stop button, drawn under the bar's
+/// right end, is the bar's last stop (as drawn last frame).
 fn show_right_group(
     app: &mut OctantApp,
     ui: &mut egui::Ui,
     nav: &mut BarNav,
     compact: CompactFlags,
     overflow: bool,
-    progress: Option<FetchProgress>,
 ) {
     if overflow {
         more::show_more_menu(app, ui, nav);
@@ -127,20 +119,7 @@ fn show_right_group(
             items::show_item(item, compact.get(item), app, ui, nav);
         }
     }
-    if let Some(progress) = progress {
-        ui.separator();
-        let abort = status::show_status_bar(app, ui, progress, compact.get(TopBarItem::Status));
-        nav.push(&abort, Stop::Button);
-    }
-}
-
-fn status_widths(ui: &egui::Ui, progress: Option<FetchProgress>, spacing: f32) -> ItemWidths {
-    let Some(progress) = progress else {
-        return ItemWidths::default();
-    };
-    let trailing = spacing * 2.0 + crate::ui::toolbar::SEPARATOR_WIDTH;
-    ItemWidths {
-        full: progress.width(ui, false) + trailing,
-        compact: progress.width(ui, true) + trailing,
+    if let Some(stop) = crate::ui::status::chip_stop(ui.ctx()) {
+        nav.push_last(&stop, Stop::Button);
     }
 }
