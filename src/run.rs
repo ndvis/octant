@@ -1,0 +1,116 @@
+//! Native and WebAssembly entry points for launching Octant.
+
+use crate::app::OctantApp;
+
+/// Launches Octant on the desktop.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn run() -> eframe::Result<()> {
+    let startup = crate::app::snapshot::Startup::from_args();
+    let snapshot = startup.snapshot.as_ref().map(|r| r.path.clone());
+    let size = match startup.snapshot {
+        Some(_) => crate::app::snapshot::WINDOW,
+        None => [1150.0, 720.0],
+    };
+
+    let viewport = egui::ViewportBuilder::default()
+        .with_inner_size(size)
+        .with_title(crate::app::window_title::title_in(crate::i18n::language()));
+    // macOS keeps the app bundle's .icns in the Dock: eframe leaves the Dock icon alone for an
+    // empty icon, and would otherwise put its own egui icon (no icon) or this edge-to-edge one there.
+    #[cfg(target_os = "macos")]
+    let viewport = viewport.with_icon(egui::IconData::default());
+    // The taskbar icon on Windows and Linux.
+    #[cfg(not(target_os = "macos"))]
+    let viewport = match eframe::icon_data::from_png_bytes(include_bytes!(
+        "../assets/brand/png/octant-app-icon-512.png"
+    )) {
+        Ok(icon) => viewport.with_icon(icon),
+        Err(_) => viewport,
+    };
+
+    let native_options = eframe::NativeOptions {
+        viewport,
+        depth_buffer: 32,
+        wgpu_options: crate::plots::device::wgpu_configuration(),
+        // Persistence stores colormap preferences only; keep window geometry unmanaged.
+        persist_window: false,
+        // `ui::fonts` installs its own system font provider, asking for the
+        // locale of the Han font it picks rather than the system's.
+        system_font_fallback: false,
+        ..Default::default()
+    };
+
+    let snapshot_saved = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let snapshot_flag = std::sync::Arc::clone(&snapshot_saved);
+    eframe::run_native(
+        "Octant",
+        native_options,
+        Box::new(|cc| {
+            let mut app = OctantApp::new(cc);
+            app.start(startup, snapshot_flag);
+            Ok(Box::new(app))
+        }),
+    )?;
+    crate::app::snapshot::exit_unless_saved(snapshot.as_deref(), &snapshot_saved);
+    Ok(())
+}
+
+/// Launches Octant in the browser by mounting onto `#octant_canvas_anchor`.
+#[cfg(target_arch = "wasm32")]
+pub fn run() {
+    console_error_panic_hook::set_once();
+    console_log::init_with_level(log::Level::Debug).ok();
+
+    let web_options = eframe::WebOptions {
+        depth_buffer: 32,
+        wgpu_options: crate::plots::device::wgpu_configuration(),
+        ..Default::default()
+    };
+    wasm_bindgen_futures::spawn_local(async {
+        use wasm_bindgen::JsCast;
+        let Some(window) = web_sys::window() else {
+            log::error!("Unable to start Octant: browser window is unavailable");
+            return;
+        };
+        let Some(document) = window.document() else {
+            log::error!("Unable to start Octant: document is unavailable");
+            return;
+        };
+        let Some(canvas_element) = document.get_element_by_id("octant_canvas_anchor") else {
+            log::error!("Unable to start Octant: canvas element is missing");
+            return;
+        };
+        let Ok(canvas) = canvas_element.dyn_into::<web_sys::HtmlCanvasElement>() else {
+            log::error!("Unable to start Octant: target element is not a canvas");
+            return;
+        };
+
+        let runner = eframe::WebRunner::new();
+        match runner
+            .start(
+                canvas,
+                web_options,
+                Box::new(|cc| Ok(Box::new(OctantApp::new(cc)))),
+            )
+            .await
+        {
+            Ok(()) => set_loading_state(&document, "ready", None),
+            Err(e) => {
+                log::error!("Failed to start Octant web runner: {e:?}");
+                set_loading_state(&document, "error", Some("Failed to start graphics engine"));
+            }
+        }
+    });
+}
+
+#[cfg(target_arch = "wasm32")]
+fn set_loading_state(document: &web_sys::Document, state: &str, message: Option<&str>) {
+    if let Some(msg) = message
+        && let Some(status) = document.get_element_by_id("loading_status")
+    {
+        status.set_text_content(Some(msg));
+    }
+    if let Some(screen) = document.get_element_by_id("loading_screen") {
+        screen.set_attribute("data-state", state).ok();
+    }
+}

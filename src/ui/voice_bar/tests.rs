@@ -139,7 +139,6 @@ fn the_final_text_owed_after_stopping_ends_the_wait() {
     assert!(!voice.owes_final, "the wait for it ended");
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn the_speaker_keeps_the_last_answer_and_command_input() {
     let mut voice = VoiceBar::default();
@@ -162,7 +161,6 @@ fn the_speaker_keeps_the_last_answer_and_command_input() {
     assert_eq!(voice.speech.muted_text(), "");
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn the_source_picks_the_text_read() {
     let mut speech = speech::Speech {
@@ -187,7 +185,6 @@ fn the_source_picks_the_text_read() {
     assert!(speech.speak_answers && !speech.read_all_attributes);
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn speak_turns_into_stop_only_while_busy() {
     let speech = speech::Speech::default();

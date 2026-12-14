@@ -1,13 +1,12 @@
-//! Text to speech in the voice bar (`voice::tts`, the desktop only). The
-//! speaker reads one of three sources (`Source`): the last successful
-//! command's answer (the default), the command input (the last utterance
-//! said or typed) or the text typed in its own field. The Speak button reads
-//! the source, and while the speaker is busy turns into Stop; Enter in the
-//! field reads its text (typing picks that source);
+//! Text to speech in the voice bar (`voice::tts`, active when a provider is
+//! registered). The speaker reads one of three sources (`Source`): the last
+//! successful command's answer (the default), the command input (the last
+//! utterance said or typed) or the text typed in its own field. The Speak
+//! button reads the source, and while the speaker is busy turns into Stop;
+//! Enter in the field reads its text (typing picks that source);
 //! descriptions and summaries are read as they come unless Speak answers is
 //! off. The conversation panel (`conversation.rs`) shows what is read. The
 //! speaker starts with the first text and is dropped when the bar closes.
-//! Phonon 31m speaks English only, so all of it is off in other languages.
 //! While it speaks the microphone's audio is dropped, so the speech to text
 //! never hears it.
 
@@ -16,8 +15,7 @@ use super::commands::{Answer, submitted_on_enter};
 use crate::i18n::{Language, PlaybackKey, language, tr};
 use crate::ui::icons::{Icon, ToolbarButton};
 use crate::ui::toolbar::roving::{BarNav, Stop};
-use crate::voice::tts::Speaker;
-use crate::voice::tts::voices::{VOICES, Voice};
+use crate::voice::tts::{self, TtsBackend, VoiceInfo};
 
 /// What the speaker reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -34,11 +32,11 @@ pub(super) enum Source {
 /// The speaker, what it reads and its choices. Session only.
 pub(super) struct Speech {
     /// Started by the first text, dropped when the bar closes.
-    pub(super) speaker: Option<Speaker>,
+    pub(super) speaker: Option<Box<dyn TtsBackend>>,
     /// The text to speak field's text.
     pub(super) typed: String,
     /// The voice it is spoken in: `None`, the model's own.
-    pub(super) voice: Option<&'static Voice>,
+    pub(super) voice: Option<&'static VoiceInfo>,
     pub(super) source: Source,
     pub(super) answer: Answer,
     /// The last utterance said or typed as a command.
@@ -86,7 +84,7 @@ impl Speech {
 
     /// Speaking, or getting ready to: the Speak button stops instead.
     pub(super) fn is_busy(&self) -> bool {
-        (self.speaker.as_ref()).is_some_and(|s| s.is_speaking() || s.is_preparing())
+        (self.speaker.as_deref()).is_some_and(|s| s.is_speaking() || s.is_preparing())
     }
 
     /// The Speak button's icon and hover: Stop while busy.
@@ -108,16 +106,27 @@ impl Speech {
 
     /// Reads the source's text.
     pub(super) fn speak_source(&mut self) {
-        let text = self.text().to_string();
-        say(&mut self.speaker, &text, self.voice);
+        let text = match self.source {
+            Source::Answer if self.read_all_attributes => self.answer.text.as_str(),
+            Source::Answer => self.answer.short_text(),
+            Source::Input => self.input.as_str(),
+            Source::Typed => self.typed.as_str(),
+        };
+        say(&mut self.speaker, text, self.voice);
     }
 }
 
 /// Reads `text` (nothing when blank), starting the speaker the first time.
-fn say(speaker: &mut Option<Speaker>, text: &str, voice: Option<&'static Voice>) {
+fn say(speaker: &mut Option<Box<dyn TtsBackend>>, text: &str, voice: Option<&'static VoiceInfo>) {
     let text = text.trim();
-    if !text.is_empty() {
-        speaker.get_or_insert_with(Speaker::start).say(text, voice);
+    if text.is_empty() {
+        return;
+    }
+    if speaker.is_none() {
+        *speaker = tts::start_speaker();
+    }
+    if let Some(s) = speaker.as_deref() {
+        s.say(text, voice.map(|v| v.id));
     }
 }
 
@@ -131,8 +140,8 @@ impl VoiceBar {
     pub(super) fn is_speaking(&self) -> bool {
         self.speech
             .speaker
-            .as_ref()
-            .is_some_and(Speaker::is_speaking)
+            .as_deref()
+            .is_some_and(TtsBackend::is_speaking)
     }
 
     /// Keeps `answer` as the last one, reading it at once when it asks to be
@@ -140,7 +149,7 @@ impl VoiceBar {
     pub(super) fn speech_answered(&mut self, answer: Answer) {
         let s = &mut self.speech;
         s.answer = answer;
-        if s.answer.read_now && s.speak_answers && speaks_ui_language() {
+        if tts::is_available() && s.answer.read_now && s.speak_answers && speaks_ui_language() {
             let text = if s.read_all_attributes {
                 s.answer.text.as_str()
             } else {
@@ -154,7 +163,12 @@ impl VoiceBar {
     /// voice select, laid out right to left, registering the buttons and
     /// voice select with `nav`.
     pub(super) fn speech_controls(&mut self, ui: &mut egui::Ui, nav: &mut BarNav) {
-        if self.speech.speaker.as_ref().is_some_and(Speaker::has_ended) {
+        if self
+            .speech
+            .speaker
+            .as_deref()
+            .is_some_and(TtsBackend::has_ended)
+        {
             self.speech.speaker = None;
         }
         let english = speaks_ui_language();
@@ -166,8 +180,8 @@ impl VoiceBar {
             .on_disabled_hover_text(hover);
         nav.push(&button, Stop::Button);
         self.conversation_button(ui, nav, english);
-        let busy = self.speech.speaker.as_ref();
-        if busy.is_some_and(Speaker::is_preparing) {
+        let busy = self.speech.speaker.as_deref();
+        if busy.is_some_and(TtsBackend::is_preparing) {
             ui.spinner();
         }
         if busy.is_some_and(|s| s.is_preparing() || s.is_speaking()) {
@@ -200,8 +214,8 @@ impl VoiceBar {
             .height(320.0)
             .show_ui(ui, |ui| {
                 ui.selectable_value(&mut self.speech.voice, None, default);
-                for voice in VOICES {
-                    let choice: Option<&'static Voice> = Some(voice);
+                for voice in tts::voices() {
+                    let choice: Option<&'static VoiceInfo> = Some(voice);
                     ui.selectable_value(&mut self.speech.voice, choice, voice.label);
                 }
             })

@@ -95,9 +95,7 @@ impl VoiceBar {
 
     /// The last successful command's `answer`, which the speaker reads by
     /// default (`read_now`: at once).
-    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
     pub fn answered(&mut self, answer: Answer) {
-        #[cfg(not(target_arch = "wasm32"))]
         self.speech_answered(answer);
     }
 

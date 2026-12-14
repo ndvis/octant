@@ -1,4 +1,4 @@
-//! The conversation panel (the desktop only): opened by the voice bar's
+//! The conversation panel: opened by the voice bar's
 //! conversation button, it shows what the speaker reads and its choices: the
 //! source (the last answer, the command input or the typed text), the text
 //! to be spoken in strong color followed by any unspoken remainder in muted

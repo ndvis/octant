@@ -70,7 +70,7 @@ fn is_fatal(err: &cpal::Error) -> bool {
 
 /// Logs non-fatal `cpal` glitches; on the first fatal error sets `ended`,
 /// reports a warning toast with `title`, and returns `true`.
-pub(crate) fn handle_stream_error(
+fn handle_stream_error(
     err: &cpal::Error,
     ended: &AtomicBool,
     title: crate::i18n::PlaybackKey,

@@ -10,6 +10,9 @@ pub mod export;
 pub mod gallery;
 pub mod i18n;
 pub mod plots;
+mod run;
 pub mod ui;
 pub mod utils;
 pub mod voice;
+
+pub use run::run;
