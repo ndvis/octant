@@ -1,14 +1,26 @@
-[package]
-name = "octant"
+[workspace]
+resolver = "3"
+members = [".", "crates/octant-i18n"]
+exclude = ["dev/*", "tools/*"]
+
+[workspace.package]
 version = "0.6.0"
-default-run = "octant"
 authors = ["Lazaro Alonso <lazarus.alon@gmail.com>"]
 edition = "2024"
+repository = "https://github.com/ndvis/octant"
+license = "MIT OR Apache-2.0"
+
+[package]
+name = "octant"
+version.workspace = true
+default-run = "octant"
+authors.workspace = true
+edition.workspace = true
 description = "An interactive viewer for N-dimensional datasets, stored locally or in cloud object storage. Built in Rust with GPU rendering, available on desktop and in the browser."
 readme = "README.md"
-repository = "https://github.com/ndvis/octant"
+repository.workspace = true
 documentation = "https://docs.rs/octant"
-license = "MIT OR Apache-2.0"
+license.workspace = true
 keywords = ["visualization", "zarr", "icechunk", "wgpu", "graphics"]
 categories = ["visualization", "graphics", "science"]
 exclude = [
@@ -26,6 +38,7 @@ exclude = [
 ]
 
 [dependencies]
+octant-i18n = { version = "0.6.0", path = "crates/octant-i18n" }
 # Random tunnel tokens (`utils/remote/tunnel.rs`); the web build adds `wasm_js`.
 getrandom = "0.4"
 egui = { version = "0.38.0", features = ["default_fonts"] }
@@ -183,6 +196,7 @@ path = "src/bin/subset_fonts/main.rs"
 required-features = ["font-tools"]
 
 [dev-dependencies]
+octant-i18n = { version = "0.6.0", path = "crates/octant-i18n", features = ["test-support"] }
 blusc = "0.0.7"
 # Checks that the bundled CJK subsets cover their translations.
 skrifa = "0.44"
@@ -203,10 +217,10 @@ strip = true
 hdf5-pure = { git = "https://github.com/lazarusA/hdf5-pure", branch = "chunk-index-window" }
 blusc = { git = "https://github.com/lazarusA/blusc", branch = "fix/blosc1-bitshuffle-non-mult8" }
 
-[lints.rust]
+[workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
 
-[lints.clippy]
+[workspace.lints.clippy]
 correctness = { level = "deny", priority = -1 }
 suspicious = { level = "warn", priority = -1 }
 style = { level = "warn", priority = -1 }
@@ -220,3 +234,6 @@ undocumented_unsafe_blocks = "warn"
 dbg_macro = "warn"
 todo = "warn"
 unimplemented = "warn"
+
+[lints]
+workspace = true
