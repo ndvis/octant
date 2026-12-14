@@ -64,7 +64,7 @@ pub(super) fn prefetch(size: WhisperSize) {
 }
 
 /// `<storage>/models/<subdir>`: shared by Whisper and Phonon downloads.
-pub(crate) fn models_dir(subdir: &str) -> Result<PathBuf, String> {
+fn models_dir(subdir: &str) -> Result<PathBuf, String> {
     Ok(eframe::storage_dir("Octant")
         .ok_or("no data folder")?
         .join("models")
@@ -116,7 +116,7 @@ fn download(
 /// Blocking HTTP client for model downloads: no total timeout so large
 /// weights finish, with connect timeout and TCP keepalive to fail fast on
 /// dead connections.
-pub(crate) fn http_client() -> Result<reqwest::blocking::Client, String> {
+fn http_client() -> Result<reqwest::blocking::Client, String> {
     reqwest::blocking::Client::builder()
         .connect_timeout(std::time::Duration::from_secs(30))
         .timeout(None)
@@ -127,7 +127,7 @@ pub(crate) fn http_client() -> Result<reqwest::blocking::Client, String> {
 
 /// Downloads `url` into `dest` through a `.part` file, kept only when its
 /// SHA-256 is `sha256`; Phonon's files (`voice/tts/`) come this way too.
-pub(crate) fn fetch_with(
+fn fetch_with(
     client: &reqwest::blocking::Client,
     url: &str,
     dest: &Path,

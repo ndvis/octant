@@ -1,5 +1,6 @@
 //! The voice bar's bottom panel layout: one row above a tablet's width, with
-//! desktop text to speech stacked on a second row below it.
+//! text to speech (when a provider is registered) stacked on a second row
+//! below it.
 
 use super::VoiceBar;
 use super::model_menu::model_menu;
@@ -7,17 +8,15 @@ use crate::i18n::{PlaybackKey, tr};
 use crate::ui::icons::{Icon, ToolbarButton, UiIconExt};
 use crate::ui::keyboard::regions::Region;
 use crate::ui::toolbar::roving::{BarNav, Stop};
+use crate::voice::tts;
 
 const BAR_HEIGHT: f32 = 42.0;
 /// Below this bar width (a tablet's), text to speech takes a second row.
-#[cfg(not(target_arch = "wasm32"))]
 const STACK_BELOW: f32 = 1024.0;
 
 pub fn show_voice_bar(voice: &mut VoiceBar, ui: &mut egui::Ui) {
-    #[cfg(not(target_arch = "wasm32"))]
-    let stacked = ui.available_width() < STACK_BELOW;
-    #[cfg(target_arch = "wasm32")]
-    let stacked = false;
+    let has_tts = tts::is_available();
+    let stacked = has_tts && ui.available_width() < STACK_BELOW;
     let rows = if stacked { 2.0 } else { 1.0 };
     egui::Panel::bottom("octant_voice_bar")
         .exact_size(BAR_HEIGHT * rows)
@@ -26,9 +25,8 @@ pub fn show_voice_bar(voice: &mut VoiceBar, ui: &mut egui::Ui) {
             let row_height = (ui.available_height() - gaps) / rows;
             let mut nav = BarNav::default();
             bar_row(ui, row_height, |ui| {
-                show_contents(voice, ui, &mut nav, !stacked);
+                show_contents(voice, ui, &mut nav, has_tts && !stacked);
             });
-            #[cfg(not(target_arch = "wasm32"))]
             if stacked {
                 bar_row(ui, row_height, |ui| {
                     let right = egui::Layout::right_to_left(egui::Align::Center);
@@ -49,9 +47,7 @@ fn bar_row(ui: &mut egui::Ui, height: f32, add: impl FnOnce(&mut egui::Ui)) {
 }
 
 /// The listening row; with `speech`, text to speech too (else it has a row
-/// of its own).
-// The browser has no text to speech.
-#[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+/// of its own, or no TTS provider is registered).
 fn show_contents(voice: &mut VoiceBar, ui: &mut egui::Ui, nav: &mut BarNav, speech: bool) {
     voice.update(ui.ctx());
 
@@ -90,7 +86,6 @@ fn show_contents(voice: &mut VoiceBar, ui: &mut egui::Ui, nav: &mut BarNav, spee
             voice.toggle();
         }
         nav.push(&close, Stop::Button);
-        #[cfg(not(target_arch = "wasm32"))]
         if speech {
             voice.speech_controls(ui, nav);
         }
