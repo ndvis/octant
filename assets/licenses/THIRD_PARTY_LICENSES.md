@@ -13,7 +13,7 @@ Libraries (Boost Software License 1.0).
 
 ## Overview
 
-- MIT License (626)
+- MIT License (616)
 - Apache License 2.0 (60)
 - ISC License (24)
 - BSD 3-Clause "New" or "Revised" License (22)
@@ -5782,40 +5782,6 @@ DEALINGS IN THE SOFTWARE.
 ## MIT License
 
 Used by:
-- utf8parse 0.2.2 (https://github.com/alacritty/vte)
-
-```text
-Copyright (c) 2016 Joe Wilm
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-```
-
-## MIT License
-
-Used by:
 - hyper-rustls 0.24.2 (https://github.com/rustls/hyper-rustls)
 - hyper-rustls 0.27.10 (https://github.com/rustls/hyper-rustls)
 - rustls-native-certs 0.8.4 (https://github.com/rustls/rustls-native-certs)
@@ -9062,16 +9028,6 @@ DEALINGS IN THE SOFTWARE.
 ## MIT License
 
 Used by:
-- anstream 1.0.0 (https://github.com/rust-cli/anstyle.git)
-- anstyle-parse 1.0.0 (https://github.com/rust-cli/anstyle.git)
-- anstyle-query 1.1.5 (https://github.com/rust-cli/anstyle.git)
-- anstyle-wincon 3.0.11 (https://github.com/rust-cli/anstyle.git)
-- anstyle 1.0.14 (https://github.com/rust-cli/anstyle.git)
-- colorchoice 1.0.5 (https://github.com/rust-cli/anstyle.git)
-- env_filter 2.0.0 (https://github.com/rust-cli/env_logger)
-- env_logger 0.11.11 (https://github.com/rust-cli/env_logger)
-- is_terminal_polyfill 1.70.2 (https://github.com/polyfill-rs/is_terminal_polyfill)
-- once_cell_polyfill 1.70.2 (https://github.com/polyfill-rs/once_cell_polyfill)
 - toml_datetime 0.6.11 (https://github.com/toml-rs/toml)
 - toml_datetime 1.1.2+spec-1.1.0 (https://github.com/toml-rs/toml)
 - toml_edit 0.19.15 (https://github.com/toml-rs/toml)
@@ -10795,6 +10751,10 @@ SOFTWARE.
 
 Used by:
 - octant 0.6.0 (https://github.com/ndvis/octant)
+- octant 0.6.0 (https://github.com/ndvis/octant)
+- octant 0.6.0 (https://github.com/ndvis/octant)
+- octant-data 0.6.0 (https://github.com/ndvis/octant)
+- octant-i18n 0.6.0 (https://github.com/ndvis/octant)
 
 ```text
 MIT License
@@ -11413,7 +11373,6 @@ Used by:
 - event-listener 5.4.2 (https://github.com/smol-rs/event-listener)
 - fastrand 2.5.0 (https://github.com/smol-rs/fastrand)
 - futures-lite 2.6.1 (https://github.com/smol-rs/futures-lite)
-- glam 0.33.12 (https://github.com/bitshifter/glam-rs)
 - group 0.13.0 (https://github.com/zkcrypto/group)
 - inventory 0.3.24 (https://github.com/dtolnay/inventory)
 - itoa 1.0.18 (https://github.com/dtolnay/itoa)
@@ -11795,8 +11754,6 @@ Used by:
 - aho-corasick 1.1.5 (https://github.com/BurntSushi/aho-corasick)
 - byteorder-lite 0.1.0 (https://github.com/image-rs/byteorder-lite)
 - byteorder 1.5.0 (https://github.com/BurntSushi/byteorder)
-- jiff-core 0.1.1 (https://github.com/BurntSushi/jiff)
-- jiff 0.2.37 (https://github.com/BurntSushi/jiff)
 - memchr 2.8.3 (https://github.com/BurntSushi/memchr)
 - walkdir 2.5.0 (https://github.com/BurntSushi/walkdir)
 

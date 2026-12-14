@@ -83,7 +83,7 @@ impl PlotController for Orbit3DController {
             return super::traits::spatial_demand(var, dim_config, want);
         }
         let mut demand = super::traits::spatial_demand(var, dim_config, DimDemand::Any);
-        if let (Some(x), Some(y), _) = var.resolve_spatial_dim_indices(dim_config)
+        if let (Some(x), Some(y), _) = crate::app::DimConfig::resolve_spatial_dims(var, dim_config)
             && x != y
         {
             demand.dims[x] = DimDemand::Pixels(canvas_px[0]);

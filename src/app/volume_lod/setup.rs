@@ -109,7 +109,7 @@ impl OctantApp {
         let base = &self.layers.base;
         let plotted = base.selection();
         let var = plotted.variable_info()?;
-        let (x, y, z) = var.resolve_spatial_dim_indices(&plotted.dim_config);
+        let (x, y, z) = crate::app::DimConfig::resolve_spatial_dims(var, &plotted.dim_config);
         let spatial = [x?, y?, z?];
         let animated_space = plotted.animated_dim().is_some_and(|a| spatial.contains(&a));
         let volume = &self.plot_configs.volume;
@@ -142,7 +142,8 @@ impl OctantApp {
         let plotted = self.plotted();
         let var = plotted.variable_info()?;
         let r = var.multiscale.as_ref()?;
-        let (Some(x), Some(y), Some(z)) = var.resolve_spatial_dim_indices(&plotted.dim_config)
+        let (Some(x), Some(y), Some(z)) =
+            crate::app::DimConfig::resolve_spatial_dims(var, &plotted.dim_config)
         else {
             return None;
         };

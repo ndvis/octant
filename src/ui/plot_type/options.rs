@@ -3,7 +3,7 @@
 //! picker.
 
 use crate::app::{OctantApp, SpatialRole};
-use crate::data::coordinates::{CoordinateGrid, HealpixOrder};
+use crate::data::coordinates::CoordinateGrid;
 use crate::i18n::{PlotKey, fill, tr};
 use crate::plots::PlotType;
 use crate::plots::common::MAX_GPU_STORAGE_BUFFER_BYTES;
@@ -155,24 +155,37 @@ fn megabytes(elements: usize) -> f64 {
     (elements as f64 * 4.0) / (1024.0 * 1024.0)
 }
 
+const STRUCTURED_PLOTS: &[PlotType] = &[
+    PlotType::Heatmap,
+    PlotType::Line,
+    PlotType::Surface,
+    PlotType::Volume,
+    PlotType::Sphere,
+    PlotType::PointCloud,
+];
+
+const DISCRETE_PLOTS: &[PlotType] = &[
+    PlotType::Heatmap,
+    PlotType::Line,
+    PlotType::Surface,
+    PlotType::Sphere,
+];
+
 /// The plot types a discrete grid, or the plotted variable's grid, supports
 /// and the grid's name; `None` when any goes.
 fn supported_plots(app: &OctantApp, discrete: bool) -> (Option<&'static [PlotType]>, &'static str) {
     if discrete {
-        let healpix = CoordinateGrid::Healpix {
-            nside: 1,
-            ordering: HealpixOrder::Ring,
-            npix: 12,
-            coords_lon: None,
-            coords_lat: None,
-        };
-        return (
-            Some(healpix.supported_plot_types()),
-            tr(PlotKey::GridHealpixDiscrete),
-        );
+        return (Some(DISCRETE_PLOTS), tr(PlotKey::GridHealpixDiscrete));
     }
     match plotted_grid(app) {
-        Some(grid) => (Some(grid.supported_plot_types()), grid.name()),
+        Some(grid) => {
+            let plots = if grid.spatial_rank() == 1 {
+                DISCRETE_PLOTS
+            } else {
+                STRUCTURED_PLOTS
+            };
+            (Some(plots), grid.name())
+        }
         None => (None, "active"),
     }
 }

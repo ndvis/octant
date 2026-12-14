@@ -59,7 +59,7 @@ fn opened(url: &str) -> Option<OctantApp> {
 /// The request reading `window` (cells of level `level` along x, y, z).
 fn request(app: &OctantApp, level: usize, window: &[Range<u64>; 3]) -> Option<BlockRequest> {
     let var = app.selected.variable_info()?;
-    let (x, y, z) = var.resolve_spatial_dim_indices(&app.selected.dim_config);
+    let (x, y, z) = crate::app::DimConfig::resolve_spatial_dims(var, &app.selected.dim_config);
     let dims = [x?, y?, z?];
     let mut sel = to_level(&app.selected, level)?;
     for (i, w) in window.iter().enumerate() {
@@ -159,7 +159,7 @@ fn brick_fetch_timed() {
         };
         let (Some(set), (Some(x), Some(y), Some(z))) = (
             var.multiscale.as_ref().map(|r| r.set.clone()),
-            var.resolve_spatial_dim_indices(&app.selected.dim_config),
+            crate::app::DimConfig::resolve_spatial_dims(&var, &app.selected.dim_config),
         ) else {
             eprintln!("{name}: not a 3D stack");
             continue;

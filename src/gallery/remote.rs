@@ -200,7 +200,7 @@ pub fn install_fixture() {
 }
 
 /// The live gallery, fetched and read now (network tests).
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(not(target_arch = "wasm32"))]
 pub fn fetch_blocking() -> Vec<GalleryEntry> {
     let rt = crate::utils::executor::get_shared_tokio_rt();
     let fetched = rt.block_on(crate::data::backends::http::fetch_url_bytes(GALLERY_URL));

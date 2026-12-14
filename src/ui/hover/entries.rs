@@ -57,7 +57,7 @@ pub(crate) fn resolve_cell_value_and_dim_entries(
 /// The X and Y dimensions of `v` a 2D or 3D hover reads (explicit roles or
 /// names, else the last two dimensions), and its Z role.
 pub(crate) fn plane_dims(app: &OctantApp, v: &VariableInfo) -> (usize, usize, Option<usize>) {
-    let (x, y, z) = v.resolve_spatial_dim_indices(app.effective_dim_config());
+    let (x, y, z) = crate::app::DimConfig::resolve_spatial_dims(v, app.effective_dim_config());
     let rank = v.dimension_names.len();
     let x = x.unwrap_or(rank.saturating_sub(1));
     (x, y.unwrap_or(rank.saturating_sub(2)), z)

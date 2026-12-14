@@ -7,7 +7,7 @@ use crate::utils::units::{COORD_DECIMALS, format_cardinal_degrees};
 use std::collections::HashSet;
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn resolve_2d_plot_entries(
+pub fn resolve_2d_plot_entries(
     app: &OctantApp,
     matrix: &MatrixData,
     meta: Option<&DatasetMetadata>,
@@ -159,7 +159,8 @@ fn resolve_healpix_dim_entries(
 
     let mut list = vec![healpix_str, lat_str, lon_str];
     if let Some(v) = var {
-        let (explicit_x, _, _) = v.resolve_spatial_dim_indices(app.effective_dim_config());
+        let (explicit_x, _, _) =
+            crate::app::DimConfig::resolve_spatial_dims(v, app.effective_dim_config());
         if let Some(x_idx) = explicit_x {
             used_dims.insert(x_idx);
         } else if let Some(cell_idx) = v

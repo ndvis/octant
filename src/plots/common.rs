@@ -4,14 +4,10 @@ use wgpu::util::DeviceExt;
 
 use crate::i18n::{NoticesKey, filled, tr};
 
-/// WebGPU's default storage binding size (128 MiB), kept as the budget of
-/// volumes and point clouds (built together), default selections, batching
-/// (animated steps per block, volume slabs) and 1D selections. Whether a 2D heatmap uploads
-/// whole is the device's own limit, `limits::max_storage_bytes`.
-pub const MAX_GPU_STORAGE_BUFFER_BYTES: usize = 128 * 1024 * 1024;
-/// [`MAX_GPU_STORAGE_BUFFER_BYTES`] in `f32` values.
-pub const MAX_GPU_STORAGE_BUFFER_ELEMENTS: usize =
-    MAX_GPU_STORAGE_BUFFER_BYTES / std::mem::size_of::<f32>();
+pub use octant_data::{
+    MAX_SLICE_BUFFER_BYTES as MAX_GPU_STORAGE_BUFFER_BYTES,
+    MAX_SLICE_BUFFER_ELEMENTS as MAX_GPU_STORAGE_BUFFER_ELEMENTS,
+};
 /// Standard GPU color, clipping, and range uniforms struct shared across all plots.
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]

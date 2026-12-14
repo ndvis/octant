@@ -3,21 +3,7 @@
 /// Computes the finite minimum and maximum values in a slice of `f32`s, filtering out NaNs, infinities
 /// and |v| > 1e30, which the shaders draw as missing (NetCDF's default fill 9.97e36).
 /// Returns `(0.0, 1.0)` as fallback if no valid finite values are present.
-pub fn compute_finite_min_max(values: &[f32]) -> (f32, f32) {
-    let (lo, hi) = values
-        .iter()
-        .copied()
-        .filter(|v| v.is_finite() && v.abs() <= 1e30)
-        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), v| {
-            (lo.min(v), hi.max(v))
-        });
-
-    if lo.is_finite() && hi.is_finite() {
-        (lo, hi)
-    } else {
-        (0.0, 1.0)
-    }
-}
+pub use octant_data::utils::compute_finite_min_max;
 
 /// Linearly interpolates between two 3D points `a` and `b` by factor `t`.
 #[inline]
