@@ -1,5 +1,5 @@
 //! Data workers: the browser loads blocks in a few Web Workers (`data_worker`,
-//! `src/bin/data_worker/`) instead of on the page, so fetching, decoding and
+//! `crates/octant-data/src/bin/data_worker.rs`) instead of on the page, so fetching, decoding and
 //! slicing never hold a frame, as the desktop's background threads do. The
 //! page keeps deciding what to load (`blocks::prefetch`) and hands each load
 //! to the pool (`pool.rs`); a worker (`host.rs`) runs the page's own

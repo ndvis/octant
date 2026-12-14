@@ -61,15 +61,15 @@ fn pick_with_input(wake: Rc<dyn Fn()>, folder: bool) {
     };
     input.set_type("file");
     if folder {
-        let _ = input.set_attribute("webkitdirectory", "");
+        input.set_attribute("webkitdirectory", "").ok();
     } else {
         input.set_accept(
             ".tif,.tiff,.geotif,.geotiff,.cog,.nc,.nc4,.cdf,.netcdf,.h5,.hdf5,.hdf,.he5,.mat",
         );
     }
-    let _ = input.set_attribute("style", "display: none");
+    input.set_attribute("style", "display: none").ok();
     if let Some(body) = document.body() {
-        let _ = body.append_child(&input);
+        body.append_child(&input).ok();
     }
     let target = input.clone();
     let on_change = Closure::once_into_js(move || {

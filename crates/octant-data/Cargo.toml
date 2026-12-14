@@ -13,7 +13,7 @@ default = []
 test-support = []
 
 [dependencies]
-octant-i18n = { version = "0.6.0", path = "../octant-i18n" }
+octant-i18n.workspace = true
 getrandom = "0.4"
 log = "0.4"
 serde = { version = "1.0", features = ["derive"] }
@@ -79,7 +79,7 @@ name = "data_worker"
 path = "src/bin/data_worker.rs"
 
 [dev-dependencies]
-octant-i18n = { version = "0.6.0", path = "../octant-i18n", features = ["test-support"] }
+octant-i18n = { workspace = true, features = ["test-support"] }
 blusc = "0.0.7"
 bytemuck = "1.25"
 

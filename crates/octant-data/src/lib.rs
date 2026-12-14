@@ -4,7 +4,7 @@
     allow(clippy::unwrap_used, clippy::expect_used, clippy::dbg_macro)
 )]
 
-pub use octant_i18n as i18n;
+pub(crate) use octant_i18n as i18n;
 
 pub mod backends;
 pub mod block_orientation;

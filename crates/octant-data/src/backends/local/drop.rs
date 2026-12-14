@@ -26,7 +26,9 @@ pub fn install_drop_listener(wake: impl Fn() + 'static) {
             }
         });
     let listener = on_drop.as_ref().unchecked_ref();
-    let _ = document.add_event_listener_with_callback_and_bool("drop", listener, true);
+    document
+        .add_event_listener_with_callback_and_bool("drop", listener, true)
+        .ok();
     // The page keeps listening until it closes.
     on_drop.forget();
 }
