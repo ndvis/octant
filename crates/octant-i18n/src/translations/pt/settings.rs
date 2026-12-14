@@ -205,6 +205,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "Mostrar as guias do corte",
         SettingsKey::SlicerCutCoastlines => "Cortar costas",
         SettingsKey::SlicerCutCoastlinesHover => "Cortar as linhas de costa com o gráfico",
+        SettingsKey::SlicerBounds => "Limites",
+        SettingsKey::SlicerBoundsHover => "Mostrar ou ocultar a caixa de referência do domínio completo",
         SettingsKey::AxisMajor => "Principais",
         SettingsKey::AxisMinor => "Secundárias",
         SettingsKey::AxisTicks => "Marcas",

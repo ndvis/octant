@@ -1,136 +1,173 @@
-//! The gizmo's strokes in the crop tool's metrics: edge lines (dotted where
-//! hidden), the crop tool's edge pill, L-bracket corners; each over a halo
-//! when lit.
+//! Zoom-invariant screen-space strokes for the slicer's Box and Planes gizmos:
+//! solid visible edges with contrast casing, dashed hidden/reference edges,
+//! adaptive edge pills, and L-bracket corners.
 
 use super::guide::{Guide, Polyline, SEGMENTS};
 use super::handles::Handle;
-use super::paint::Colors;
 use super::space::Space;
+use super::style::{
+    ARM_LEN, ARM_LIT_W, ARM_W, CASING_PAD, DASH_GAP, DASH_LEN, EDGE_LIT_W, EDGE_W, GuideColors,
+    HALO_PAD, HIDDEN_LIT_W, HIDDEN_W, PILL_MIN_EDGE_LEN, REF_DASH_GAP, REF_DASH_LEN, REF_W,
+    draw_styled_edge_pill,
+};
 use crate::app::Slicer;
-use crate::ui::crop_overlay::handles::{PILL_LEN, PILL_W, draw_edge_pill};
-use egui::{Color32, Painter, Pos2, Stroke};
+use egui::{Color32, Painter, Stroke};
 
-/// The crop tool's metrics: border width, corner arm length and width.
-const BORDER: f32 = 1.5;
-const ARM_LEN: f32 = 16.0;
-const ARM_W: f32 = 3.0;
-/// Hidden edges' dots: their spacing along the edge and radius (points).
-const DOT_GAP: f32 = 4.0;
-const DOT_R: f32 = 0.9;
-/// How far a lit guide's halo reaches past it on each side (points).
-const HALO: f32 = 1.0;
-
-/// An edge's line, solid where `shown` at its fraction and dotted elsewhere
-/// (dots `DOT_GAP` apart along the screen, whatever the segments' lengths),
-/// over its halo when `lit`.
-pub fn line(p: &Painter, line: &Polyline, shown: impl Fn(f32) -> bool, lit: bool, c: Colors) {
-    let (width, dot) = if lit {
-        (2.0 * BORDER, 2.0 * DOT_R)
-    } else {
-        (BORDER, DOT_R)
-    };
-    if lit {
-        trace(p, line, &shown, width + 2.0 * HALO, dot + HALO, |_| c.halo);
-    }
-    trace(p, line, &shown, width, dot, |on| c.of_guide(on, lit).accent);
-}
-
-/// Strokes `line` `width` wide where shown and dots of radius `dot`
-/// elsewhere, in `color` of whether shown.
-fn trace(
+/// Draws a clipped polyline's visible (solid) or hidden (dashed) segments.
+/// Passing `front_only = true` draws only camera-facing segments (with contrast
+/// casing); `front_only = false` draws only back-facing dashed segments.
+pub fn edge_pass(
     p: &Painter,
     line: &Polyline,
-    shown: &impl Fn(f32) -> bool,
-    width: f32,
-    dot: f32,
-    color: impl Fn(bool) -> Color32,
+    shown: impl Fn(f32) -> bool,
+    front_only: bool,
+    lit: bool,
+    c: GuideColors,
 ) {
-    // Distance left to the next dot.
-    let mut next = 0.0;
-    for i in 0..line.segments {
-        let Some((a, b)) = line.segment(i) else {
-            continue;
-        };
-        if shown(line.t(i, 0.5)) {
-            p.line_segment([a, b], (width, color(true)));
-            next = 0.0;
+    if front_only {
+        let width = if lit { EDGE_LIT_W } else { EDGE_W };
+        let pad = if lit { HALO_PAD } else { CASING_PAD };
+        let backdrop = Stroke::new(width + 2.0 * pad, c.backdrop(lit));
+        let fg = Stroke::new(width, c.stroke_color(true, lit));
+        for seg in line.iter_segments() {
+            if shown(seg.t_at(0.5)) {
+                p.line_segment([seg.a, seg.b], backdrop);
+            }
+        }
+        for seg in line.iter_segments() {
+            if shown(seg.t_at(0.5)) {
+                p.line_segment([seg.a, seg.b], fg);
+            }
+        }
+        return;
+    }
+    let width = if lit { HIDDEN_LIT_W } else { HIDDEN_W };
+    let dash = (DASH_LEN, DASH_GAP);
+    if lit {
+        let halo = Stroke::new(width + 2.0 * HALO_PAD, c.backdrop(true));
+        trace_dashed(p, line, |t| !shown(t), dash, halo);
+    }
+    let fg = Stroke::new(width, c.stroke_color(false, lit));
+    trace_dashed(p, line, |t| !shown(t), dash, fg);
+}
+
+/// Draws a non-interactive reference domain wireframe edge (constant-width
+/// screen-space dashes, sparser than active hidden edges, no casing).
+pub fn reference_edge(p: &Painter, line: &Polyline, color: Color32) {
+    trace_dashed(
+        p,
+        line,
+        |_| true,
+        (REF_DASH_LEN, REF_DASH_GAP),
+        Stroke::new(REF_W, color),
+    );
+}
+
+/// Draws crisp screen-space dashes (`dash_len` on, `dash_gap` off) along all
+/// segments matching `include`. Because segments are already clipped to the
+/// viewport, dash counts stay strictly bounded at any zoom depth.
+fn trace_dashed(
+    p: &Painter,
+    line: &Polyline,
+    include: impl Fn(f32) -> bool,
+    (dash_len, dash_gap): (f32, f32),
+    stroke: Stroke,
+) {
+    let period = dash_len + dash_gap;
+    let mut phase = 0.0_f32;
+    for seg in line.iter_segments() {
+        if !include(seg.t_at(0.5)) {
+            phase = 0.0;
             continue;
         }
-        let len = a.distance(b);
-        let mut d = next;
+        let len = seg.len();
+        if len < 1e-4 {
+            continue;
+        }
+        if seg.phase_offset != 0.0 {
+            phase = seg.phase_offset.rem_euclid(period);
+        }
+        let dir = (seg.b - seg.a) / len;
+        let mut d = 0.0_f32;
         while d < len {
-            p.circle_filled(a + (b - a) * (d / len), dot, color(false));
-            d += DOT_GAP;
+            let rem = period - phase;
+            if phase < dash_len {
+                let draw_len = (dash_len - phase).min(len - d);
+                p.line_segment([seg.a + dir * d, seg.a + dir * (d + draw_len)], stroke);
+                d += draw_len;
+                phase += draw_len;
+            } else {
+                let skip = rem.min(len - d);
+                d += skip;
+                phase += skip;
+            }
+            if phase >= period - 1e-4 {
+                phase = 0.0;
+            }
         }
-        next = d - len;
     }
 }
 
-/// The crop tool's pill at the middle of an edge (`at` its screen point at
-/// a fraction along it), turned along the edge, over its halo when `lit`.
-pub fn pill(p: &Painter, at: impl Fn(f32) -> Option<Pos2>, c: Colors, lit: bool) {
-    let (Some(mid), Some(a), Some(b)) = (at(0.5), at(0.45), at(0.55)) else {
+/// Draws the edge pill on a clipped polyline when the projected edge is long
+/// enough to host it cleanly (`>= PILL_MIN_EDGE_LEN`).
+pub fn pill(p: &Painter, line: &Polyline, shown: impl Fn(f32) -> bool, c: GuideColors, lit: bool) {
+    if line.total_len() < PILL_MIN_EDGE_LEN {
+        return;
+    }
+    let Some((mid, dir, t)) = line.pill_anchor() else {
         return;
     };
-    let dir = b - a;
-    if dir.length_sq() < 1e-6 {
-        return;
-    }
-    if lit {
-        let half = dir.normalized() * (0.5 * PILL_LEN + HALO);
-        // The pill's 1 point outline, then the halo.
-        let width = PILL_W + 2.0 * (1.0 + HALO);
-        p.line_segment([mid - half, mid + half], (width, c.halo));
-    }
-    draw_edge_pill(p, mid, dir.y.atan2(dir.x), c.accent, c.outline);
+    draw_styled_edge_pill(p, mid, dir.normalized(), c, shown(t), lit);
 }
 
-/// The crop tool's L bracket: an arm following each edge meeting at the
-/// corner (curved on the sphere), at most half the edge, so brackets stay
-/// apart; over its halo when `lit`.
-pub fn corner(p: &Painter, space: &Space, slice: &Slicer, h: &Handle, lit: bool, c: Colors) {
+/// Draws a box corner's L-bracket arms following each meeting edge (curved on
+/// the sphere), capped at half each edge's length, with a rounded vertex cap
+/// and contrast casing.
+pub fn corner(p: &Painter, space: &Space, slice: &Slicer, h: &Handle, lit: bool, c: GuideColors) {
     let point = h.point(slice, 0.0);
     let Some(start) = space.screen(point) else {
         return;
     };
-    let accent = c.of_guide(h.visible(space, slice, 0.0), lit).accent;
-    let width = if lit { ARM_W + 1.0 } else { ARM_W };
+    if !space.clip_rect().contains(start) {
+        return;
+    }
+    let front = h.visible(space, slice, 0.0);
+    let width = if lit { ARM_LIT_W } else { ARM_W };
+    let pad = if lit { HALO_PAD } else { CASING_PAD };
     let arms = |stroke: Stroke| {
         for k in 0..space.dims {
-            // Along axis k, toward its opposite face.
             let Some(hi) = h.sides[k] else { continue };
             let other = if hi { slice.lo[k] } else { slice.hi[k] };
-            arm(p, space, (point, start), (k, other), stroke);
+            arm(p, space, point, (k, other), stroke);
         }
+        p.circle_filled(start, 0.5 * stroke.width, stroke.color);
     };
-    if lit {
-        arms(Stroke::new(width + 2.0 * HALO, c.halo));
+    if front || lit {
+        arms(Stroke::new(width + 2.0 * pad, c.backdrop(lit)));
     }
-    arms(Stroke::new(width, accent));
+    arms(Stroke::new(width, c.stroke_color(front, lit)));
 }
 
-/// One bracket arm from the corner `point` (at `start` on screen) toward
-/// `other` along axis `k`, `ARM_LEN` long along the edge, never past its
-/// middle.
-fn arm(
-    p: &Painter,
-    space: &Space,
-    (point, start): ([f32; 3], Pos2),
-    (k, other): (usize, f32),
-    stroke: Stroke,
-) {
+/// One bracket arm from corner `point` (at `start` on screen) toward `other`
+/// along axis `k`, `ARM_LEN` long along the screen, never past the edge's
+/// midpoint.
+fn arm(p: &Painter, space: &Space, point: [f32; 3], (k, other): (usize, f32), stroke: Stroke) {
     let steps = if space.curved() { SEGMENTS / 2 } else { 1 };
-    let (mut prev, mut left) = (start, ARM_LEN);
+    let mut prev_uvw = point;
+    let mut left = ARM_LEN;
     for i in 1..=steps {
         let mut q = point;
         q[k] += (other - point[k]) * 0.5 * i as f32 / steps as f32;
-        let Some(next) = space.screen(q) else { break };
-        let len = prev.distance(next);
-        if len >= left {
-            p.line_segment([prev, prev + (next - prev) * (left / len)], stroke);
+        let Some(seg) = space.screen_segment(prev_uvw, q) else {
+            break;
+        };
+        let len = seg.len();
+        if len >= left && len > 1e-4 {
+            p.line_segment([seg.a, seg.a + (seg.b - seg.a) * (left / len)], stroke);
             return;
         }
-        p.line_segment([prev, next], stroke);
-        (prev, left) = (next, left - len);
+        p.line_segment([seg.a, seg.b], stroke);
+        prev_uvw = q;
+        left -= len;
     }
 }

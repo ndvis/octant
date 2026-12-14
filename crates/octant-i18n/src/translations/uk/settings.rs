@@ -197,6 +197,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "Показати напрямні зрізу",
         SettingsKey::SlicerCutCoastlines => "Різати берегові лінії",
         SettingsKey::SlicerCutCoastlinesHover => "Різати берегові лінії разом із графіком",
+        SettingsKey::SlicerBounds => "Межі",
+        SettingsKey::SlicerBoundsHover => "Показати або приховати опорну рамку всієї області",
         SettingsKey::AxisMajor => "Основні",
         SettingsKey::AxisMinor => "Додаткові",
         SettingsKey::AxisTicks => "Поділки",

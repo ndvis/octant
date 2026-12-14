@@ -120,10 +120,9 @@ impl OrbitCamera {
         add(self.target, self.to_object_dir([0.0, 0.0, self.distance]))
     }
 
-    /// Clip x and y (-1..1, y up) of an object space point, `None` behind
+    /// Clip x and y (-1..1, y up) of a view-space point `v`, `None` behind
     /// the near plane.
-    pub fn project(&self, p: [f32; 3]) -> Option<[f32; 2]> {
-        let v = self.to_view(p);
+    pub fn project_view(&self, v: [f32; 3]) -> Option<[f32; 2]> {
         let dist = -v[2];
         (dist > self.near()).then(|| {
             [
@@ -131,6 +130,12 @@ impl OrbitCamera {
                 v[1] * FOV_SCALE / dist,
             ]
         })
+    }
+
+    /// Clip x and y (-1..1, y up) of an object space point, `None` behind
+    /// the near plane.
+    pub fn project(&self, p: [f32; 3]) -> Option<[f32; 2]> {
+        self.project_view(self.to_view(p))
     }
 
     /// The ray through clip position `clip` (y up): origin at the eye and

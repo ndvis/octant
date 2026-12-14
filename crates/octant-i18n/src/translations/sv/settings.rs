@@ -191,6 +191,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "Visa snittets hjälplinjer",
         SettingsKey::SlicerCutCoastlines => "Skär kustlinjer",
         SettingsKey::SlicerCutCoastlinesHover => "Skär kustlinjerna tillsammans med diagrammet",
+        SettingsKey::SlicerBounds => "Ram",
+        SettingsKey::SlicerBoundsHover => "Visa eller dölj referensramen för hela området",
         SettingsKey::AxisMajor => "Huvudindelning",
         SettingsKey::AxisMinor => "Delindelning",
         SettingsKey::AxisTicks => "Streck",

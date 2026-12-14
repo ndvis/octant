@@ -72,6 +72,9 @@ pub struct Slicer {
     pub planes: [Option<f32>; 3],
     /// Whether the gizmo's guides show (the cut stays when hidden).
     pub guides: bool,
+    /// Whether the muted full-domain reference box shows behind planes or a
+    /// cropped box.
+    pub reference_box: bool,
     /// Whether the box cuts the coastlines too (off: they stay whole over
     /// a cut heatmap, surface or sphere).
     pub cut_coastlines: bool,
@@ -85,10 +88,14 @@ impl Default for Slicer {
             hi: [1.0; 3],
             planes: [Some(0.5); 3],
             guides: true,
+            reference_box: true,
             cut_coastlines: false,
         }
     }
 }
+
+/// Tolerance for treating a slicer bound or plane position as at its default.
+const CUT_EPS: f32 = 1e-4;
 
 impl Slicer {
     /// Whether the plot is cut: a mode is on, its guides shown or not.
@@ -101,6 +108,45 @@ impl Slicer {
         self.cutting() && self.guides
     }
 
+    /// Whether the box has been narrowed from the full `[0..1]` extent along
+    /// any of the first `dims` axes.
+    pub fn is_cropped(&self, dims: usize) -> bool {
+        self.mode == SliceMode::Box
+            && (0..dims.min(3)).any(|k| self.lo[k] > CUT_EPS || self.hi[k] < 1.0 - CUT_EPS)
+    }
+
+    /// Whether the active mode's cut is still at its default (whole box along
+    /// `dims`, or all shown planes centered at 0.5).
+    pub fn is_default_cut(&self, dims: usize) -> bool {
+        match self.mode {
+            SliceMode::Off => true,
+            SliceMode::Box => !self.is_cropped(dims),
+            SliceMode::Planes => self
+                .planes
+                .iter()
+                .all(|p| p.is_none_or(|v| (v - 0.5).abs() <= CUT_EPS)),
+        }
+    }
+
+    /// Resets the active cut to its default without changing which planes are
+    /// enabled or toggling guides / reference box / coastlines.
+    pub fn reset_cut(&mut self) {
+        match self.mode {
+            SliceMode::Off => {}
+            SliceMode::Box => {
+                self.lo = [0.0; 3];
+                self.hi = [1.0; 3];
+            }
+            SliceMode::Planes => {
+                for p in &mut self.planes {
+                    if p.is_some() {
+                        *p = Some(0.5);
+                    }
+                }
+            }
+        }
+    }
+
     /// Switches mode, starting it over (nothing cut, the planes across
     /// every axis through the middle), the guides and coastline choice as they
     /// were.
@@ -108,6 +154,7 @@ impl Slicer {
         *self = Self {
             mode,
             guides: self.guides,
+            reference_box: self.reference_box,
             cut_coastlines: self.cut_coastlines,
             ..Self::default()
         };
@@ -125,10 +172,19 @@ impl Slicer {
     /// What the cut is, for caches of what it changes.
     pub fn hash_into(&self, h: &mut impl std::hash::Hasher) {
         use std::hash::Hash;
-        self.mode.hash(h);
-        self.lo.map(f32::to_bits).hash(h);
-        self.hi.map(f32::to_bits).hash(h);
-        self.planes.map(|p| p.map(f32::to_bits)).hash(h);
+        let Self {
+            mode,
+            lo,
+            hi,
+            planes,
+            guides: _,
+            reference_box: _,
+            cut_coastlines: _,
+        } = self;
+        mode.hash(h);
+        lo.map(f32::to_bits).hash(h);
+        hi.map(f32::to_bits).hash(h);
+        planes.map(|p| p.map(f32::to_bits)).hash(h);
     }
 
     /// Starts over on a new plot type, whose axes mean other things; off

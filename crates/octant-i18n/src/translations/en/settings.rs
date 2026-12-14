@@ -185,6 +185,8 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::SlicerShowGuidesHover => "Show the slicer's guides",
         SettingsKey::SlicerCutCoastlines => "Cut coastlines",
         SettingsKey::SlicerCutCoastlinesHover => "Cut the coastlines with the plot",
+        SettingsKey::SlicerBounds => "Bounds",
+        SettingsKey::SlicerBoundsHover => "Show or hide the full-domain reference box",
         SettingsKey::AxisMajor => "Major",
         SettingsKey::AxisMinor => "Minor",
         SettingsKey::AxisTicks => "Ticks",

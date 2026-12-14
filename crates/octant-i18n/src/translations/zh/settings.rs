@@ -158,6 +158,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "显示切片的辅助线",
         SettingsKey::SlicerCutCoastlines => "剖切海岸线",
         SettingsKey::SlicerCutCoastlinesHover => "与图形一起剖切海岸线",
+        SettingsKey::SlicerBounds => "边界框",
+        SettingsKey::SlicerBoundsHover => "显示或隐藏完整范围的参考框",
         SettingsKey::AxisMajor => "主刻度",
         SettingsKey::AxisMinor => "次刻度",
         SettingsKey::AxisTicks => "刻度",
