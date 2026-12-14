@@ -8,7 +8,7 @@ use crate::i18n::{PlaybackKey, tr};
 use crate::ui::icons::{Icon, ToolbarButton, UiIconExt};
 use crate::ui::keyboard::regions::Region;
 use crate::ui::toolbar::roving::{BarNav, Stop};
-use crate::voice::tts;
+use crate::voice::{stt, tts};
 
 const BAR_HEIGHT: f32 = 42.0;
 /// Below this bar width (a tablet's), text to speech takes a second row.
@@ -51,7 +51,39 @@ fn bar_row(ui: &mut egui::Ui, height: f32, add: impl FnOnce(&mut egui::Ui)) {
 fn show_contents(voice: &mut VoiceBar, ui: &mut egui::Ui, nav: &mut BarNav, speech: bool) {
     voice.update(ui.ctx());
 
+    let has_stt = stt::is_available();
     let listening = voice.is_listening();
+    if has_stt {
+        show_mic_controls(voice, ui, nav, listening);
+    }
+    voice.command_field(ui);
+
+    let state = if !has_stt {
+        ""
+    } else if listening {
+        tr(PlaybackKey::VoiceListening)
+    } else {
+        tr(PlaybackKey::VoiceMicOff)
+    };
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        let close = ui.close_button(tr(PlaybackKey::VoiceCloseHover));
+        if close.clicked() {
+            voice.toggle();
+        }
+        nav.push(&close, Stop::Button);
+        if speech {
+            voice.speech_controls(ui, nav);
+        }
+        if has_stt && let Some(menu) = model_menu(voice, ui) {
+            nav.push(&menu, Stop::Button);
+        }
+        voice.transcript.show_action(ui);
+        let rect = ui.available_rect_before_wrap();
+        voice.transcript.show(ui, rect, state);
+    });
+}
+
+fn show_mic_controls(voice: &mut VoiceBar, ui: &mut egui::Ui, nav: &mut BarNav, listening: bool) {
     let hover = tr(if listening {
         PlaybackKey::VoiceStop
     } else {
@@ -73,25 +105,4 @@ fn show_contents(voice: &mut VoiceBar, ui: &mut egui::Ui, nav: &mut BarNav, spee
 
     let live = listening && !voice.muted();
     voice.pulsar.show(ui, ui.available_height() - 4.0, live);
-    voice.command_field(ui);
-
-    let state = tr(if listening {
-        PlaybackKey::VoiceListening
-    } else {
-        PlaybackKey::VoiceMicOff
-    });
-    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        let close = ui.close_button(tr(PlaybackKey::VoiceCloseHover));
-        if close.clicked() {
-            voice.toggle();
-        }
-        nav.push(&close, Stop::Button);
-        if speech {
-            voice.speech_controls(ui, nav);
-        }
-        nav.push(&model_menu(voice, ui), Stop::Button);
-        voice.transcript.show_action(ui);
-        let rect = ui.available_rect_before_wrap();
-        voice.transcript.show(ui, rect, state);
-    });
 }

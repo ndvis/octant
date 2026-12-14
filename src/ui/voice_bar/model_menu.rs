@@ -1,19 +1,25 @@
-//! The voice bar's provider: the Whisper model select, and the provider
-//! opened for the UI language.
+//! The voice bar's STT provider: the model selector (when a provider is
+//! registered) and opening a session for the current UI language.
 
 use super::VoiceBar;
 use crate::i18n::{PlaybackKey, tr};
-use crate::voice::stt::{self, Provider, SpeechToText};
+use crate::voice::stt::{self, SpeechToText, SttModelInfo};
 
 impl VoiceBar {
+    /// The selected STT model, falling back to the provider's default (first).
+    fn selected_model(&self) -> Option<&'static SttModelInfo> {
+        self.model.or_else(|| stt::models().first())
+    }
+
     /// Opens the provider for the UI language, told its commands' phrasings.
     pub(super) fn open_provider(&mut self) -> Option<Box<dyn SpeechToText>> {
+        let model = self.selected_model()?;
         self.language = crate::i18n::language();
         let hints = stt::Hints {
             language: self.language.code().to_string(),
             prompt: crate::app::voice_prompt(self.language, &self.prompt_more),
         };
-        stt::open(self.provider, hints)
+        stt::open(model.id, hints)
     }
 
     /// Prompts `more` from the next utterance on: after a failure, every
@@ -63,30 +69,33 @@ impl VoiceBar {
     }
 }
 
-/// The Whisper model select; a new choice takes over while listening.
-pub(super) fn model_menu(voice: &mut VoiceBar, ui: &mut egui::Ui) -> egui::Response {
-    use crate::voice::stt::WhisperSize;
-    let Provider::Whisper(current) = voice.provider;
+/// The STT model select; a new choice takes over while listening.
+pub(super) fn model_menu(voice: &mut VoiceBar, ui: &mut egui::Ui) -> Option<egui::Response> {
+    let models = stt::models();
+    let current = voice.selected_model()?;
     let mut chosen = current;
     let response = egui::ComboBox::from_id_salt("voice_model")
-        .selected_text(current.name())
+        .selected_text(current.name)
         .show_ui(ui, |ui| {
-            for &size in WhisperSize::OFFERED {
+            for model in models {
                 let mut buf = [0u8; 64];
-                let mb = crate::voice::whisper::megabytes(size);
-                let label = crate::i18n::fill(
-                    &mut buf,
-                    tr(PlaybackKey::VoiceModelSize),
-                    &[&size.name(), &mb],
-                );
-                ui.selectable_value(&mut chosen, size, label);
+                let label = if model.megabytes > 0 {
+                    crate::i18n::fill(
+                        &mut buf,
+                        tr(PlaybackKey::VoiceModelSize),
+                        &[&model.name, &model.megabytes],
+                    )
+                } else {
+                    model.name
+                };
+                ui.selectable_value(&mut chosen, model, label);
             }
         })
         .response
         .on_hover_text(tr(PlaybackKey::VoiceModelHover));
     if chosen != current {
-        voice.provider = Provider::Whisper(chosen);
+        voice.model = Some(chosen);
         voice.reopen();
     }
-    response
+    Some(response)
 }
