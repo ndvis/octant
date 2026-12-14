@@ -1,36 +1,42 @@
-//! Speech to text behind one interface, whatever transcribes: a local model
-//! or a service. The voice bar only sees [`SpeechToText`]; a provider owns
-//! its threads or connection. Models that transcribe a stretch of audio at
-//! a time implement [`WindowModel`] and run inside [`Windowed`], which cuts
-//! the audio into utterances and asks for live partial text.
+//! Pluggable speech-to-text interface for desktop and WebAssembly.
+//!
+//! Octant ships without a built-in STT engine. Downstream applications can
+//! register an [`SttProvider`] at startup via [`register_provider`] before
+//! calling [`crate::run`]; when registered, the voice bar enables its
+//! microphone toggle, frequency pulsar, and model selector on both desktop
+//! and WebAssembly.
+//!
+//! The [`SpeechToText`] trait is streaming-first (`push` / `finish` / `poll` /
+//! `set_prompt`) so both windowed models (Whisper) and true streaming models
+//! with semantic end-of-turn detection (Moonshine, Kyutai STT, Parakeet, or
+//! cloud WebSocket services) plug in behind the same interface.
 
-mod segment;
-mod session;
-mod tail;
-pub mod wire;
-// Threads: the browser runs its model in the voice worker instead.
-#[cfg(not(target_arch = "wasm32"))]
-mod window;
-#[cfg(target_arch = "wasm32")]
-mod worker;
+use std::sync::OnceLock;
 
-pub use session::{Input, Session};
-pub use tail::Tail;
-
-#[cfg(not(target_arch = "wasm32"))]
-pub use window::{Prep, Windowed};
-
-/// Samples per second every provider is given (mono).
+/// Samples per second every STT provider receives (mono `f32`).
 pub const SAMPLE_RATE: u32 = 16_000;
 
+/// Metadata for a selectable STT model offered by an [`SttProvider`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SttModelInfo {
+    /// Provider-specific model identifier passed to [`SttProvider::open`]
+    /// (e.g. `"tiny"`, `"moonshine-base"`, `"kyutai-stt-1b"`).
+    pub id: &'static str,
+    /// Human-readable name shown in the voice bar's model selector.
+    pub name: &'static str,
+    /// Approximate download size in megabytes (`0` for remote/cloud models).
+    pub megabytes: u64,
+}
+
+/// Events emitted by an active [`SpeechToText`] session.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SttEvent {
     /// The words so far of the utterance being spoken; replaces the last.
     Partial(String),
     /// An utterance's final text.
     Final(String),
-    /// Getting ready: downloading the model (the share done) or, `None`,
-    /// loading it.
+    /// Getting ready: downloading the model (the share done, `0.0..=1.0`) or,
+    /// `None`, loading it.
     Preparing(Option<f32>),
     /// Ready to transcribe.
     Ready,
@@ -38,101 +44,121 @@ pub enum SttEvent {
     Failed(String),
 }
 
-/// A model that transcribes a stretch of [`SAMPLE_RATE`] mono audio, run
-/// by [`Windowed`] on the desktop and by the voice worker in the browser.
-pub trait WindowModel {
-    fn transcribe(&mut self, audio: &[f32]) -> Result<String, String>;
-    /// Reads `prompt` as said before each utterance from now on.
-    fn set_prompt(&mut self, _prompt: &str) {}
-}
-
-pub trait SpeechToText {
-    /// Adds [`SAMPLE_RATE`] mono samples.
-    fn push(&mut self, samples: &[f32]);
-    /// The speaker stopped: the utterance under way ends with a final text.
-    fn finish(&mut self);
-    /// The next event, without waiting.
-    fn poll(&mut self) -> Option<SttEvent>;
-    /// Replaces the prompt [`Hints`] gave, without loading again.
-    fn set_prompt(&mut self, prompt: &str);
-}
-
-/// What a provider is told before it listens, so it never guesses.
+/// Context given to a provider before it listens (language + vocabulary prompt).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Hints {
     /// The language spoken, as an ISO 639-1 code (the UI language).
     pub language: String,
-    /// Text read as said before each utterance: the commands' phrasings.
+    /// Vocabulary/context prompt (command phrasings, dataset variable names).
     pub prompt: String,
 }
 
-/// Who transcribes. Other providers (services, the browser's) join here.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Provider {
-    /// OpenAI's Whisper on this machine, through candle.
-    Whisper(WhisperSize),
+/// Active streaming speech-to-text session.
+///
+/// Intentionally does not require `Send` so WebAssembly providers backed by
+/// browser-main-thread handles (`web_sys::Worker`, `Rc<RefCell<...>>`) can
+/// implement it directly.
+pub trait SpeechToText {
+    /// Adds [`SAMPLE_RATE`] mono `f32` samples.
+    fn push(&mut self, samples: &[f32]);
+
+    /// Signals that the user stopped speaking so any in-flight utterance ends
+    /// with a [`SttEvent::Final`].
+    fn finish(&mut self);
+
+    /// Returns the next event without blocking.
+    fn poll(&mut self) -> Option<SttEvent>;
+
+    /// Replaces the prompt [`Hints`] gave, without reloading the model.
+    fn set_prompt(&mut self, prompt: &str);
 }
 
-impl Default for Provider {
-    fn default() -> Self {
-        Self::Whisper(WhisperSize::default())
+/// Factory for listing selectable models and opening [`SpeechToText`] sessions.
+pub trait SttProvider: Send + Sync {
+    /// Static catalog of selectable models offered on the current platform
+    /// (the first entry is used as the default).
+    fn models(&self) -> &'static [SttModelInfo];
+
+    /// Opens a session for `model_id` with language and prompt `hints`.
+    fn open(&self, model_id: &str, hints: Hints) -> Option<Box<dyn SpeechToText>>;
+}
+
+static PROVIDER: OnceLock<Box<dyn SttProvider>> = OnceLock::new();
+
+/// Registers the global STT provider. Call once at startup before launching
+/// Octant; subsequent calls are ignored.
+pub fn register_provider(provider: impl SttProvider + 'static) {
+    PROVIDER.set(Box::new(provider)).ok();
+}
+
+/// Returns `true` when an STT provider has been registered.
+pub fn is_available() -> bool {
+    PROVIDER.get().is_some()
+}
+
+/// Returns the registered provider's model catalog, or an empty slice if none
+/// is registered.
+pub fn models() -> &'static [SttModelInfo] {
+    PROVIDER.get().map_or(&[], |p| p.models())
+}
+
+/// Opens a session for `model_id` from the registered provider, or returns
+/// `None` if no provider is registered or the provider cannot open the model.
+pub fn open(model_id: &str, hints: Hints) -> Option<Box<dyn SpeechToText>> {
+    PROVIDER.get().and_then(|p| p.open(model_id, hints))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+    use std::rc::Rc;
+
+    struct MockStt {
+        pushed: Rc<RefCell<usize>>,
+        finished: Rc<RefCell<bool>>,
+        prompts: Rc<RefCell<Vec<String>>>,
+        events: VecDeque<SttEvent>,
     }
-}
 
-/// Whisper's models, smallest first; larger ones are slower and more exact.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum WhisperSize {
-    #[default]
-    Tiny,
-    Base,
-    Small,
-    Turbo,
-}
+    impl SpeechToText for MockStt {
+        fn push(&mut self, samples: &[f32]) {
+            *self.pushed.borrow_mut() += samples.len();
+        }
 
-impl WhisperSize {
-    pub const ALL: [Self; 4] = [Self::Tiny, Self::Base, Self::Small, Self::Turbo];
+        fn finish(&mut self) {
+            *self.finished.borrow_mut() = true;
+        }
 
-    /// The models offered here: in the browser only tiny, as base already
-    /// takes about 20 s per utterance on one CPU thread and near 1 GB to load.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub const OFFERED: &[Self] = &Self::ALL;
-    #[cfg(target_arch = "wasm32")]
-    pub const OFFERED: &[Self] = &[Self::Tiny];
+        fn poll(&mut self) -> Option<SttEvent> {
+            self.events.pop_front()
+        }
 
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Tiny => "tiny",
-            Self::Base => "base",
-            Self::Small => "small",
-            Self::Turbo => "large-v3-turbo",
+        fn set_prompt(&mut self, prompt: &str) {
+            self.prompts.borrow_mut().push(prompt.to_string());
         }
     }
-}
 
-/// `provider`, ready to listen to speech as `hints` say; `None` where it
-/// cannot run.
-pub fn open(provider: Provider, hints: Hints) -> Option<Box<dyn SpeechToText>> {
-    match provider {
-        Provider::Whisper(size) => whisper(size, hints),
-    }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn whisper(size: WhisperSize, hints: Hints) -> Option<Box<dyn SpeechToText>> {
-    Some(Box::new(Windowed::spawn(move |prep: &Prep| {
-        crate::voice::whisper::prepare(size, &hints, prep)
-    })))
-}
-
-/// The browser runs Whisper in its voice worker.
-#[cfg(target_arch = "wasm32")]
-fn whisper(size: WhisperSize, hints: Hints) -> Option<Box<dyn SpeechToText>> {
-    match worker::WorkerStt::start(size, hints) {
-        Ok(stt) => Some(Box::new(stt)),
-        Err(e) => {
-            let title = crate::i18n::tr(crate::i18n::PlaybackKey::VoiceSttFailed);
-            crate::ui::toast::report(crate::ui::toast::Severity::Error, title, e);
-            None
-        }
+    #[test]
+    fn mock_stt_works_without_send() {
+        let pushed = Rc::new(RefCell::new(0));
+        let finished = Rc::new(RefCell::new(false));
+        let prompts = Rc::new(RefCell::new(Vec::new()));
+        let mut stt: Box<dyn SpeechToText> = Box::new(MockStt {
+            pushed: Rc::clone(&pushed),
+            finished: Rc::clone(&finished),
+            prompts: Rc::clone(&prompts),
+            events: VecDeque::from([SttEvent::Ready, SttEvent::Final("play".into())]),
+        });
+        stt.push(&[0.1, 0.2, 0.3]);
+        stt.set_prompt("plot sst");
+        stt.finish();
+        assert_eq!(*pushed.borrow(), 3);
+        assert!(*finished.borrow());
+        assert_eq!(*prompts.borrow(), vec!["plot sst".to_string()]);
+        assert_eq!(stt.poll(), Some(SttEvent::Ready));
+        assert_eq!(stt.poll(), Some(SttEvent::Final("play".into())));
+        assert_eq!(stt.poll(), None);
     }
 }

@@ -1,13 +1,12 @@
-//! Voice input and output: the microphone, its spectrum, speech to text behind
-//! a provider-independent interface (`stt`), and a pluggable text-to-speech
-//! interface (`tts`) for desktop and WebAssembly.
+//! Voice input and output: the microphone, its spectrum, and pluggable
+//! speech-to-text (`stt`) and text-to-speech (`tts`) interfaces for desktop
+//! and WebAssembly.
 
 mod capture;
 pub mod resample;
 pub mod spectrum;
 pub mod stt;
 pub mod tts;
-pub mod whisper;
 
 pub use capture::Capture;
 

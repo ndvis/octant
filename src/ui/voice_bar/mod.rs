@@ -28,7 +28,7 @@ use crate::ui::toast::{Severity, report};
 use crate::voice::Capture;
 use crate::voice::resample::Resampler;
 use crate::voice::spectrum::Spectrum;
-use crate::voice::stt::{self, Provider, SpeechToText};
+use crate::voice::stt::{self, SpeechToText, SttModelInfo};
 pub use bar::show_voice_bar;
 pub use commands::{Answer, field_id};
 use listening::Listening;
@@ -53,7 +53,8 @@ pub struct VoiceBar {
     /// Kept after the microphone stops, until the bar closes, so the last
     /// utterance's final text still arrives.
     stt: Option<Box<dyn SpeechToText>>,
-    provider: Provider,
+    /// The selected STT model (`None` uses the provider's first/default model).
+    model: Option<&'static SttModelInfo>,
     /// The UI language the provider was opened in.
     language: Language,
     /// What the prompt adds after a failure, until a command runs.
@@ -90,7 +91,9 @@ impl VoiceBar {
             self.speech.speaker = None;
         } else {
             self.open = true;
-            self.listen();
+            if stt::is_available() {
+                self.listen();
+            }
         }
     }
 
