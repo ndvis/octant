@@ -124,7 +124,7 @@ pub(super) fn spatial_demand(
     want: DimDemand,
 ) -> ResolutionDemand {
     let mut demand = base_demand(var, dim_config);
-    let (x, y, z) = var.resolve_spatial_dim_indices(dim_config);
+    let (x, y, z) = crate::app::DimConfig::resolve_spatial_dims(var, dim_config);
     for d in [x, y, z].into_iter().flatten() {
         if let Some(slot) = demand.dims.get_mut(d) {
             *slot = want;

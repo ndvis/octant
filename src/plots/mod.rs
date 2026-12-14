@@ -1,3 +1,5 @@
+use crate::i18n::{PlotKey, tr};
+
 pub mod camera;
 #[cfg(test)]
 mod camera_tests;
@@ -62,8 +64,6 @@ pub(crate) mod test_gpu;
 mod uniform_layout_tests;
 pub mod volume;
 
-use crate::i18n::{PlotKey, tr};
-
 pub use channel_bake::{BakeId, BakeSlot, Thinning};
 pub use channel_bake_targets::validity_bytes;
 pub use channel_bake_volume::VolumeTargets;
@@ -92,7 +92,7 @@ pub use points_draw::PointsCallback;
 pub use points_types::{PointsUniformParams, PointsUniforms};
 pub use volume::{VolumeCallback, VolumeEncoding, VolumeRenderer, VolumeUniformParams};
 
-/// Supported visualization plot types in Octant Engine
+/// Supported visualization plot types in Octant Engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum PlotType {
     #[default]

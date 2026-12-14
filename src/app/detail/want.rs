@@ -67,7 +67,9 @@ impl OctantApp {
     pub(crate) fn plotted_axes(&self) -> Option<[Axis; 2]> {
         let plotted = self.plotted();
         let var = plotted.variable_info()?;
-        let (Some(x), Some(y), _) = var.resolve_spatial_dim_indices(&plotted.dim_config) else {
+        let (Some(x), Some(y), _) =
+            crate::app::DimConfig::resolve_spatial_dims(var, &plotted.dim_config)
+        else {
             return None;
         };
         Some([self.plotted_axis(x)?, self.plotted_axis(y)?])
@@ -105,7 +107,8 @@ impl OctantApp {
             .filter(|_| plotted.level.is_auto())
             .and_then(|var| {
                 let r = var.multiscale.as_ref()?;
-                let (Some(x), Some(y), _) = var.resolve_spatial_dim_indices(&plotted.dim_config)
+                let (Some(x), Some(y), _) =
+                    crate::app::DimConfig::resolve_spatial_dims(var, &plotted.dim_config)
                 else {
                     return None;
                 };

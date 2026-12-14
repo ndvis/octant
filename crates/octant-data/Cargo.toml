@@ -1,0 +1,87 @@
+[package]
+name = "octant-data"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "N-dimensional dataset backends, coordinate topologies, caching, and Web Worker decoding for Octant."
+
+[features]
+default = []
+# Exposes synthetic GeoTIFF/NetCDF test helpers for downstream integration tests.
+test-support = []
+
+[dependencies]
+octant-i18n = { version = "0.6.0", path = "../octant-i18n" }
+getrandom = "0.4"
+log = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+flate2 = "1.0"
+inventory = "0.3"
+futures = { version = "0.3", default-features = false, features = ["alloc"] }
+web-time = "1.1"
+blusc = "0.0.7"
+ruzstd = "0.9"
+zarrs_metadata = "0.7"
+zarrs_codec = "0.2"
+zarrs_plugin = "0.4"
+bytes = "1.12"
+async-trait = "0.1"
+half = "2.4"
+weezl = "0.2"
+zstd = "0.14"
+ome_zarr_metadata = { version = "0.3.1", default-features = false }
+quick-xml = "0.41"
+percent-encoding = "2.3"
+icechunk-format = { version = "2.3", default-features = false }
+icechunk-types = { version = "2.3", default-features = false }
+proj4rs = { version = "0.2.1", default-features = false }
+hdf5-pure = "=0.48.0"
+gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png"] }
+las = { version = "0.11", default-features = false }
+laz = "0.14"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { version = "1.53", features = ["full"] }
+netcdf = { version = "0.12", features = ["static"] }
+rayon = "1.10"
+reqwest = { version = "0.13", features = ["blocking", "json"] }
+md-5 = "0.11"
+crc32fast = "1.5"
+zarrs = { version = "0.23", features = ["blosc", "zstd", "sharding", "gzip", "zlib", "crc32c", "async", "filesystem", "pcodec"] }
+zarrs_object_store = { version = "0.7", features = ["http"] }
+zarrs_icechunk = "0.6"
+icechunk = "2.3"
+object_store = { version = "0.14", features = ["http", "aws", "azure", "gcp"] }
+async-tiff = { version = "0.4.0", features = ["object_store", "reqwest", "tokio"] }
+crs-definitions = { version = "0.6", default-features = false, features = ["proj4"] }
+proj4wkt = "0.1.1"
+gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png", "jpeg"] }
+laz = { version = "0.14", features = ["parallel"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+console_error_panic_hook = "0.1"
+console_log = "1.1"
+uuid = { version = "1", features = ["v4", "js"] }
+zarrs = { version = "0.23", default-features = false, features = ["ndarray", "crc32c", "gzip", "zlib", "sharding", "transpose", "async", "bitround", "pcodec"] }
+web-sys = { version = "0.3", features = ["Window", "Location", "Document", "Element", "Node", "HtmlElement", "HtmlInputElement", "Response", "Request", "RequestInit", "Headers", "RequestMode", "AbortController", "AbortSignal", "DedicatedWorkerGlobalScope", "WorkerGlobalScope", "MessageEvent", "Worker", "ErrorEvent", "ReadableStream", "ReadableStreamDefaultReader", "EventTarget", "File", "FileList", "DragEvent", "DataTransfer", "DataTransferItemList", "DataTransferItem", "XmlHttpRequest", "XmlHttpRequestResponseType", "FileReaderSync"] }
+js-sys = "0.3"
+getrandom = { version = "0.4", features = ["wasm_js"] }
+async-tiff = { version = "0.4.0", default-features = false }
+
+[[bin]]
+name = "data_worker"
+path = "src/bin/data_worker.rs"
+
+[dev-dependencies]
+octant-i18n = { version = "0.6.0", path = "../octant-i18n", features = ["test-support"] }
+blusc = "0.0.7"
+bytemuck = "1.25"
+
+[lints]
+workspace = true

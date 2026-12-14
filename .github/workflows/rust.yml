@@ -31,9 +31,9 @@ jobs:
           sudo apt-get install -y libnetcdf-dev libhdf5-dev libasound2-dev
       - uses: Swatinem/rust-cache@v2
       - name: Build
-        run: cargo build --all-targets
+        run: cargo build --workspace --all-targets
       - name: Test
-        run: cargo test
+        run: cargo test --workspace
 
   fmt:
     name: Code Formatting (cargo fmt)
@@ -70,7 +70,7 @@ jobs:
             tools/cjk_slices -> target
             tools/octant-serve -> target
       - name: Run Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Run Clippy (font subset tool)
         run: cargo clippy --features font-tools --bin subset_fonts -- -D warnings
       - name: Run Clippy and tests (CJK slice tool)

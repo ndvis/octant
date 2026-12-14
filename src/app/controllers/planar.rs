@@ -26,7 +26,7 @@ impl PlotController for HeatmapController {
         canvas_px: [u32; 2],
     ) -> ResolutionDemand {
         let mut demand = super::traits::base_demand(var, dim_config);
-        if let (Some(x), Some(y), _) = var.resolve_spatial_dim_indices(dim_config)
+        if let (Some(x), Some(y), _) = crate::app::DimConfig::resolve_spatial_dims(var, dim_config)
             && x != y
         {
             demand.dims[x] = DimDemand::Pixels(canvas_px[0]);

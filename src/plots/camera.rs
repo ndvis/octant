@@ -147,6 +147,19 @@ impl OrbitCamera {
         self.to_object_dir([delta[0] * per_point, -delta[1] * per_point, 0.0])
     }
 
+    /// Minimal camera snapshot for point-cloud octree culling and LOD refinement.
+    pub fn to_point_camera(&self) -> crate::data::points::PointCamera {
+        crate::data::points::PointCamera {
+            eye: self.eye(),
+            target: self.target,
+            rows: self.rows(),
+            distance: self.distance,
+            fov_scale: FOV_SCALE,
+            aspect: self.aspect,
+            near: self.near(),
+        }
+    }
+
     /// The uniform the shaders read.
     pub fn uniform(&self) -> CameraUniform {
         let [r0, r1, r2] = self.rows();

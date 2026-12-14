@@ -24,5 +24,15 @@ pub fn report(severity: Severity, title: &str, detail: impl Into<String>) {
 /// The reports since the last drain, oldest first.
 pub(crate) fn drain_reports() -> Vec<Notice> {
     let mut pending = PENDING.lock().unwrap_or_else(|p| p.into_inner());
-    std::mem::take(&mut *pending)
+    let mut out = std::mem::take(&mut *pending);
+    for report in crate::data::notice::drain_reports() {
+        let severity = match report.severity {
+            crate::data::notice::Severity::Info => Severity::Info,
+            crate::data::notice::Severity::Success => Severity::Success,
+            crate::data::notice::Severity::Warning => Severity::Warning,
+            crate::data::notice::Severity::Error => Severity::Error,
+        };
+        out.push(Notice::new(severity, report.title, report.detail));
+    }
+    out
 }

@@ -76,7 +76,7 @@ fn resolve_line_profile_dim(
 /// dimension both read them, so they agree.
 fn line_axes(app: &OctantApp, v: &VariableInfo) -> [Option<usize>; 3] {
     let config = app.effective_dim_config();
-    let (x, y, z) = v.resolve_spatial_dim_indices(config);
+    let (x, y, z) = crate::app::DimConfig::resolve_spatial_dims(v, config);
     let grid = config.iter().any(|c| c.spatial == SpatialRole::Grid);
     let n = v.dimension_names.len();
     let free = |taken: [Option<usize>; 2]| move |i: &usize| !taken.contains(&Some(*i));

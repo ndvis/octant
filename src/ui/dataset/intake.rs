@@ -152,13 +152,15 @@ fn show_intake_actions(app: &mut OctantApp, ui: &mut egui::Ui, has_input: bool) 
                 .icon_button(Icon::Folder, tr(DatasetKey::OpenFolder))
                 .clicked()
             {
-                crate::data::backends::local::pick_folder(ui.ctx());
+                let ctx = ui.ctx().clone();
+                crate::data::backends::local::pick_folder(move || ctx.request_repaint());
             }
             if ui
                 .icon_button(Icon::Dataset, tr(DatasetKey::OpenFile))
                 .clicked()
             {
-                crate::data::backends::local::pick_file(ui.ctx());
+                let ctx = ui.ctx().clone();
+                crate::data::backends::local::pick_file(move || ctx.request_repaint());
             }
         }
 

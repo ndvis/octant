@@ -27,7 +27,7 @@ pub mod session;
 pub mod slicer;
 #[cfg(test)]
 mod slicer_tests;
-pub mod store_kind;
+pub use octant_data::store_kind;
 pub mod ui_layout;
 
 pub use app_state::OctantApp;

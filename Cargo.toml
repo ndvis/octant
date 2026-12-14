@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = [".", "crates/octant-i18n"]
+members = [".", "crates/octant-i18n", "crates/octant-data"]
 exclude = ["dev/*", "tools/*"]
 
 [workspace.package]
@@ -39,6 +39,7 @@ exclude = [
 
 [dependencies]
 octant-i18n = { version = "0.6.0", path = "crates/octant-i18n" }
+octant-data = { version = "0.6.0", path = "crates/octant-data" }
 # Random tunnel tokens (`utils/remote/tunnel.rs`); the web build adds `wasm_js`.
 getrandom = "0.4"
 egui = { version = "0.38.0", features = ["default_fonts"] }
@@ -187,16 +188,13 @@ excluded-libraries = ["libasound*"]
 font-tools = ["dep:allsorts"]
 
 [[bin]]
-name = "data_worker"
-path = "src/bin/data_worker/main.rs"
-
-[[bin]]
 name = "subset_fonts"
 path = "src/bin/subset_fonts/main.rs"
 required-features = ["font-tools"]
 
 [dev-dependencies]
 octant-i18n = { version = "0.6.0", path = "crates/octant-i18n", features = ["test-support"] }
+octant-data = { version = "0.6.0", path = "crates/octant-data", features = ["test-support"] }
 blusc = "0.0.7"
 # Checks that the bundled CJK subsets cover their translations.
 skrifa = "0.44"

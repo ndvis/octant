@@ -84,7 +84,10 @@ impl OctantApp {
         // `canvas_px` is physical: per logical pixel, so HiDPI screens load no more points.
         let height_points = f64::from(ch.max(1)) / f64::from(ctx.pixels_per_point().max(0.5));
         PointViewQuery {
-            camera: self.nav.orbit_camera(PlotType::Points, aspect),
+            camera: self
+                .nav
+                .orbit_camera(PlotType::Points, aspect)
+                .to_point_camera(),
             scene: state.scene(self.plot_configs.points.vertical_exaggeration),
             pixel_at_unit_distance: 2.0
                 / (f64::from(crate::plots::camera::FOV_SCALE) * height_points),

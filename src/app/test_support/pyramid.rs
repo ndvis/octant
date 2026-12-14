@@ -83,3 +83,33 @@ fn pyramid_of(size: u64, values: bool, leads: &[Lead]) -> (OctantApp, DatasetMet
     let meta = register_store(&mut app, store, TARGET);
     (app, meta)
 }
+
+#[test]
+fn levels_without_a_crs_take_level_0s() {
+    use crate::data::crs::{CrsRef, assign};
+    let (_app, mut meta) = pyramid_app();
+    let base = meta
+        .variables
+        .iter_mut()
+        .find(|v| v.name.trim_matches('/') == "0/t2m");
+    let base = base.expect("level 0");
+    base.attributes
+        .insert("proj:code".into(), "EPSG:32636".into());
+    assign(&mut meta);
+    for level in ["0/t2m", "1/t2m", "2/t2m"] {
+        let var = meta
+            .variables
+            .iter()
+            .find(|v| v.name.trim_matches('/') == level);
+        assert_eq!(
+            var.and_then(|v| v.crs.clone()),
+            Some(CrsRef::Epsg(32636)),
+            "{level}"
+        );
+    }
+    let sst = meta
+        .variables
+        .iter()
+        .find(|v| v.name.trim_matches('/') == "1/sst");
+    assert_eq!(sst.and_then(|v| v.crs.clone()), Some(CrsRef::Geographic));
+}

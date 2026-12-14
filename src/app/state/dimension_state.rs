@@ -2,6 +2,7 @@
 
 use crate::app::VariableSelection;
 use crate::app::layers::{Layer, LayerId};
+use crate::data::VariableInfo;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpatialRole {
@@ -78,6 +79,66 @@ impl DimConfig {
         configs
             .iter()
             .position(|c| c.animation == AnimationRole::Animated)
+    }
+
+    /// Resolves spatial X, Y, and Z dimension indices for `var` using explicit spatial role configs
+    /// or fallback dimension name heuristics.
+    pub fn resolve_spatial_dims(
+        var: &VariableInfo,
+        dim_configs: &[DimConfig],
+    ) -> (Option<usize>, Option<usize>, Option<usize>) {
+        let explicit_grid = (0..var.dimension_names.len()).find(|&d| {
+            dim_configs
+                .get(d)
+                .is_some_and(|c| c.spatial == SpatialRole::Grid)
+        });
+
+        if let Some(grid_d) = explicit_grid {
+            let explicit_z = (0..var.dimension_names.len()).find(|&d| {
+                dim_configs
+                    .get(d)
+                    .is_some_and(|c| c.spatial == SpatialRole::Z)
+            });
+            return (Some(grid_d), None, explicit_z);
+        }
+
+        let explicit_x = (0..var.dimension_names.len())
+            .find(|&d| {
+                dim_configs
+                    .get(d)
+                    .is_some_and(|c| c.spatial == SpatialRole::X)
+            })
+            .or_else(|| {
+                var.dimension_names
+                    .iter()
+                    .rposition(|d| crate::data::coordinates::naming::is_spatial_x_name(d))
+            });
+
+        let explicit_y = (0..var.dimension_names.len())
+            .find(|&d| {
+                dim_configs
+                    .get(d)
+                    .is_some_and(|c| c.spatial == SpatialRole::Y)
+            })
+            .or_else(|| {
+                var.dimension_names
+                    .iter()
+                    .rposition(|d| crate::data::coordinates::naming::is_spatial_y_name(d))
+            });
+
+        let explicit_z = (0..var.dimension_names.len())
+            .find(|&d| {
+                dim_configs
+                    .get(d)
+                    .is_some_and(|c| c.spatial == SpatialRole::Z)
+            })
+            .or_else(|| {
+                var.dimension_names
+                    .iter()
+                    .rposition(|d| crate::data::coordinates::naming::is_spatial_z_name(d))
+            });
+
+        (explicit_x, explicit_y, explicit_z)
     }
 }
 

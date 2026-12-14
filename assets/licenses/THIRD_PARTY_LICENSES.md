@@ -13,7 +13,7 @@ Libraries (Boost Software License 1.0).
 
 ## Overview
 
-- MIT License (626)
+- MIT License (628)
 - Apache License 2.0 (60)
 - ISC License (24)
 - BSD 3-Clause "New" or "Revised" License (22)
@@ -10893,6 +10893,8 @@ SOFTWARE.
 ## MIT License
 
 Used by:
+- octant-data 0.6.0 (https://github.com/ndvis/octant)
+- octant-i18n 0.6.0 (https://github.com/ndvis/octant)
 - accesskit 0.25.2 (https://github.com/AccessKit/accesskit)
 - accesskit_atspi_common 0.21.1 (https://github.com/AccessKit/accesskit)
 - accesskit_consumer 0.39.2 (https://github.com/AccessKit/accesskit)

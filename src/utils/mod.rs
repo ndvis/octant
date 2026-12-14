@@ -3,34 +3,20 @@ pub mod colormap;
 pub mod diagnostics;
 /// Future work: the typed error meant to replace `BlockStoreError` (`Box<dyn Error>`) and
 /// `Result<_, String>`; not used yet.
-pub mod error;
-pub mod executor;
-#[cfg(test)]
-mod executor_tests;
-pub mod grid;
-pub mod grid_flips;
+pub use octant_data::utils::{
+    ByteSize, CountMetric, calculate_variable_size_bytes, data_type_bytes, error, executor,
+    expand_tilde, expand_tilde_str, extract_store_variables_consolidated, format_byte_size, grid,
+    grid_flips, infer_store_kind_from_target, metadata, path, remote,
+    resolve_array_dimension_names, units,
+};
 pub mod height;
 pub mod math;
-pub mod metadata;
-pub mod path;
-pub mod remote;
 pub use octant_i18n::stack_str;
-pub mod units;
-
-pub use path::{expand_tilde, expand_tilde_str, infer_store_kind_from_target};
 
 pub use math::{
     apply_zoom_pan_at_point, compute_finite_min_max, ease_in_out_cubic, lerp3, scroll_zoom_factor,
     xorshift64_f32,
 };
-pub use metadata::resolve_array_dimension_names;
-
-pub use units::{
-    ByteSize, CountMetric, calculate_variable_size_bytes, data_type_bytes, format_byte_size,
-};
-
-/// Convenience alias for format-agnostic metadata extraction
-pub use metadata::extract_store_variables as extract_store_variables_consolidated;
 
 #[cfg(test)]
 mod stack_str_tests {

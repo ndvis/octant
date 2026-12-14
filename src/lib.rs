@@ -5,7 +5,7 @@
 )]
 
 pub mod app;
-pub mod data;
+pub use octant_data as data;
 pub mod export;
 pub mod gallery;
 pub use octant_i18n as i18n;
