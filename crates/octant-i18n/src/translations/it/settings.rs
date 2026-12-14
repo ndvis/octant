@@ -207,6 +207,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "Mostra le guide del taglio",
         SettingsKey::SlicerCutCoastlines => "Taglia le coste",
         SettingsKey::SlicerCutCoastlinesHover => "Taglia le linee di costa con il grafico",
+        SettingsKey::SlicerBounds => "Bordi",
+        SettingsKey::SlicerBoundsHover => "Mostra o nascondi il riquadro di riferimento dell'intero dominio",
         SettingsKey::AxisMajor => "Principali",
         SettingsKey::AxisMinor => "Secondarie",
         SettingsKey::AxisTicks => "Tacche",

@@ -201,6 +201,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "Näytä leikkauksen apuviivat",
         SettingsKey::SlicerCutCoastlines => "Leikkaa rantaviivat",
         SettingsKey::SlicerCutCoastlinesHover => "Leikkaa rantaviivat kuvaajan mukana",
+        SettingsKey::SlicerBounds => "Kehys",
+        SettingsKey::SlicerBoundsHover => "Näytä tai piilota koko alueen viitekehys",
         SettingsKey::AxisMajor => "Pääjako",
         SettingsKey::AxisMinor => "Apujako",
         SettingsKey::AxisTicks => "Merkit",

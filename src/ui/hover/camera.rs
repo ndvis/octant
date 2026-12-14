@@ -38,14 +38,19 @@ impl Camera3D {
         Ray3D { origin, dir }
     }
 
-    /// Forward projects a 3D model space point to screen coordinates.
-    pub fn project_point(&self, pt: [f32; 3]) -> Option<Pos2> {
-        let [x, y] = self.orbit.project(pt)?;
+    /// Projects a view-space point (in front of `near`) to screen coordinates.
+    pub fn project_view(&self, v: [f32; 3]) -> Option<Pos2> {
+        let [x, y] = self.orbit.project_view(v)?;
         let center = self.rect.center();
         Some(Pos2::new(
             center.x + x * (0.5 * self.rect.width()),
             center.y - y * (0.5 * self.rect.height()),
         ))
+    }
+
+    /// Forward projects a 3D model space point to screen coordinates.
+    pub fn project_point(&self, pt: [f32; 3]) -> Option<Pos2> {
+        self.project_view(self.orbit.to_view(pt))
     }
 }
 

@@ -179,6 +179,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "슬라이서 안내선 표시",
         SettingsKey::SlicerCutCoastlines => "해안선도 자르기",
         SettingsKey::SlicerCutCoastlinesHover => "플롯과 함께 해안선도 자르기",
+        SettingsKey::SlicerBounds => "경계",
+        SettingsKey::SlicerBoundsHover => "전체 영역 기준 상자 표시 또는 숨기기",
         SettingsKey::AxisMajor => "주 눈금",
         SettingsKey::AxisMinor => "보조 눈금",
         SettingsKey::AxisTicks => "눈금",

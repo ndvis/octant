@@ -4,6 +4,7 @@
 //! corners (all of theirs); the planes mode's planes through volumes and
 //! point clouds, each dragged along its axis. Released handles snap to cells.
 
+mod clip;
 mod cursor;
 mod drag;
 mod guide;
@@ -15,6 +16,7 @@ mod planes;
 mod shape;
 mod space;
 mod strokes;
+pub(crate) mod style;
 #[cfg(test)]
 mod tests;
 
@@ -63,14 +65,38 @@ pub(super) fn state(ui: &egui::Ui, response: &egui::Response) -> State {
         .unwrap_or_default()
 }
 
-/// The canvas plot's space when the gizmo shows: its guides shown, no
-/// export running, and planes only through volumes and point clouds.
-pub(super) fn shown_space(app: &OctantApp, rect: egui::Rect) -> Option<Space<'_>> {
+/// Number of active slicer axes for the current canvas plot, matching
+/// `Space::of` (2 for heatmaps and flat surfaces/spheres, 3 otherwise).
+pub(crate) fn active_dims(app: &OctantApp) -> usize {
+    let probe = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::Vec2::splat(100.0));
+    Space::of(app, probe).map_or_else(
+        || {
+            crate::app::SliceAxis::of(app.effective_canvas_plot_type())
+                .into_iter()
+                .filter(|&a| a != crate::app::SliceAxis::None)
+                .count()
+        },
+        |s| s.dims,
+    )
+}
+
+/// The canvas plot's space while the slicer is cutting (not during export),
+/// whether the interactive guides or only the reference bounds box are shown.
+pub(super) fn active_space(app: &OctantApp, rect: egui::Rect) -> Option<Space<'_>> {
     let slice = &app.plot_configs.slice;
-    if !slice.guides_shown() || app.pending_export.is_some() {
+    if !slice.cutting() || app.pending_export.is_some() {
         return None;
     }
     Space::of(app, rect).filter(|s| slice.mode == SliceMode::Box || s.is_box())
+}
+
+/// The canvas plot's space when the interactive gizmo guides show.
+pub(super) fn shown_space(app: &OctantApp, rect: egui::Rect) -> Option<Space<'_>> {
+    app.plot_configs
+        .slice
+        .guides
+        .then(|| active_space(app, rect))
+        .flatten()
 }
 
 /// Whether the pointer is on (or holds) a handle: the hover card then

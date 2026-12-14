@@ -1,8 +1,10 @@
+use super::clip::{clip_rect_segment, clip_view_segment};
 use super::drag::{apply, snap, solve};
 use super::guide::{self, Guide};
 use super::handles::{Handle, all};
 use super::planes::{self, PlaneEdge};
 use super::space::Space;
+use super::style::{GuideColors, PILL_MIN_EDGE_LEN};
 use super::*;
 use crate::plots::camera::OrbitCamera;
 use crate::ui::hover::camera::Camera3D;
@@ -210,5 +212,128 @@ fn a_cut_thinner_than_a_cell_drags_without_panicking() {
                 && (0.0..=1.0).contains(&slice.hi[k])
                 && slice.lo[k] <= slice.hi[k]));
         }
+    }
+}
+
+#[test]
+fn near_plane_clipping_keeps_edges_visible_and_grabbable_when_zoomed_in() {
+    // Camera inside/right next to the unit box so the front-facing corner is
+    // behind the near plane while the far end of the z-edge is ahead of it.
+    let orbit = OrbitCamera {
+        rotation_x: 0.0,
+        rotation_y: 0.0,
+        distance: 0.2,
+        target: [0.0, 0.0, 0.0],
+        aspect: 800.0 / 600.0,
+    };
+    let space = Space::test_box(Camera3D {
+        rect: rect(),
+        orbit,
+    });
+    let slice = boxed([0.2, 0.2, 0.0], [0.8, 0.8, 1.0]);
+    // Edge running along z at x = 0.2, y = 0.2: z = 0 (+0.5) is behind the eye
+    // (+0.2), while z = 1 (-0.5) projects inside the viewport.
+    let edge = Handle {
+        sides: [Some(false), Some(false), None],
+    };
+    assert!(space.screen(edge.point(&slice, 0.0)).is_none());
+    assert!(space.screen(edge.point(&slice, 1.0)).is_some());
+
+    let poly = edge.polyline(&space, &slice);
+    let Some(seg) = poly.iter_segments().next() else {
+        panic!("clipped edge must remain visible");
+    };
+    let clip = space.clip_rect();
+    assert!(clip.contains(seg.a) && clip.contains(seg.b));
+    assert!(seg.t0 > 0.0 && seg.t1 <= 1.0 && seg.t0 < seg.t1);
+    assert_ne!(
+        seg.phase_offset, 0.0,
+        "clipped edge carries non-zero dash phase anchor"
+    );
+
+    // Hit-testing the midpoint of the visible clipped segment grabs the edge.
+    let mid = seg.a + (seg.b - seg.a) * 0.5;
+    let grabbed = guide::hit(&space, &slice, &[edge], mid, GRAB_RADIUS);
+    assert_eq!(grabbed.map(|(h, _)| h), Some(edge));
+}
+
+#[test]
+fn viewport_clipping_bounds_endpoints_at_extreme_zoom_depths() {
+    let Some((va, vb, t0, t1)) = clip_view_segment([0.0, 0.0, 0.5], [0.0, 0.0, -2.0], 0.01) else {
+        panic!("segment crossing near plane must clip cleanly");
+    };
+    let limit = 0.01 * 1.001;
+    let expected_t0 = (0.5 + limit) / 2.5;
+    assert!((-va[2] - limit).abs() < 1e-5);
+    assert_eq!(vb, [0.0, 0.0, -2.0]);
+    assert!((t0 - expected_t0).abs() < 1e-5);
+    assert_eq!(t1, 1.0);
+
+    let r = Rect::from_min_max(pos2(0.0, 0.0), pos2(800.0, 600.0));
+    let Some((a, b, u0, u1)) = clip_rect_segment(pos2(-50_000.0, 300.0), pos2(50_000.0, 300.0), r)
+    else {
+        panic!("horizontal segment spanning viewport must clip to edges");
+    };
+    assert_eq!(a, pos2(0.0, 300.0));
+    assert_eq!(b, pos2(800.0, 300.0));
+    assert!((u0 - 0.5).abs() < 1e-4);
+    assert!((u1 - 0.508).abs() < 1e-4);
+}
+
+#[test]
+fn pill_anchor_adapts_to_zoomed_out_and_zoomed_in_edges() {
+    let slice = boxed([0.0; 3], [1.0; 3]);
+    let edge = Handle {
+        sides: [None, Some(false), Some(false)],
+    };
+
+    // Far zoom-out: edge is very short on screen -> below PILL_MIN_EDGE_LEN.
+    let far = Space::test_box(Camera3D {
+        rect: rect(),
+        orbit: OrbitCamera {
+            distance: 40.0,
+            aspect: 800.0 / 600.0,
+            ..OrbitCamera::default()
+        },
+    });
+    assert!(edge.polyline(&far, &slice).total_len() < PILL_MIN_EDGE_LEN);
+
+    // Normal zoom: pill sits at exact t = 0.5.
+    let normal = Space::test_box(camera(0.3, 0.4));
+    let Some((_, _, mid_t)) = edge.polyline(&normal, &slice).pill_anchor() else {
+        panic!("normal-zoom edge must anchor pill");
+    };
+    assert_eq!(mid_t, 0.5);
+
+    // Close zoom shifted so t = 0.5 is off-screen: pill stays inside clip rect.
+    let close = Space::test_box(Camera3D {
+        rect: rect(),
+        orbit: OrbitCamera {
+            rotation_x: 0.0,
+            rotation_y: 0.0,
+            distance: 0.55,
+            target: [-0.35, 0.35, 0.2],
+            aspect: 800.0 / 600.0,
+        },
+    });
+    let poly = edge.polyline(&close, &slice);
+    assert!(
+        poly.total_len() >= PILL_MIN_EDGE_LEN,
+        "close-zoom edge must be long enough to anchor a pill: {}",
+        poly.total_len()
+    );
+    let Some((pos, _, _)) = poly.pill_anchor() else {
+        panic!("visible segment must anchor pill");
+    };
+    assert!(close.clip_rect().contains(pos));
+}
+
+#[test]
+fn guide_colors_are_theme_neutral_idle_and_accent_on_hover() {
+    for visuals in [crate::ui::theme::dark_visuals(), egui::Visuals::light()] {
+        let c = GuideColors::of(&visuals);
+        assert_eq!(c.idle, visuals.widgets.inactive.fg_stroke.color);
+        assert_eq!(c.hover, crate::ui::icons::IconTone::Accent.color(&visuals));
+        assert_ne!(c.idle, c.hover);
     }
 }

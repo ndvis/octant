@@ -161,6 +161,8 @@ crate::keys::define_keys! {
     SlicerShowGuidesHover,
     SlicerCutCoastlines,
     SlicerCutCoastlinesHover,
+    SlicerBounds,
+    SlicerBoundsHover,
     // Axis ticks and grid lines
     AxisMajor,
     AxisMinor,

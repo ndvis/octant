@@ -190,6 +190,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "Tampilkan panduan pemotong",
         SettingsKey::SlicerCutCoastlines => "Potong garis pantai",
         SettingsKey::SlicerCutCoastlinesHover => "Potong garis pantai bersama plot",
+        SettingsKey::SlicerBounds => "Batas",
+        SettingsKey::SlicerBoundsHover => "Tampilkan atau sembunyikan kotak referensi domain penuh",
         SettingsKey::AxisMajor => "Utama",
         SettingsKey::AxisMinor => "Sekunder",
         SettingsKey::AxisTicks => "Tanda",

@@ -8,6 +8,7 @@ use crate::ui::hover::camera::Camera3D;
 use crate::ui::hover::sample_2d::Transform2D;
 use egui::{Pos2, Rect, Vec2};
 
+use super::clip::{CLIP_MARGIN, ClippedSegment, clip_rect_segment, clip_view_segment};
 use super::shape::{Kind, THIN, dot, sphere, sub, surface};
 /// Step of the numerical screen derivative, as a fraction.
 const EPS: f32 = 1e-3;
@@ -27,6 +28,7 @@ enum View<'a> {
 #[derive(Clone, Copy)]
 pub struct Space<'a> {
     view: View<'a>,
+    rect: Rect,
     /// Axes the slicer cuts: 2 (heatmap, a flat surface or globe) or 3.
     pub dims: usize,
     /// Cells along each axis, 0 for a continuous one (heights).
@@ -63,6 +65,7 @@ impl<'a> Space<'a> {
                 let view = View::Flat(Transform2D::from_app(app, rect));
                 return Some(Self {
                     view,
+                    rect,
                     dims: 2,
                     cells: along([w, h, 0]),
                 });
@@ -72,7 +75,12 @@ impl<'a> Space<'a> {
         let camera = Camera3D::from_app(app, rect);
         let view = View::Orbit { camera, kind };
         let cells = along(sizes);
-        Some(Self { view, dims, cells })
+        Some(Self {
+            view,
+            rect,
+            dims,
+            cells,
+        })
     }
 
     /// A unit box of 10 cells a side seen by `camera`, for tests.
@@ -82,6 +90,7 @@ impl<'a> Space<'a> {
         let view = View::Orbit { camera, kind };
         Self {
             view,
+            rect: camera.rect,
             dims: 3,
             cells: [10; 3],
         }
@@ -110,11 +119,57 @@ impl<'a> Space<'a> {
         )
     }
 
+    /// Expanded canvas rect used to clip projected segments.
+    pub fn clip_rect(&self) -> Rect {
+        self.rect.expand(CLIP_MARGIN)
+    }
+
     /// Screen position of `uvw`, `None` behind the camera.
     pub fn screen(&self, uvw: [f32; 3]) -> Option<Pos2> {
         match &self.view {
             View::Flat(t) => Some(t.norm_to_screen(uvw[0], uvw[1])),
             View::Orbit { camera, kind } => camera.project_point(kind.world(uvw)),
+        }
+    }
+
+    /// Projects the segment from `a` to `b` (in slicer fractions), clipped to
+    /// the camera near plane (in 3D) and the expanded canvas rect.
+    pub fn screen_segment(&self, a: [f32; 3], b: [f32; 3]) -> Option<ClippedSegment> {
+        let clip = self.clip_rect();
+        match &self.view {
+            View::Flat(t) => {
+                let pa = t.norm_to_screen(a[0], a[1]);
+                let pb = t.norm_to_screen(b[0], b[1]);
+                let (ca, cb, t0, t1) = clip_rect_segment(pa, pb, clip)?;
+                Some(ClippedSegment {
+                    a: ca,
+                    b: cb,
+                    t0,
+                    t1,
+                    phase_offset: pa.distance(ca),
+                })
+            }
+            View::Orbit { camera, kind } => {
+                let va = camera.orbit.to_view(kind.world(a));
+                let vb = camera.orbit.to_view(kind.world(b));
+                let (va, vb, nt0, nt1) = clip_view_segment(va, vb, camera.orbit.near())?;
+                let pa = camera.project_view(va)?;
+                let pb = camera.project_view(vb)?;
+                let (ca, cb, rt0, rt1) = clip_rect_segment(pa, pb, clip)?;
+                let span = nt1 - nt0;
+                let phase_offset = if nt0 == 0.0 {
+                    pa.distance(ca)
+                } else {
+                    -pb.distance(ca)
+                };
+                Some(ClippedSegment {
+                    a: ca,
+                    b: cb,
+                    t0: nt0 + span * rt0,
+                    t1: nt0 + span * rt1,
+                    phase_offset,
+                })
+            }
         }
     }
 

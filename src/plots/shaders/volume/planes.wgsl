@@ -48,7 +48,7 @@ fn orthoslices(eye: vec3<f32>, dir: vec3<f32>, t_in: f32, t_out: f32) -> vec4<f3
         let c = plane_color(eye + t * dir);
         if (c.a > 0.0) {
             best = t;
-            color = vec4<f32>(c.rgb * (0.75 + 0.25 * abs(unit_dir[k])), 1.0);
+            color = vec4<f32>(c.rgb * (0.86 + 0.14 * abs(unit_dir[k])), 1.0);
         }
     }
     return color;

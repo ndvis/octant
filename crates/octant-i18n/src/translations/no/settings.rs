@@ -193,6 +193,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "Vis snittets hjelpelinjer",
         SettingsKey::SlicerCutCoastlines => "Skjær kystlinjer",
         SettingsKey::SlicerCutCoastlinesHover => "Skjær kystlinjene sammen med plottet",
+        SettingsKey::SlicerBounds => "Ramme",
+        SettingsKey::SlicerBoundsHover => "Vis eller skjul referanserammen for hele området",
         SettingsKey::AxisMajor => "Hovedinndeling",
         SettingsKey::AxisMinor => "Underinndeling",
         SettingsKey::AxisTicks => "Streker",

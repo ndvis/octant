@@ -1,78 +1,143 @@
 //! Drag, resize, and handle rendering for the ROI crop box.
 
 use crate::export::RoiCropBox;
-use egui::{Color32, Rect};
+use crate::ui::slice_gizmo::style::{
+    ARM_LEN, ARM_LIT_W, ARM_W, CASING_PAD, GuideColors, HALO_PAD, PILL_MIN_EDGE_LEN,
+    draw_styled_edge_pill,
+};
+use egui::{Pos2, Rect, Stroke, Vec2};
+
+/// Hit radius (points) shared by hover feedback and drag grabbing.
+const HIT_RADIUS: f32 = 18.0;
+
+#[cfg(test)]
+#[path = "handles_tests.rs"]
+mod tests;
+
+/// Which crop handle is hovered or being dragged.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CropHandle {
+    Nw,
+    Ne,
+    Sw,
+    Se,
+    Top,
+    Bottom,
+    Left,
+    Right,
+    Body,
+}
+
+fn hit_handle(box_rect: Rect, pos: Pos2, hit_radius: f32) -> Option<CropHandle> {
+    let (lt, rt, lb, rb) = (
+        box_rect.left_top(),
+        box_rect.right_top(),
+        box_rect.left_bottom(),
+        box_rect.right_bottom(),
+    );
+    let nearest = |items: [(CropHandle, f32); 4]| {
+        items
+            .into_iter()
+            .filter(|&(_, d)| d <= hit_radius)
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(h, _)| h)
+    };
+    if let Some(h) = nearest([
+        (CropHandle::Nw, lt.distance(pos)),
+        (CropHandle::Ne, rt.distance(pos)),
+        (CropHandle::Sw, lb.distance(pos)),
+        (CropHandle::Se, rb.distance(pos)),
+    ]) {
+        return Some(h);
+    }
+    let seg = |a: Pos2, b: Pos2| {
+        let ab = b - a;
+        let t = ((pos - a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
+        (a + ab * t).distance(pos)
+    };
+    nearest([
+        (CropHandle::Top, seg(lt, rt)),
+        (CropHandle::Bottom, seg(lb, rb)),
+        (CropHandle::Left, seg(lt, lb)),
+        (CropHandle::Right, seg(rt, rb)),
+    ])
+    .or_else(|| box_rect.contains(pos).then_some(CropHandle::Body))
+}
 
 pub fn handle_crop_interaction(
     ui: &mut egui::Ui,
     canvas_rect: Rect,
     box_rect: Rect,
     crop_box: &mut RoiCropBox,
-) {
+) -> Option<CropHandle> {
     let response = ui.allocate_rect(canvas_rect, egui::Sense::click_and_drag());
-    let hit_radius = 18.0;
+    let held_id = response.id.with("crop_held_handle");
+    let mut held: Option<CropHandle> = ui.data(|d| d.get_temp(held_id)).flatten();
 
-    if let Some(mouse_pos) = response.hover_pos() {
-        let handle_rect = |p: egui::Pos2| {
-            egui::Rect::from_center_size(p, egui::vec2(hit_radius * 2.0, hit_radius * 2.0))
-        };
-
-        let nw = handle_rect(box_rect.left_top());
-        let ne = handle_rect(box_rect.right_top());
-        let sw = handle_rect(box_rect.left_bottom());
-        let se = handle_rect(box_rect.right_bottom());
-        let top_mid = handle_rect(egui::pos2(box_rect.center().x, box_rect.top()));
-        let bot_mid = handle_rect(egui::pos2(box_rect.center().x, box_rect.bottom()));
-        let left_mid = handle_rect(egui::pos2(box_rect.left(), box_rect.center().y));
-        let right_mid = handle_rect(egui::pos2(box_rect.right(), box_rect.center().y));
-
-        if nw.contains(mouse_pos) || se.contains(mouse_pos) {
-            ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::ResizeNorthWest);
-        } else if ne.contains(mouse_pos) || sw.contains(mouse_pos) {
-            ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::ResizeNorthEast);
-        } else if top_mid.contains(mouse_pos) || bot_mid.contains(mouse_pos) {
-            ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::ResizeVertical);
-        } else if left_mid.contains(mouse_pos) || right_mid.contains(mouse_pos) {
-            ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::ResizeHorizontal);
-        } else if box_rect.contains(mouse_pos) {
-            ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::Grab);
-        }
+    if response.drag_started_by(egui::PointerButton::Primary) {
+        let origin = ui
+            .input(|i| i.pointer.press_origin())
+            .or_else(|| response.interact_pointer_pos());
+        held = origin.and_then(|pos| hit_handle(box_rect, pos, HIT_RADIUS));
     }
 
     if response.dragged() {
-        let delta = response.drag_delta();
-        let norm_dx = delta.x / canvas_rect.width();
-        let norm_dy = delta.y / canvas_rect.height();
-
-        if let Some(start_pos) = response.interact_pointer_pos() {
-            let p = start_pos - delta;
-            let grab_handle_margin = 24.0;
-
-            let on_left = (p.x - box_rect.left()).abs() <= grab_handle_margin;
-            let on_right = (p.x - box_rect.right()).abs() <= grab_handle_margin;
-            let on_top = (p.y - box_rect.top()).abs() <= grab_handle_margin;
-            let on_bottom = (p.y - box_rect.bottom()).abs() <= grab_handle_margin;
-
-            if on_left || on_right || on_top || on_bottom {
-                if on_left {
-                    crop_box.u_min += norm_dx;
-                }
-                if on_right {
-                    crop_box.u_max += norm_dx;
-                }
-                if on_top {
-                    crop_box.v_min += norm_dy;
-                }
-                if on_bottom {
-                    crop_box.v_max += norm_dy;
-                }
-
-                fit_aspect(crop_box, canvas_rect);
-            } else if box_rect.contains(p) {
-                shift_box(crop_box, norm_dx, norm_dy);
-            }
+        if let Some(handle) = held {
+            apply_crop_drag(canvas_rect, crop_box, handle, response.drag_delta());
         }
+    } else {
+        held = None;
     }
+    ui.data_mut(|d| d.insert_temp(held_id, held));
+
+    let active = held.or_else(|| {
+        response
+            .hover_pos()
+            .and_then(|pos| hit_handle(box_rect, pos, HIT_RADIUS))
+    });
+    if let Some(handle) = active {
+        let icon = match handle {
+            CropHandle::Nw | CropHandle::Se => egui::CursorIcon::ResizeNorthWest,
+            CropHandle::Ne | CropHandle::Sw => egui::CursorIcon::ResizeNorthEast,
+            CropHandle::Top | CropHandle::Bottom => egui::CursorIcon::ResizeVertical,
+            CropHandle::Left | CropHandle::Right => egui::CursorIcon::ResizeHorizontal,
+            CropHandle::Body => egui::CursorIcon::Grab,
+        };
+        ui.output_mut(|o| o.cursor_icon = icon);
+    }
+    active
+}
+
+fn apply_crop_drag(canvas_rect: Rect, crop_box: &mut RoiCropBox, handle: CropHandle, delta: Vec2) {
+    let norm_dx = delta.x / canvas_rect.width();
+    let norm_dy = delta.y / canvas_rect.height();
+    match handle {
+        CropHandle::Body => {
+            shift_box(crop_box, norm_dx, norm_dy);
+            return;
+        }
+        CropHandle::Nw => {
+            crop_box.u_min += norm_dx;
+            crop_box.v_min += norm_dy;
+        }
+        CropHandle::Ne => {
+            crop_box.u_max += norm_dx;
+            crop_box.v_min += norm_dy;
+        }
+        CropHandle::Sw => {
+            crop_box.u_min += norm_dx;
+            crop_box.v_max += norm_dy;
+        }
+        CropHandle::Se => {
+            crop_box.u_max += norm_dx;
+            crop_box.v_max += norm_dy;
+        }
+        CropHandle::Top => crop_box.v_min += norm_dy,
+        CropHandle::Bottom => crop_box.v_max += norm_dy,
+        CropHandle::Left => crop_box.u_min += norm_dx,
+        CropHandle::Right => crop_box.u_max += norm_dx,
+    }
+    fit_aspect(crop_box, canvas_rect);
 }
 
 /// Fits the box's height to its aspect preset (if any) about its center,
@@ -100,62 +165,81 @@ pub(super) fn shift_box(crop_box: &mut RoiCropBox, du: f32, dv: f32) {
 pub fn draw_crop_handles(
     painter: &egui::Painter,
     box_rect: Rect,
-    accent_color: Color32,
-    outline: Color32,
+    colors: GuideColors,
+    active: Option<CropHandle>,
 ) {
-    let corner_arm_len = 16.0;
-    let corner_stroke = egui::Stroke::new(3.0, accent_color);
+    draw_corner_brackets(painter, box_rect, colors, active);
+    draw_edge_pills(painter, box_rect, colors, active);
+}
 
-    // 4 Corner L-Brackets
-    for &(corner, dx, dy) in &[
-        (box_rect.left_top(), 1.0, 1.0),
-        (box_rect.right_top(), -1.0, 1.0),
-        (box_rect.left_bottom(), 1.0, -1.0),
-        (box_rect.right_bottom(), -1.0, -1.0),
+fn draw_corner_brackets(
+    painter: &egui::Painter,
+    box_rect: Rect,
+    colors: GuideColors,
+    active: Option<CropHandle>,
+) {
+    let arm_x = ARM_LEN.min(0.5 * box_rect.width());
+    let arm_y = ARM_LEN.min(0.5 * box_rect.height());
+    for &(handle, corner, dx, dy) in &[
+        (CropHandle::Nw, box_rect.left_top(), 1.0, 1.0),
+        (CropHandle::Ne, box_rect.right_top(), -1.0, 1.0),
+        (CropHandle::Sw, box_rect.left_bottom(), 1.0, -1.0),
+        (CropHandle::Se, box_rect.right_bottom(), -1.0, -1.0),
     ] {
-        painter.line_segment(
-            [corner, egui::pos2(corner.x + dx * corner_arm_len, corner.y)],
-            corner_stroke,
-        );
-        painter.line_segment(
-            [corner, egui::pos2(corner.x, corner.y + dy * corner_arm_len)],
-            corner_stroke,
-        );
-    }
-
-    // 4 Elongated Thin Side Edge Pills
-    let quarter = std::f32::consts::FRAC_PI_2;
-    for (pos, angle) in [
-        (egui::pos2(box_rect.center().x, box_rect.top()), 0.0),
-        (egui::pos2(box_rect.center().x, box_rect.bottom()), 0.0),
-        (egui::pos2(box_rect.left(), box_rect.center().y), quarter),
-        (egui::pos2(box_rect.right(), box_rect.center().y), quarter),
-    ] {
-        draw_edge_pill(painter, pos, angle, accent_color, outline);
+        let lit = active == Some(handle);
+        let width = if lit { ARM_LIT_W } else { ARM_W };
+        let pad = if lit { HALO_PAD } else { CASING_PAD };
+        let draw_corner = |stroke: Stroke| {
+            painter.line_segment(
+                [corner, egui::pos2(corner.x + dx * arm_x, corner.y)],
+                stroke,
+            );
+            painter.line_segment(
+                [corner, egui::pos2(corner.x, corner.y + dy * arm_y)],
+                stroke,
+            );
+            painter.circle_filled(corner, 0.5 * stroke.width, stroke.color);
+        };
+        draw_corner(Stroke::new(width + 2.0 * pad, colors.backdrop(lit)));
+        draw_corner(Stroke::new(width, colors.stroke_color(true, lit)));
     }
 }
 
-/// The edge pill's length and thickness (points).
-pub const PILL_LEN: f32 = 28.0;
-pub const PILL_W: f32 = 4.0;
-
-/// The rounded pill marking a draggable edge, centred at `pos` and turned
-/// `angle` radians clockwise from horizontal (the slicer's gizmo lays it
-/// along its edges).
-pub fn draw_edge_pill(
+fn draw_edge_pills(
     painter: &egui::Painter,
-    pos: egui::Pos2,
-    angle: f32,
-    accent: Color32,
-    outline: Color32,
+    box_rect: Rect,
+    colors: GuideColors,
+    active: Option<CropHandle>,
 ) {
-    let rect = Rect::from_center_size(pos, egui::vec2(PILL_LEN, PILL_W));
-    let pill = egui::epaint::RectShape::new(
-        rect,
-        2.0,
-        accent,
-        egui::Stroke::new(1.0, outline),
-        egui::StrokeKind::Outside,
-    );
-    painter.add(pill.with_angle(angle));
+    let edges = [
+        (
+            CropHandle::Top,
+            egui::pos2(box_rect.center().x, box_rect.top()),
+            box_rect.width(),
+            Vec2::X,
+        ),
+        (
+            CropHandle::Bottom,
+            egui::pos2(box_rect.center().x, box_rect.bottom()),
+            box_rect.width(),
+            Vec2::X,
+        ),
+        (
+            CropHandle::Left,
+            egui::pos2(box_rect.left(), box_rect.center().y),
+            box_rect.height(),
+            Vec2::Y,
+        ),
+        (
+            CropHandle::Right,
+            egui::pos2(box_rect.right(), box_rect.center().y),
+            box_rect.height(),
+            Vec2::Y,
+        ),
+    ];
+    for (handle, pos, span, dir) in edges {
+        if span >= PILL_MIN_EDGE_LEN {
+            draw_styled_edge_pill(painter, pos, dir, colors, true, active == Some(handle));
+        }
+    }
 }

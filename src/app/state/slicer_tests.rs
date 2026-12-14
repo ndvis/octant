@@ -121,3 +121,33 @@ fn coastlines_are_cut_only_when_asked_and_keep_the_choice() {
     s.set_mode(SliceMode::Planes);
     assert!(s.cut_coastlines, "kept across modes");
 }
+
+#[test]
+fn default_cut_and_reset_preserve_hidden_planes_and_match_cropped() {
+    let mut s = Slicer::default();
+    assert!(s.is_default_cut(3));
+    assert!(s.reference_box);
+    s.reference_box = false;
+    s.set_mode(SliceMode::Box);
+    assert!(s.is_default_cut(3));
+    assert!(!s.is_cropped(3));
+    assert!(!s.reference_box);
+
+    // Axis 2 cut is ignored on a 2D plot, counted on a 3D plot.
+    s.hi[2] = 0.5;
+    assert!(s.is_default_cut(2));
+    assert!(!s.is_cropped(2));
+    assert!(!s.is_default_cut(3));
+    assert!(s.is_cropped(3));
+    s.reset_cut();
+    assert_eq!((s.lo, s.hi), ([0.0; 3], [1.0; 3]));
+
+    // Planes mode: turning off a plane keeps default cut; reset recenters only shown planes.
+    s.set_mode(SliceMode::Planes);
+    s.planes[2] = None;
+    assert!(s.is_default_cut(3));
+    s.planes[1] = Some(0.25);
+    assert!(!s.is_default_cut(3));
+    s.reset_cut();
+    assert_eq!(s.planes, [Some(0.5), Some(0.5), None]);
+}

@@ -209,6 +209,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "Afficher les guides de la coupe",
         SettingsKey::SlicerCutCoastlines => "Couper les côtes",
         SettingsKey::SlicerCutCoastlinesHover => "Couper les traits de côte avec le graphique",
+        SettingsKey::SlicerBounds => "Cadre",
+        SettingsKey::SlicerBoundsHover => "Afficher ou masquer la boîte de référence du domaine complet",
         SettingsKey::AxisMajor => "Principales",
         SettingsKey::AxisMinor => "Secondaires",
         SettingsKey::AxisTicks => "Graduations",

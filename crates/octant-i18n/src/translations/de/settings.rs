@@ -197,6 +197,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SlicerShowGuidesHover => "Die Hilfslinien des Schnitts einblenden",
         SettingsKey::SlicerCutCoastlines => "Küstenlinien schneiden",
         SettingsKey::SlicerCutCoastlinesHover => "Die Küstenlinien mit dem Plot schneiden",
+        SettingsKey::SlicerBounds => "Rahmen",
+        SettingsKey::SlicerBoundsHover => "Den Referenzrahmen des gesamten Bereichs anzeigen oder ausblenden",
         SettingsKey::AxisMajor => "Haupteinteilung",
         SettingsKey::AxisMinor => "Nebeneinteilung",
         SettingsKey::AxisTicks => "Striche",

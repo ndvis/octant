@@ -1,10 +1,11 @@
 //! What box handles and plane edges share: a point at a fraction `t` along
-//! them, whether the face holding it faces the camera, their screen
+//! them, whether the face holding it faces the camera, their clipped screen
 //! polyline, and one hit test over any of them.
 
+use super::clip::ClippedSegment;
 use super::space::Space;
 use crate::app::Slicer;
-use egui::Pos2;
+use egui::{Pos2, Vec2};
 
 /// Segments a curved edge (the sphere's) is drawn and hit tested with;
 /// straight ones take one.
@@ -21,57 +22,97 @@ pub trait Guide: Copy + PartialEq {
         false
     }
 
-    /// Its screen polyline: one point for a corner, one segment for a
+    /// Its clipped screen polyline: one point for a corner, one segment for a
     /// straight edge, `SEGMENTS` for a curved one.
     fn polyline(&self, space: &Space, slice: &Slicer) -> Polyline {
-        let segments = if self.is_corner(space.dims) {
-            0
-        } else if space.curved() {
-            SEGMENTS
-        } else {
-            1
-        };
-        let points = std::array::from_fn(|i| {
-            let t = i as f32 / segments.max(1) as f32;
-            (i <= segments).then(|| space.screen(self.point(slice, t)))?
+        if self.is_corner(space.dims) {
+            return Polyline {
+                segments: [None; SEGMENTS],
+                count: 0,
+                corner: space.screen(self.point(slice, 0.0)),
+            };
+        }
+        let count = if space.curved() { SEGMENTS } else { 1 };
+        let segments = std::array::from_fn(|i| {
+            if i >= count {
+                return None;
+            }
+            let u0 = i as f32 / count as f32;
+            let u1 = (i + 1) as f32 / count as f32;
+            space
+                .screen_segment(self.point(slice, u0), self.point(slice, u1))
+                .map(|seg| seg.in_range(u0, u1))
         });
-        Polyline { points, segments }
+        Polyline {
+            segments,
+            count,
+            corner: None,
+        }
     }
 }
 
-/// Screen points along a guide, `None` behind the camera.
+/// Clipped screen segments along a guide (or a single projected corner point).
 pub struct Polyline {
-    pub points: [Option<Pos2>; SEGMENTS + 1],
+    pub segments: [Option<ClippedSegment>; SEGMENTS],
     /// Segments in use (0 for a corner).
-    pub segments: usize,
+    pub count: usize,
+    pub corner: Option<Pos2>,
 }
 
 impl Polyline {
-    /// The fraction along the guide at segment `i` plus `s` of it.
-    pub fn t(&self, i: usize, s: f32) -> f32 {
-        (i as f32 + s) / self.segments.max(1) as f32
+    /// Iterates over the visible clipped segments in order.
+    pub fn iter_segments(&self) -> impl Iterator<Item = ClippedSegment> + '_ {
+        self.segments[..self.count].iter().flatten().copied()
     }
 
-    /// Segment `i`'s ends, when both are on screen.
-    pub fn segment(&self, i: usize) -> Option<(Pos2, Pos2)> {
-        Some((self.points[i]?, self.points[i + 1]?))
+    /// Total projected screen length of all visible clipped segments.
+    pub fn total_len(&self) -> f32 {
+        self.iter_segments().map(ClippedSegment::len).sum()
     }
 
-    /// Distance from `pos` and the nearest fraction along it.
+    /// Screen anchor `(pos, tangent, t)` for an edge's center pill: prefers
+    /// `t = 0.5` when visible on screen, else falls back to the midpoint of
+    /// the clipped visible span so zoomed-in edges keep a grabbable pill.
+    pub fn pill_anchor(&self) -> Option<(Pos2, Vec2, f32)> {
+        for seg in self.iter_segments() {
+            let span = seg.t1 - seg.t0;
+            if span > 1e-6 && seg.t0 <= 0.5 && 0.5 <= seg.t1 {
+                let s = (0.5 - seg.t0) / span;
+                let dir = seg.b - seg.a;
+                if dir.length_sq() >= 1e-6 {
+                    return Some((seg.a + dir * s, dir, 0.5));
+                }
+            }
+        }
+        let target = 0.5 * self.total_len();
+        if target < 1e-3 {
+            return None;
+        }
+        let mut acc = 0.0;
+        for seg in self.iter_segments() {
+            let len = seg.len();
+            if acc + len >= target && len > 1e-6 {
+                let s = ((target - acc) / len).clamp(0.0, 1.0);
+                let dir = seg.b - seg.a;
+                return Some((seg.a + dir * s, dir, seg.t_at(s)));
+            }
+            acc += len;
+        }
+        None
+    }
+
+    /// Distance from `pos` and the nearest fraction along the guide.
     fn distance(&self, pos: Pos2) -> Option<(f32, f32)> {
-        if self.segments == 0 {
-            return self.points[0].map(|p| (p.distance(pos), 0.0));
+        if self.count == 0 {
+            return self.corner.map(|p| (p.distance(pos), 0.0));
         }
         let mut best: Option<(f32, f32)> = None;
-        for i in 0..self.segments {
-            let Some((a, b)) = self.segment(i) else {
-                continue;
-            };
-            let ab = b - a;
-            let s = ((pos - a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
-            let d = (a + ab * s).distance(pos);
+        for seg in self.iter_segments() {
+            let ab = seg.b - seg.a;
+            let s = ((pos - seg.a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
+            let d = (seg.a + ab * s).distance(pos);
             if best.is_none_or(|(bd, _)| d < bd) {
-                best = Some((d, self.t(i, s)));
+                best = Some((d, seg.t_at(s)));
             }
         }
         best
