@@ -1,9 +1,11 @@
 //! The plot's table zoomed in (`plans/REPROJECTION_PLAN.md` phase 5): once the
-//! view rests past `MIN_ZOOM`, the base heatmap draws through a small table of
+//! view rests past `MIN_ZOOM`, the base heatmap (and overlays on its grid) draws through a small table of
 //! its own over the visible part of the quad and a margin (its quad placed there
 //! through `tile_bounds`), so cells land where the hover's exact mapping says,
 //! however far past the global table's nodes. The global table comes back when
 //! the view leaves that part or zooms out.
+
+use std::sync::Arc;
 
 use super::Reprojection;
 use crate::app::OctantApp;
@@ -69,27 +71,23 @@ fn widened([u0, v0, u1, v1]: [f32; 4]) -> [f32; 4] {
 }
 
 impl OctantApp {
-    /// Swaps the base heatmap's table for one over the resting view, or back to
-    /// the global one, as [`decide`] says. Returns the remaining settle wait
-    /// when a view table is wanted once the view finishes resting.
+    /// Swaps the base heatmap's table, and those of the overlays drawn through
+    /// the same reprojection, for one over the resting view, or back to the
+    /// global one, as [`decide`] says for each. Returns the remaining settle
+    /// wait when a view table is wanted once the view finishes resting.
     pub(crate) fn refresh_view_table(
         &mut self,
         plot_type: PlotType,
         view: &CanvasView,
         now: f64,
     ) -> Option<f64> {
-        let base = &mut self.layers.base;
-        let (Some(r), Some(rs)) = (
-            base.data.reprojection.ready.clone(),
-            &self.wgpu_render_state,
-        ) else {
+        let reprojection = self.layers.base.data.reprojection.ready.clone();
+        let (Some(r), Some(rs)) = (reprojection, &self.wgpu_render_state) else {
             return None;
         };
-        let renderer = base
-            .renderers
-            .heatmap
-            .as_deref()
-            .filter(|h| h.is_reprojected() && plot_type == PlotType::Heatmap)?;
+        if plot_type != PlotType::Heatmap {
+            return None;
+        }
         let (u, v) = crate::data::ViewportResampler::compute_visible_data_bounds(
             view.pan,
             view.zoom,
@@ -97,38 +95,52 @@ impl OctantApp {
         );
         let visible = [u.0, v.0, u.1, v.1].map(|t| t.clamp(0.0, 1.0) as f32);
         let (resting, wait) = if self.nav.view_interacting {
-            base.data.reprojection.view_seen = None;
+            self.layers.base.data.reprojection.view_seen = None;
             (false, None)
         } else {
-            match settled(&mut base.data.reprojection.view_seen, visible, now) {
+            match settled(&mut self.layers.base.data.reprojection.view_seen, visible, now) {
                 None => (true, None),
                 Some(w) => (false, Some(w)),
             }
         };
-        let placed = renderer.tile_bounds();
-        let quad = match decide(placed, visible, view.zoom, resting) {
-            ViewTable::Keep => {
-                let wants_after_settle = !resting
-                    && matches!(decide(placed, visible, view.zoom, true), ViewTable::Over(_));
-                return wants_after_settle.then_some(wait).flatten();
+        // Built once for every layer sharing the base's reprojection.
+        let mut cache = self.layers.base.data.reprojection.view.take();
+        let mut pending_wait = None;
+        for layer in self.layers.iter() {
+            let shares =
+                (layer.data.reprojection.ready.as_ref()).is_some_and(|l| Arc::ptr_eq(l, &r));
+            let renderer = layer.renderers.heatmap.as_deref();
+            let Some(renderer) = renderer.filter(|h| shares && h.is_reprojected()) else {
+                continue;
+            };
+            let placed = renderer.tile_bounds();
+            let quad = match decide(placed, visible, view.zoom, resting) {
+                ViewTable::Keep => {
+                    if !resting
+                        && matches!(decide(placed, visible, view.zoom, true), ViewTable::Over(_))
+                    {
+                        pending_wait = pending_wait.or(wait);
+                    }
+                    continue;
+                }
+                ViewTable::Global => {
+                    global(renderer, &r, &rs.queue);
+                    continue;
+                }
+                ViewTable::Over(quad) => quad,
+            };
+            if cache.as_ref().is_none_or(|(q, _)| *q != quad) {
+                cache = r.table_over(quad, r.key.edges).map(|t| (quad, t));
             }
-            ViewTable::Global => {
-                global(renderer, &r, &rs.queue);
-                return None;
+            match cache.as_ref() {
+                Some((_, t)) if renderer.update_table(&rs.queue, &t.as_heatmap()) => {
+                    renderer.set_tile_bounds(quad);
+                }
+                _ => global(renderer, &r, &rs.queue),
             }
-            ViewTable::Over(quad) => quad,
-        };
-        let cache = &mut base.data.reprojection.view;
-        if cache.as_ref().is_none_or(|(q, _)| *q != quad) {
-            *cache = r.table_over(quad, r.key.edges).map(|t| (quad, t));
         }
-        match cache.as_ref() {
-            Some((_, t)) if renderer.update_table(&rs.queue, &t.as_heatmap()) => {
-                renderer.set_tile_bounds(quad);
-            }
-            _ => global(renderer, &r, &rs.queue),
-        }
-        None
+        self.layers.base.data.reprojection.view = cache;
+        pending_wait
     }
 }
 

@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, mpsc};
 
-use super::renderers::{coastline_for, heatmap_for, sphere_for};
+use super::renderers::{coastline_for, rebuild_heatmaps, turn_heatmaps};
 use super::{DataEdges, DisplayProjection, NODES, Reprojection, ReprojectionKey, ReprojectionSlot};
 use crate::app::OctantApp;
 use crate::app::layers::LayerId;
@@ -23,11 +23,18 @@ impl OctantApp {
             .filter(|_| sphere.is_some_and(|s| s.reprojected))
     }
 
+    /// Brings the layers' reprojections in line with what they plot: the
+    /// base layer's (`poll_base_reprojection`), shared by the overlays on its grid.
+    pub(crate) fn poll_reprojection(&mut self, ctx: &egui::Context, plot_type: PlotType) {
+        self.poll_custom_projection();
+        self.poll_base_reprojection(ctx, plot_type);
+        self.sync_overlay_reprojections();
+    }
+
     /// Brings the base layer's reprojection in line with what it plots: starts
     /// building a new one, takes one that arrived, or drops one no longer wanted,
     /// rebuilding the heatmap renderer when the one it draws through changes.
-    pub(crate) fn poll_reprojection(&mut self, ctx: &egui::Context, plot_type: PlotType) {
-        self.poll_custom_projection();
+    fn poll_base_reprojection(&mut self, ctx: &egui::Context, plot_type: PlotType) {
         let wanted = self.wanted_reprojection(plot_type);
         let slot = &mut self.layers.base.data.reprojection;
         let current = slot.ready.as_ref().map(|r| &r.key);
@@ -42,7 +49,7 @@ impl OctantApp {
             let turned = slot.ready.as_deref().and_then(|old| old.turned_to(&r));
             slot.ready = Some(Arc::new(r));
             match turned {
-                Some(centre) => self.turn_base_heatmap(centre),
+                Some(centre) => turn_heatmaps(&self.layers.base, centre),
                 None => self.rebuild_base_heatmap(),
             }
             return;
@@ -131,44 +138,27 @@ impl OctantApp {
         }
     }
 
-    /// Turns the base layer's heatmaps (whole and detail) to another display
-    /// centre, nothing else of theirs changed.
-    fn turn_base_heatmap(&self, centre: [f32; 2]) {
-        let renderers = &self.layers.base.renderers;
-        for heatmap in [&renderers.heatmap, &renderers.detail]
-            .into_iter()
-            .flatten()
-        {
-            heatmap.set_display_centre(centre);
-        }
-    }
-
     /// Builds the base layer's heatmap and sphere again, through its
     /// reprojection if it has one.
     fn rebuild_base_heatmap(&mut self) {
         let Some(rs) = &self.wgpu_render_state else {
             return;
         };
-        let (data, renderers) = (&self.layers.base.data, &mut self.layers.base.renderers);
-        if data.pyramid.is_some() {
+        if self.layers.base.data.pyramid.is_some() {
             return;
         }
-        let Some(matrix) = data.matrix.as_ref() else {
+        rebuild_heatmaps(&mut self.layers.base, rs);
+        let data = &self.layers.base.data;
+        let sphere = self.layers.base.renderers.sphere.is_some();
+        let Some(matrix) = data.matrix.as_ref().filter(|_| sphere) else {
             return;
         };
-        let reprojection = data.reprojection.ready.as_deref();
-        renderers.heatmap = Some(Arc::new(heatmap_for(rs, matrix, reprojection)));
-        if renderers.sphere.is_some() {
+        if self.coastline_3d_renderer.is_some() {
             let mesh = data.mesh.as_ref().map_or(matrix, |g| &g.matrix);
-            renderers.sphere = Some(Arc::new(sphere_for(rs, mesh, reprojection)));
-            if self.coastline_3d_renderer.is_some() {
-                let coast = coastline_for(rs, self.coastline_current_lod, mesh, reprojection);
-                self.coastline_3d_renderer = Some(Arc::new(coast));
-            }
+            let reprojection = data.reprojection.ready.as_deref();
+            let coast = coastline_for(rs, self.coastline_current_lod, mesh, reprojection);
+            self.coastline_3d_renderer = Some(Arc::new(coast));
         }
-        // Its table changed: the next tile makes detail renderers over the new one.
-        renderers.detail = None;
-        renderers.detail_sphere = None;
     }
 }
 

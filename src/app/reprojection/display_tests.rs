@@ -222,3 +222,32 @@ fn turning_the_orthographic_globe_changes_only_its_centre() {
         "{paris:?}"
     );
 }
+
+#[test]
+fn overlays_follow_the_base_reprojection_they_share() {
+    use super::OrthoCentre;
+    use super::renderers::{Change, change};
+    use std::sync::Arc;
+    let r = era5_in(&D::EqualEarth);
+    let at = |lon, lat| ReprojectionKey {
+        display: Some(OrthoCentre::new(lon, lat).proj4),
+        ..r.key.clone()
+    };
+    let europe = Arc::new(
+        r.with_display(&at(10.0, 50.0))
+            .unwrap_or_else(|| panic!("no ortho")),
+    );
+    let pacific = Arc::new(
+        europe
+            .with_display(&at(-150.0, 0.0))
+            .unwrap_or_else(|| panic!("no turn")),
+    );
+    let robinson = Arc::new(era5_in(&D::Robinson));
+    assert_eq!(change(None, None), Change::Same);
+    assert_eq!(change(Some(&europe), Some(&europe)), Change::Same);
+    let centre = [(-150f64).to_radians() as f32, 0.0];
+    assert_eq!(change(Some(&europe), Some(&pacific)), Change::Turn(centre));
+    assert_eq!(change(Some(&europe), Some(&robinson)), Change::Rebuild);
+    assert_eq!(change(None, Some(&europe)), Change::Rebuild);
+    assert_eq!(change(Some(&europe), None), Change::Rebuild);
+}

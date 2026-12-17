@@ -1,9 +1,13 @@
 //! The base layer's renderers built through its reprojection, when it has one:
-//! heatmap, sphere and 3D coastlines (also used by `pipeline/rebuild_2d.rs`).
+//! heatmap, sphere and 3D coastlines (also used by `pipeline/rebuild_2d.rs`),
+//! and overlays on the base layer's grid drawn through the base's reprojection.
+
+use std::sync::Arc;
 
 use eframe::egui_wgpu::RenderState;
 
 use super::Reprojection;
+use crate::app::layers::Layer;
 use crate::data::MatrixData;
 use crate::plots::{Coastline3DRenderer, CoastlineLod, HeatmapRenderer, SphereRenderer};
 
@@ -66,5 +70,82 @@ pub(crate) fn heatmap_for(
             let (cx, cy) = (matrix.grid.coords_x(), matrix.grid.coords_y());
             HeatmapRenderer::new_with_coords(device, format, values, w, h, cx, cy)
         }
+    }
+}
+
+/// Builds `layer`'s heatmap and sphere again, through its reprojection if it
+/// has one; its detail renderers go (the next tile makes them over the new table).
+pub(super) fn rebuild_heatmaps(layer: &mut Layer, rs: &RenderState) {
+    let (data, renderers) = (&layer.data, &mut layer.renderers);
+    let Some(matrix) = data.matrix.as_ref() else {
+        return;
+    };
+    let reprojection = data.reprojection.ready.as_deref();
+    renderers.heatmap = Some(Arc::new(heatmap_for(rs, matrix, reprojection)));
+    if renderers.sphere.is_some() {
+        let mesh = data.mesh.as_ref().map_or(matrix, |g| &g.matrix);
+        renderers.sphere = Some(Arc::new(sphere_for(rs, mesh, reprojection)));
+    }
+    renderers.detail = None;
+    renderers.detail_sphere = None;
+}
+
+/// Turns `layer`'s heatmaps (whole and detail) to another display centre,
+/// nothing else of theirs changed.
+pub(super) fn turn_heatmaps(layer: &Layer, centre: [f32; 2]) {
+    let renderers = &layer.renderers;
+    for heatmap in [&renderers.heatmap, &renderers.detail]
+        .into_iter()
+        .flatten()
+    {
+        heatmap.set_display_centre(centre);
+    }
+}
+
+impl crate::app::OctantApp {
+    /// Gives each overlay drawn cell for cell over the base layer (the same
+    /// grid, CRS and window) the base's reprojection, so it sits on the base in
+    /// every display; others draw without one. Rebuilds an overlay's heatmaps
+    /// when that changes, or only turns them when the orthographic globe turned.
+    pub(crate) fn sync_overlay_reprojections(&mut self) {
+        let Some(rs) = self.wgpu_render_state.as_ref() else {
+            return;
+        };
+        let (base, overlays) = self.layers.base_and_overlays_mut();
+        let shared = base.data.reprojection.ready.as_ref();
+        for overlay in overlays {
+            let wanted = shared.filter(|_| overlay.alignment.is_drawn());
+            let change = change(overlay.data.reprojection.ready.as_ref(), wanted);
+            if change == Change::Same {
+                continue;
+            }
+            overlay.data.reprojection.ready = wanted.cloned();
+            overlay.data.reprojection.view = None;
+            match change {
+                Change::Turn(centre) => turn_heatmaps(overlay, centre),
+                Change::Same | Change::Rebuild => rebuild_heatmaps(overlay, rs),
+            }
+        }
+    }
+}
+
+/// What a layer's heatmaps need when its reprojection goes from `held` to `wanted`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum Change {
+    Same,
+    /// Only the display's centre moved (the orthographic globe turned).
+    Turn([f32; 2]),
+    Rebuild,
+}
+
+pub(super) fn change(
+    held: Option<&Arc<Reprojection>>,
+    wanted: Option<&Arc<Reprojection>>,
+) -> Change {
+    match (held, wanted) {
+        (None, None) => Change::Same,
+        (Some(a), Some(b)) if Arc::ptr_eq(a, b) => Change::Same,
+        (Some(a), Some(b)) => a.turned_to(b).map_or(Change::Rebuild, Change::Turn),
+        _ => Change::Rebuild,
     }
 }
