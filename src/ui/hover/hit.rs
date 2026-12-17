@@ -229,7 +229,14 @@ pub fn resolve_target_screen_pos(
                 let aspects = app.get_3d_aspect_ratio();
                 // On the drawn point (a thinned cloud's grid).
                 let ((x, y), (w, h)) = sampler.drawn_cell(hit_x, hit_y);
-                volume_target_pos(camera, (x, y, hit_z), (w, h, sampler.depth), aspects)
+                let display = sampler.display(app);
+                volume_target_pos(
+                    camera,
+                    (x, y, hit_z),
+                    (w, h, sampler.depth),
+                    aspects,
+                    display,
+                )
             } else {
                 None
             }

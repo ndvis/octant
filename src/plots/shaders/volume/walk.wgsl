@@ -2,6 +2,9 @@
 // crosses, in order, each once, so nothing is skipped however large the
 // volume. Walks logical texel space (texel k spans [k, k + 1)); the stored
 // texel (ring shift applied) follows step by step, without a modulo.
+// In a display (`reproject.wgsl`) a straight ray is no straight line through
+// the voxels: the walk takes the ray's fixed steps instead, each step's voxel
+// read through the table, `walk_off` where it has no data.
 
 // Parameter of an axis the segment runs parallel to: never reached.
 const WALK_NEVER: f32 = 1e30;
@@ -24,6 +27,13 @@ struct Walk {
     t: f32,
     // Axis of the face it entered through, -1 for the segment's first voxel.
     axis: i32,
+    // In a display: the current step's unit-box position, the step, the
+    // steps taken and in all, and whether the step is off the data.
+    pos: vec3<f32>,
+    step: vec3<f32>,
+    i: i32,
+    count: i32,
+    off: bool,
 };
 
 // Logical texel position of unit-box position `p`.
@@ -53,11 +63,35 @@ fn walk_begin(ray: Ray) -> Walk {
     w.t_delta = select(abs(1.0 / safe), vec3<f32>(WALK_NEVER), parallel);
     w.t = 0.0;
     w.axis = -1;
+    if (reprojected()) {
+        w.step = ray.step;
+        w.count = ray.count;
+        w.i = 0;
+        walk_place(&w, ray.entry + 0.5 * ray.step);
+    }
     return w;
+}
+
+// In a display: the walk at unit-box position `p`, its step's voxel through the table.
+fn walk_place(w: ptr<function, Walk>, p: vec3<f32>) {
+    (*w).pos = p;
+    (*w).off = !in_display(p);
+    (*w).texel = vec3<i32>(exact_texel(p));
+    let t = f32((*w).i) / f32(max((*w).count, 1));
+    (*w).t = t;
+    (*w).t_max = vec3<f32>(t + 1.0 / f32(max((*w).count, 1)));
+}
+
+// Whether the walk's current voxel lies off the data (in a display only).
+fn walk_off(w: Walk) -> bool {
+    return reprojected() && w.off;
 }
 
 // Most voxels any walk visits: one per face crossed on each axis.
 fn walk_limit(w: Walk) -> i32 {
+    if (reprojected()) {
+        return w.count;
+    }
     return w.dims.x + w.dims.y + w.dims.z + 3;
 }
 
@@ -74,6 +108,15 @@ fn axis_mask(axis: i32) -> vec3<bool> {
 
 // Moves to the next voxel; returns false once the segment ends.
 fn walk_step(w: ptr<function, Walk>) -> bool {
+    if (reprojected()) {
+        (*w).i += 1;
+        (*w).axis = 3;
+        if ((*w).i >= (*w).count) {
+            return false;
+        }
+        walk_place(w, (*w).pos + (*w).step);
+        return true;
+    }
     let m = (*w).t_max;
     let t = min(min(m.x, m.y), m.z);
     if (t >= 1.0) {
@@ -99,9 +142,9 @@ fn walk_step(w: ptr<function, Walk>) -> bool {
     return true;
 }
 
-// Whether the current voxel is missing.
+// Whether the current voxel is missing (or off a display's data, `walk_off`).
 fn walk_missing(w: Walk) -> bool {
-    return uniforms.has_invalid != 0u && textureLoad(volume_validity, w.texel, 0).r < 0.5;
+    return walk_off(w) || uniforms.has_invalid != 0u && textureLoad(volume_validity, w.texel, 0).r < 0.5;
 }
 
 // The current voxel's texel: scalar in `r`, composite color in `rgba`.
@@ -114,6 +157,10 @@ fn walk_texel(w: Walk) -> vec4<f32> {
 fn walk_face_normal(w: Walk, entry_normal: vec3<f32>) -> vec3<f32> {
     if (w.axis < 0) {
         return entry_normal;
+    }
+    if (reprojected()) {
+        // A step has no face: the value's gradient, facing back along the ray.
+        return facing_normal(gradient_intensity(w.pos), normalize(-w.step));
     }
     let n = select(vec3<f32>(0.0), -vec3<f32>(w.dir), axis_mask(w.axis));
     // Logical rows run top-down and planes front to back (`logical_coord`).
@@ -151,6 +198,9 @@ fn walk_block_open(
     kind: u32,
     maximum: f32,
 ) -> bool {
+    if (reprojected()) {
+        return true;
+    }
     let block = w.texel >> vec3<u32>(BLOCK_SHIFT);
     if (any(block != *last)) {
         *last = block;
@@ -163,6 +213,9 @@ fn walk_block_open(
 // block's exit (at least one on the exit axis); returns false once the
 // segment or the volume ends.
 fn walk_skip_block(w: ptr<function, Walk>) -> bool {
+    if (reprojected()) {
+        return walk_step(w);
+    }
     let e = block_exit((*w).a, (*w).span, (*w).cell, (*w).texel, (*w).dims);
     if (e.x >= 1.0) {
         return false;

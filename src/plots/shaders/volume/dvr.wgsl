@@ -77,7 +77,8 @@ fn dvr_sample(d: f32, step_refs: f32) -> vec4<f32> {
     let c = uniforms.color;
     var user = vec4<f32>(0.0);
     if (is_missing(d)) {
-        user = select(user, c.nan_color, c.use_nan_color == 1u);
+        // Not off a display's data (OFF_DATA, negative).
+        user = select(user, c.nan_color, c.use_nan_color == 1u && d > 0.0);
     } else if (d < c.cmin) {
         user = select(user, c.lowclip_color, c.use_lowclip == 1u);
     } else if (d > c.cmax) {

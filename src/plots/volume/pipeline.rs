@@ -40,16 +40,29 @@ macro_rules! volume_shader {
     };
 }
 
+/// A dense volume's reads, drawn in its box or in a display (`reproject.wgsl`).
+macro_rules! dense_sample {
+    () => {
+        concat!(
+            include_str!("../shaders/volume/sample_dense.wgsl"),
+            "\n",
+            include_str!("../shaders/common/display.wgsl"),
+            "\n",
+            include_str!("../shaders/volume/reproject.wgsl"),
+        )
+    };
+}
+
 /// Shader for devices that filter `R32Float` in hardware.
 pub const SHADER_HARDWARE_FILTER: &str = volume_shader!(
     include_str!("../shaders/volume/filter_hardware.wgsl"),
-    include_str!("../shaders/volume/sample_dense.wgsl"),
+    dense_sample!(),
     include_str!("../shaders/volume/walk.wgsl")
 );
 /// Shader blending eight texel loads where `R32Float` is not filterable.
 pub const SHADER_MANUAL_FILTER: &str = volume_shader!(
     include_str!("../shaders/volume/filter_manual.wgsl"),
-    include_str!("../shaders/volume/sample_dense.wgsl"),
+    dense_sample!(),
     include_str!("../shaders/volume/walk.wgsl")
 );
 /// Shader of a bricked volume: an `R16Float` atlas, filterable on every
@@ -88,9 +101,10 @@ pub(super) fn texture_entry(
     }
 }
 
-/// `@group(0)`: uniforms, values, validity, the sampler and the blocks.
+/// `@group(0)`: uniforms, values, validity, the sampler, the blocks and the
+/// display table (`display_table.rs`).
 pub fn bind_group_layout(device: &wgpu::Device, hardware_filter: bool) -> wgpu::BindGroupLayout {
-    use wgpu::TextureViewDimension::D3;
+    use wgpu::TextureViewDimension::{D2, D3};
     device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("Volume Bind Group Layout"),
         entries: &[
@@ -104,6 +118,7 @@ pub fn bind_group_layout(device: &wgpu::Device, hardware_filter: bool) -> wgpu::
                 count: None,
             },
             texture_entry(4, false, D3),
+            texture_entry(10, false, D2),
         ],
     })
 }

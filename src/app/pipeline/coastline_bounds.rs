@@ -176,6 +176,22 @@ mod tests {
     }
 
     #[test]
+    fn projected_data_is_offered_the_projection_in_every_plot_following_it() {
+        use crate::plots::PlotType;
+        let app = mercator();
+        for plot in [
+            PlotType::Heatmap,
+            PlotType::Surface,
+            PlotType::Volume,
+            PlotType::Sphere,
+        ] {
+            let source = app.display_source(plot).map(|(_, geographic)| geographic);
+            assert_eq!(source, Some(false), "{plot:?}");
+        }
+        assert_eq!(app.display_source(PlotType::Line), None);
+    }
+
+    #[test]
     fn native_goode_coastlines_are_projected_by_the_shaders() {
         use crate::app::reprojection::DisplayProjection;
         let goode = "+proj=igh +lon_0=150 +datum=WGS84 +units=m +no_defs";

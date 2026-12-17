@@ -102,6 +102,29 @@ impl<'a> VolumeSampler<'a> {
         blended.unwrap_or_else(|| self.values.get(idx).copied().unwrap_or(f32::NAN))
     }
 
+    /// The data's u/v under box fractions `(u, v)` (v from the top): through
+    /// the display when the volume is drawn in one (`reprojection/volume.rs`),
+    /// `None` off its data.
+    pub(super) fn through_display(
+        &self,
+        app: &OctantApp,
+        (u, v): (f32, f32),
+    ) -> Option<(f32, f32)> {
+        match self.display(app) {
+            Some(r) => r.data_uv((u, v)),
+            None => Some((u, v)),
+        }
+    }
+
+    /// The reprojection the hovered volume is drawn through.
+    pub(super) fn display<'b>(
+        &self,
+        app: &'b OctantApp,
+    ) -> Option<&'b crate::app::reprojection::Reprojection> {
+        let volume = app.effective_canvas_plot_type() == crate::plots::PlotType::Volume;
+        app.volume_reprojection().filter(|_| volume)
+    }
+
     pub fn is_visible(&self, app: &OctantApp, val: f32) -> bool {
         let is_nan = val.is_nan() || val.abs() > 1e30;
         if is_nan {

@@ -81,11 +81,11 @@ impl OctantApp {
         self.composite_pairs(sel, &mut q);
         self.style_pairs(&mut q);
         self.coastlines_pair(sel.plot_type, &mut q);
-        // Native is the default: written only when the heatmap or surface is drawn otherwise.
+        // Native is the default: written only when the plot is drawn otherwise.
         let offered = self.display_source(sel.plot_type).is_some();
         let native = self.display_projection == crate::app::reprojection::DisplayProjection::Native;
-        let flat = matches!(sel.plot_type, PlotType::Heatmap | PlotType::Surface);
-        if offered && !native && flat {
+        let follows = crate::app::reprojection::follows_choice(sel.plot_type);
+        if offered && !native && follows {
             match self.display_projection {
                 crate::app::reprojection::DisplayProjection::Orthographic => {
                     pair(&mut q, "proj", &self.orthographic_id());

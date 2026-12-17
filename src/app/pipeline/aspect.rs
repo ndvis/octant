@@ -16,8 +16,12 @@ impl OctantApp {
         let z_mult = self.plot_configs.volume.z_scale.clamp(0.01, 50.0);
 
         if let Some(vdata) = &self.layers.base.data.volume {
-            let w = vdata.width as f32 * scale_x;
             let h = vdata.height as f32 * scale_y;
+            // In a display the box spans the display's box (`reprojection/volume.rs`).
+            let w = match self.volume_reprojection() {
+                Some(r) => h * crate::app::reprojection::box_aspect(r),
+                None => vdata.width as f32 * scale_x,
+            };
             let d = vdata.depth as f32 * scale_z * z_mult;
             return unit_box(w, h, d);
         }

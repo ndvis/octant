@@ -36,6 +36,7 @@ mod tile;
 mod view;
 #[cfg(test)]
 mod view_tests;
+mod volume;
 
 use std::sync::{Arc, mpsc};
 
@@ -48,9 +49,11 @@ pub use globe::GlobeTable;
 pub use graticule::Graticule;
 pub use mapping::Mapping;
 pub use ortho::OrthoCentre;
+pub(crate) use poll::follows_choice;
 pub(crate) use renderers::{coastline_for, heatmap_for, sphere_for, surface_for};
 pub use table::{DataEdges, DisplayTable};
 pub(crate) use tile::sync_detail_heatmap;
+pub(crate) use volume::box_aspect;
 
 /// Nodes of the table.
 #[cfg(not(target_arch = "wasm32"))]

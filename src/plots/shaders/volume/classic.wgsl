@@ -4,6 +4,9 @@
 // Display color of the voxel holding `p`: its composite color (alpha = the
 // brightest channel), or the colormapped scalar; the NaN color where missing.
 fn exact_rgba(p: vec3<f32>) -> vec4<f32> {
+    if (!in_display(p)) {
+        return vec4<f32>(0.0);
+    }
     let t = exact_texel(p);
     if (texel_missing(t)) {
         return select(vec4<f32>(0.0), uniforms.color.nan_color, uniforms.color.use_nan_color == 1u);
@@ -17,6 +20,9 @@ fn exact_rgba(p: vec3<f32>) -> vec4<f32> {
 
 // Intensity of the voxel holding `p` (composite brightness), zero where missing.
 fn exact_intensity(p: vec3<f32>) -> f32 {
+    if (!in_display(p)) {
+        return 0.0;
+    }
     let t = exact_texel(p);
     if (texel_missing(t)) {
         return 0.0;

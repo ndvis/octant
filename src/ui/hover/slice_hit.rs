@@ -48,7 +48,11 @@ impl VolumeSampler<'_> {
                 continue;
             }
             let p = [0, 1, 2].map(|i| ray.origin[i] + t * ray.dir[i]);
-            let voxel = self.voxel_at(volume_fraction(p, aspects));
+            let f = volume_fraction(p, aspects);
+            let Some((u, v)) = self.through_display(app, (f[0], f[1])) else {
+                continue;
+            };
+            let voxel = self.voxel_at([u, v, f[2]]);
             if self.is_visible(app, voxel.3) {
                 best = Some((t, voxel));
             }

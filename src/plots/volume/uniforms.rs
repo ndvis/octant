@@ -46,6 +46,13 @@ pub struct VolumeUniforms {
     /// Non-zero lights transparent DVR samples by their gradient.
     pub lighting: u32,
     pub color: PlotColorParams,
+    /// Drawn in a display (`shaders/volume/reproject.wgsl`, set by
+    /// `display_table.rs`): the box (left, top, right, bottom), the table's
+    /// lon/lat box, the centre (radians, xy), kind (x) and on (y).
+    pub display_box: [f32; 4],
+    pub table_box: [f32; 4],
+    pub display_centre: [f32; 4],
+    pub display_kind: [u32; 4],
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -134,6 +141,10 @@ impl VolumeUniformParams {
             transparency: u32::from(self.transparency),
             lighting: u32::from(self.lighting),
             color: self.color,
+            display_box: [0.0; 4],
+            table_box: [0.0; 4],
+            display_centre: [0.0; 4],
+            display_kind: [0; 4],
         }
     }
 }

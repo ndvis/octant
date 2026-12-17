@@ -36,6 +36,7 @@ impl OctantApp {
         self.poll_custom_projection();
         self.poll_base_reprojection(ctx, plot_type);
         self.sync_overlay_reprojections();
+        self.sync_volume_display();
     }
 
     /// Brings the base layer's reprojection in line with what it plots: starts
@@ -72,16 +73,20 @@ impl OctantApp {
         }
     }
 
-    /// The reprojection the base layer's plot needs: a heatmap, surface or sphere of one
-    /// level on a regular grid, whose CRS resolved as projected or which is a
-    /// lon/lat grid under a preset display, with known cell edges.
+    /// The reprojection the base layer's plot needs: a heatmap, surface, sphere
+    /// or dense volume of one level on a regular grid, whose CRS resolved as
+    /// projected or which is a lon/lat grid under a preset display, with known
+    /// cell edges.
     pub(crate) fn wanted_reprojection(&self, plot_type: PlotType) -> Option<ReprojectionKey> {
         let base = &self.layers.base;
-        let grid = &base.data.matrix.as_ref()?.grid;
+        let regular = match plot_type {
+            PlotType::Volume => self.volume_reprojectable(),
+            _ => base.data.matrix.as_ref()?.grid.render_coord_mode() <= 1,
+        };
         let one_level = base.data.pyramid.is_none() && !self.is_ome_dataset();
         let (proj4, geographic) = self.display_source(plot_type)?;
         let draws = self.display_projection.reprojects(plot_type, geographic);
-        if !draws || !one_level || grid.render_coord_mode() > 1 {
+        if !draws || !one_level || !regular {
             return None;
         }
         let (x0, x1) = self.plotted_cell_edges(self.get_spatial_dim_index(0))?;
@@ -110,14 +115,13 @@ impl OctantApp {
 
     /// The base layer's proj string and whether it is lon/lat, when a
     /// `plot_type` plot could be drawn through it: a projected CRS (heatmap,
-    /// surface or sphere), or lon/lat data under a heatmap or surface. Then the
-    /// Projection choice applies.
+    /// surface, volume or sphere), or lon/lat data under a heatmap, surface or
+    /// volume. Then the Projection choice applies.
     pub(crate) fn display_source(&self, plot_type: PlotType) -> Option<(Arc<str>, bool)> {
         if let Some(crs) = self.projected_crs(plot_type) {
             return Some((Arc::clone(&crs.proj4), false));
         }
-        let flat = matches!(plot_type, PlotType::Heatmap | PlotType::Surface);
-        if !flat || !self.plot_is_geographic() {
+        if !follows_choice(plot_type) || !self.plot_is_geographic() {
             return None;
         }
         let crs = self.layer_variable_info(LayerId::BASE)?.crs.as_ref();
@@ -129,17 +133,19 @@ impl OctantApp {
     }
 
     /// The base layer's CRS when it resolves as projected and a `plot_type` plot
-    /// can be drawn in lon/lat (one-level regular heatmap, surface, or sphere):
+    /// could be drawn in lon/lat (one following the choice, or the sphere):
     /// then reprojection is offered.
     pub(crate) fn projected_crs(&self, plot_type: PlotType) -> Option<Arc<crate::data::crs::Crs>> {
         let base = &self.layers.base;
-        let grid = &base.data.matrix.as_ref()?.grid;
         let one_level = base.data.pyramid.is_none() && !self.is_ome_dataset();
-        if !matches!(
-            plot_type,
-            PlotType::Heatmap | PlotType::Surface | PlotType::Sphere
-        ) || !one_level
-            || grid.render_coord_mode() > 1
+        let curvilinear = base
+            .data
+            .matrix
+            .as_ref()
+            .is_some_and(|m| m.grid.render_coord_mode() > 1);
+        if (!follows_choice(plot_type) && plot_type != PlotType::Sphere)
+            || !one_level
+            || curvilinear
         {
             return None;
         }
@@ -172,6 +178,15 @@ impl OctantApp {
             self.coastline_3d_renderer = Some(Arc::new(coast));
         }
     }
+}
+
+/// Whether `plot_type` is drawn in the Projection choice (the sphere is
+/// always in its own globe).
+pub(crate) fn follows_choice(plot_type: PlotType) -> bool {
+    matches!(
+        plot_type,
+        PlotType::Heatmap | PlotType::Surface | PlotType::Volume
+    )
 }
 
 /// Lon/lat of data without a CRS.

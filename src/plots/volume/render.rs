@@ -169,10 +169,12 @@ impl VolumeRenderer {
     ) -> FrameKey {
         let mut uniforms = params.to_uniforms(self.state());
         uniforms.record_seen = u32::from(banded && self.bricks.is_some());
+        let table_version = self.display_uniforms(&mut uniforms);
         FrameKey {
             uniforms,
             data_version: self.textures.as_ref().map_or(0, |t| t.version())
-                + self.bricks.as_ref().map_or(0, |b| b.version()),
+                + self.bricks.as_ref().map_or(0, |b| b.version())
+                + table_version,
             generation: registry::generation(),
             size,
         }
@@ -212,7 +214,8 @@ impl VolumeRenderer {
             rows.end.saturating_sub(rows.start).max(1),
         );
         pass.set_pipeline(pipeline);
-        pass.set_bind_group(0, &self.bind_group, &[]);
+        let group = self.bind_group.read().unwrap_or_else(|p| p.into_inner());
+        pass.set_bind_group(0, &*group, &[]);
         pass.set_bind_group(1, atlas, &[]);
         // The bounding box's 36 vertices come from `vs_main`'s vertex index.
         pass.draw(0..36, 0..1);

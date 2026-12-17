@@ -17,6 +17,7 @@ mod brick_writes;
 mod bricked;
 pub mod bricks;
 mod callback;
+mod display_table;
 pub mod encode;
 pub mod feedback;
 mod frame;
@@ -44,6 +45,8 @@ mod bricked_missing_gpu_tests;
 mod bricked_skip_gpu_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod bricked_walk_gpu_tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod display_gpu_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) mod gpu_render;
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -75,8 +78,12 @@ pub struct VolumeRenderer {
     module: wgpu::ShaderModule,
     pipeline_layout: wgpu::PipelineLayout,
     uniform_buffer: wgpu::Buffer,
-    bind_group: wgpu::BindGroup,
+    bind_group: std::sync::RwLock<wgpu::BindGroup>,
     textures: Option<VolumeTextures>,
+    /// A dense volume's layout and sampler, to bind another display table.
+    dense: Option<display_table::DenseBinding>,
+    /// The display table it draws through (`display_table.rs`).
+    table: display_table::TableSlot,
     blit: Blit,
     cache: Mutex<RenderCache>,
     /// A bricked volume's atlas and table (`new_bricked`).
@@ -131,29 +138,22 @@ impl VolumeRenderer {
             contents: bytemuck::bytes_of(&VolumeUniforms::zeroed()),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Volume Bind Group"),
-            layout: &layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: uniform_buffer.as_entire_binding(),
-                },
-                view_entry(1, &textures.value_view),
-                view_entry(2, &textures.validity_view),
-                view_entry(4, &textures.blocks.view),
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::Sampler(&sampler),
-                },
-            ],
-        });
+        let dense = display_table::DenseBinding { layout, sampler };
+        let bind_group = display_table::placeholder_bind_group(
+            device,
+            queue,
+            &dense,
+            &uniform_buffer,
+            &textures,
+        );
         let renderer = Self {
             module: pipeline::create_module(device, hardware_filter),
-            pipeline_layout: pipeline::create_pipeline_layout(device, &layout),
+            pipeline_layout: pipeline::create_pipeline_layout(device, &dense.layout),
             uniform_buffer,
             bind_group,
             textures: Some(textures),
+            dense: Some(dense),
+            table: Default::default(),
             blit: Blit::new(device, target_format),
             cache: Mutex::new(RenderCache::default()),
             bricks: None,

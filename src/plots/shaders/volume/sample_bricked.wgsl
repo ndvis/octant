@@ -223,3 +223,8 @@ fn sample_exact(p: vec3<f32>) -> f32 {
     }
     return stored_value(textureLoad(volume_values, t, 0).r);
 }
+
+// Bricked volumes are drawn in their data's own box (`reproject.wgsl` is dense only).
+fn in_display(p: vec3<f32>) -> bool {
+    return true;
+}

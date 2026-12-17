@@ -67,8 +67,9 @@ impl VolumeSampler<'_> {
         .then(|| volume.isovalue_in(app.layers.base.color.extent()));
 
         // MIP and label surfaces walk every voxel the ray crosses, as their
-        // shaders do.
-        if (is_mip && !app.layers.base.composite.enabled) || is_label {
+        // shaders do (in a display they step, as here).
+        let walks = (is_mip && !app.layers.base.composite.enabled) || is_label;
+        if walks && self.display(app).is_none() {
             return self.walk_hit(app, ray, (t_start, t_end), aspects, is_mip);
         }
 
@@ -92,6 +93,9 @@ impl VolumeSampler<'_> {
                 (u, v, w)
             };
 
+            let Some((u, v)) = self.through_display(app, (u, v)) else {
+                continue;
+            };
             if (0.0..1.0).contains(&u) && (0.0..1.0).contains(&v) && (0.0..1.0).contains(&w) {
                 // The voxel holding the sample, as the shaders read them
                 // (`exact_texel`, the point cloud's cells).
@@ -149,12 +153,14 @@ impl VolumeSampler<'_> {
     }
 }
 
-/// Forward projects the 3D position of the hovered volume voxel to screen space.
+/// Forward projects the 3D position of the hovered volume voxel to screen
+/// space (through `display` when the volume is drawn in one).
 pub fn volume_target_pos(
     camera: &Camera3D,
     hit: (usize, usize, usize),
     dimensions: (usize, usize, usize),
     aspects: (f32, f32, f32),
+    display: Option<&crate::app::reprojection::Reprojection>,
 ) -> Option<Pos2> {
     let (hit_x, hit_y, hit_z) = hit;
     let (dim_w, dim_h, dim_d) = dimensions;
@@ -163,6 +169,10 @@ pub fn volume_target_pos(
     let u_c = (hit_x as f32 + 0.5) / dim_w as f32;
     let v_c = (hit_y as f32 + 0.5) / dim_h as f32;
     let w_c = (hit_z as f32 + 0.5) / dim_d as f32;
+    let (u_c, v_c) = match display {
+        Some(r) => r.quad_uv((u_c, v_c))?,
+        None => (u_c, v_c),
+    };
 
     let pos_3d_x = (u_c - 0.5) * aspect_x;
     let pos_3d_y = (0.5 - v_c) * aspect_y;

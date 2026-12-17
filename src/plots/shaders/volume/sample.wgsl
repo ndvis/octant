@@ -24,6 +24,10 @@ struct Ray {
     light: vec3<f32>,
 };
 
+// A sample off the data of a volume drawn in a display (`reproject.wgsl`):
+// missing, but never drawn in the NaN color.
+const OFF_DATA: f32 = -3.0e38;
+
 fn is_missing(v: f32) -> bool {
     return abs(v) > 1e30;
 }

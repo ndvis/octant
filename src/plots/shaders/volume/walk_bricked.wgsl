@@ -220,3 +220,8 @@ fn walk_block_open(
 fn walk_skip_block(w: ptr<function, Walk>) -> bool {
     return walk_next_cell(w);
 }
+
+// Bricked volumes are drawn in their data's own box: no step is off it.
+fn walk_off(w: Walk) -> bool {
+    return false;
+}

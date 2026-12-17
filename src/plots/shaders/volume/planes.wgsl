@@ -9,6 +9,9 @@
 // without the NaN color, values outside the color range without their clip
 // color, black composites (as the hover's `VolumeSampler::is_visible`).
 fn plane_color(p: vec3<f32>) -> vec4<f32> {
+    if (!in_display(p)) {
+        return vec4<f32>(0.0);
+    }
     if (is_composite()) {
         let t = exact_texel(p);
         let c = textureLoad(volume_values, t, 0).rgb;

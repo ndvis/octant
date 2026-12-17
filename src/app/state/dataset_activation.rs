@@ -172,6 +172,7 @@ impl OctantApp {
                 self.base_reprojection().is_some() || self.native_coastline_edges().is_some()
             }
             PlotType::Sphere => self.sphere_reprojection().is_some(),
+            PlotType::Surface => self.surface_reprojection().is_some(),
             _ => false,
         };
         self.plot_is_geographic() || reprojected

@@ -42,6 +42,14 @@ fn label_iso(ray: Ray) -> vec4<f32> {
             }
             continue;
         }
+        // Off a display's data: background, not a missing voxel.
+        if (walk_off(w)) {
+            prev_drawn = false;
+            if (!walk_step(&w)) {
+                break;
+            }
+            continue;
+        }
         let missing = walk_missing(w);
         let texel = select(walk_texel(w), vec4<f32>(MISSING), missing);
         let c = label_color(missing, texel);

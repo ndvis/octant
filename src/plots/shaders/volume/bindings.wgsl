@@ -48,6 +48,14 @@ struct Uniforms {
     transparency: u32,
     lighting: u32,
     color: ColorUniforms,
+    // Drawn in a display (`reproject.wgsl`): the box in display x/y (left,
+    // top, right, bottom), the table's lon/lat box (west, north, east,
+    // south), the display's centre (radians, xy), its kind (x, 0 when the
+    // table spans the box) and whether it is drawn so (y).
+    display_box: vec4<f32>,
+    table_box: vec4<f32>,
+    display_centre: vec4<f32>,
+    display_kind: vec4<u32>,
 };
 
 @group(0) @binding(0)

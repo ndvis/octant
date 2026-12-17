@@ -21,13 +21,14 @@ fn volume_shift() -> vec3<u32> {
     return vec3<u32>(uniforms.shift_x, uniforms.shift_y, uniforms.shift_z);
 }
 
-// Sampler coordinate of `p`: clamped to the first and last texel centers
-// (ClampToEdge at the box faces), then rotated by the ring-buffer shift, so the
-// Repeat sampler blends across the seam inside the volume only.
-fn texture_coord(p: vec3<f32>) -> vec3<f32> {
+// Sampler coordinate of logical coordinates `l` (`dense_logical`): clamped
+// to the first and last texel centers (ClampToEdge at the box faces), then
+// rotated by the ring-buffer shift, so the Repeat sampler blends across the
+// seam inside the volume only.
+fn texture_coord(l: vec3<f32>) -> vec3<f32> {
     let dims = volume_dims();
     let half_texel = 0.5 / dims;
-    return clamp(logical_coord(p), half_texel, 1.0 - half_texel) + vec3<f32>(volume_shift()) / dims;
+    return clamp(l, half_texel, 1.0 - half_texel) + vec3<f32>(volume_shift()) / dims;
 }
 
 fn is_valid_at(uvw: vec3<f32>) -> bool {
@@ -37,9 +38,13 @@ fn is_valid_at(uvw: vec3<f32>) -> bool {
     return textureSampleLevel(volume_validity, volume_sampler, uvw, 0.0).r >= 0.5;
 }
 
-// Trilinear scalar at `p`, or MISSING.
+// Trilinear scalar at `p`, or MISSING (OFF_DATA off a display's data).
 fn sample_scalar(p: vec3<f32>) -> f32 {
-    let uvw = texture_coord(p);
+    let l = dense_logical(p);
+    if (off_data(l)) {
+        return OFF_DATA;
+    }
+    let uvw = texture_coord(l);
     if (!is_valid_at(uvw)) {
         return MISSING;
     }
@@ -48,8 +53,9 @@ fn sample_scalar(p: vec3<f32>) -> f32 {
 
 // Trilinear RGB composite color (alpha = brightest channel), or zero where missing.
 fn sample_composite(p: vec3<f32>) -> vec4<f32> {
-    let uvw = texture_coord(p);
-    if (!is_valid_at(uvw)) {
+    let l = dense_logical(p);
+    let uvw = texture_coord(l);
+    if (off_data(l) || !is_valid_at(uvw)) {
         return vec4<f32>(0.0);
     }
     return fetch_trilinear(uvw);
@@ -59,10 +65,11 @@ fn wrap_texel(i: vec3<i32>, n: vec3<i32>) -> vec3<i32> {
     return ((i % n) + n) % n;
 }
 
-// Texel holding `p` (nearest voxel), ring-buffer shift applied.
+// Texel holding `p` (nearest voxel), ring-buffer shift applied; off a
+// display's data an edge texel (`in_display` tells).
 fn exact_texel(p: vec3<f32>) -> vec3<u32> {
     let dims = vec3<u32>(textureDimensions(volume_values));
-    let l = clamp(logical_coord(p), vec3<f32>(0.0), vec3<f32>(1.0));
+    let l = clamp(dense_logical(p), vec3<f32>(0.0), vec3<f32>(1.0));
     return (min(vec3<u32>(l * vec3<f32>(dims)), dims - 1u) + volume_shift()) % dims;
 }
 
@@ -75,8 +82,12 @@ fn texel_missing(t: vec3<u32>) -> bool {
     return uniforms.has_invalid != 0u && textureLoad(volume_validity, t, 0).r < 0.5;
 }
 
-// Exact value of the voxel containing `p`, or MISSING.
+// Exact value of the voxel containing `p`, or MISSING (OFF_DATA off a
+// display's data).
 fn sample_exact(p: vec3<f32>) -> f32 {
+    if (!in_display(p)) {
+        return OFF_DATA;
+    }
     let t = exact_texel(p);
     if (texel_missing(t)) {
         return MISSING;
@@ -101,6 +112,10 @@ fn sample_blocks(ray: Ray) -> SampleBlocks {
 // The sample to take next from `i`: `i` when its block may hold what
 // `kind` asks, else the first sample past that block.
 fn next_open_sample(s: ptr<function, SampleBlocks>, i: i32, kind: u32) -> i32 {
+    // In a display a straight ray is no straight line through the blocks.
+    if (reprojected()) {
+        return i;
+    }
     let dims = vec3<i32>(textureDimensions(volume_values));
     let p = (*s).a + (*s).d * f32(i);
     let cell = clamp(vec3<i32>(floor(p)), vec3<i32>(0), dims - 1);
