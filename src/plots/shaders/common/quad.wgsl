@@ -13,8 +13,13 @@ struct QuadUniforms {
     tile_bounds: vec4<f32>,
     lut_size_x: u32,
     lut_size_y: u32,
-    _pad0: u32,
+    // Coord mode 6 in a GPU display (`common/display.wgsl`, 0 for none): the
+    // quad spans `display_box` (left, top, right, bottom, display x/y) and the
+    // table `table_box` (west, north, east, south, degrees).
+    display: u32,
     _pad1: u32,
+    display_box: vec4<f32>,
+    table_box: vec4<f32>,
     // The slicer's box over the whole data (`common/slice.wgsl`).
     slice: Slice,
 };
@@ -92,11 +97,21 @@ fn on_data(d: vec2<f32>) -> bool {
     return all(d >= vec2<f32>(0.0)) && all(d <= vec2<f32>(1.0));
 }
 
-// Coord mode 6 (reprojected, `app/reprojection`): the quad spans a lon/lat box
-// and the coordinate buffers hold a table over it (`coords.wgsl`
-// `table_lookup`), `lut_size_x` x `lut_size_y` nodes. The data uv under `uv`;
-// outside [0, 1] off the data.
+// Coord mode 6 (reprojected, `app/reprojection`): the coordinate buffers hold
+// a table (`coords.wgsl` `table_lookup`), `lut_size_x` x `lut_size_y` nodes,
+// over the quad itself, or in a GPU display over `table_box` in lon/lat, the
+// quad's point taken there through the display's inverse. The data uv under
+// `uv`; outside [0, 1] off the data.
 fn table_uv(uv: vec2<f32>) -> vec2<f32> {
     let q = uniforms.quad;
-    return table_lookup(uv, vec2<u32>(q.lut_size_x, q.lut_size_y));
+    let size = vec2<u32>(q.lut_size_x, q.lut_size_y);
+    if (q.display == 0u) {
+        return table_lookup(uv, size);
+    }
+    let ll = display_inverse(q.display, mix(q.display_box.xy, q.display_box.zw, uv));
+    let t = (degrees(ll.xy) - q.table_box.xy) / (q.table_box.zw - q.table_box.xy);
+    if (ll.z < 0.5 || any(t < vec2<f32>(0.0)) || any(t > vec2<f32>(1.0))) {
+        return vec2<f32>(-2.0);
+    }
+    return table_lookup(t, size);
 }

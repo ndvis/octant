@@ -290,7 +290,7 @@ impl OctantApp {
                             aspect_scale: gpu_aspect_scale,
                             line_color,
                             line_width: self.coastline_line_width,
-                            projected: self.coastline_2d.projected(),
+                            display: self.coastline_2d_display(),
                             rect: canvas_rect,
                             lon_min,
                             lon_max,

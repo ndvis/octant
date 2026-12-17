@@ -18,8 +18,11 @@ pub struct HeatmapUniforms {
     pub tile_bounds: [f32; 4],
     pub lut_size_x: u32,
     pub lut_size_y: u32,
-    pub _pad0: u32,
+    /// The GPU display (`QuadDisplay`), 0 for none.
+    pub display: u32,
     pub _pad1: u32,
+    pub display_box: [f32; 4],
+    pub table_box: [f32; 4],
     /// The slicer's box over the whole data.
     pub slice: super::slice::SliceUniform,
     pub color: super::common::PlotColorParams,
@@ -27,6 +30,18 @@ pub struct HeatmapUniforms {
 
 /// The coordinate mode of a quad drawn in lon/lat through a table (`quad.wgsl` `table_uv`).
 pub(crate) const COORD_MODE_REPROJECTED: u32 = 6;
+
+/// How a reprojected quad reads its table in a GPU display
+/// (`shaders/common/display.wgsl`, `quad.wgsl` `table_uv`): `kind` 0 for
+/// none (the table spans the quad); else the quad spans `display_box` (left,
+/// top, right, bottom in display x/y) and the table `table_box` (west, north,
+/// east, south in degrees).
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct QuadDisplay {
+    pub kind: u32,
+    pub display_box: [f32; 4],
+    pub table_box: [f32; 4],
+}
 
 /// Tile bounds covering the whole data.
 pub(crate) const FULL_TILE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
@@ -43,8 +58,10 @@ impl Default for HeatmapUniforms {
             tile_bounds: FULL_TILE,
             lut_size_x: 0,
             lut_size_y: 0,
-            _pad0: 0,
+            display: 0,
             _pad1: 0,
+            display_box: [0.0; 4],
+            table_box: [0.0; 4],
             slice: super::slice::SliceUniform::OFF,
             color: super::common::PlotColorParams::default(),
         }

@@ -10,6 +10,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 /// The heatmap shader: the shared data quad (`common/quad.wgsl`) colored
 /// through a colormap.
 pub(crate) const HEATMAP_WGSL: &str = crate::assemble_plot_with_coords_shader!(concat!(
+    include_str!("shaders/common/display.wgsl"),
+    "\n",
     include_str!("shaders/common/quad.wgsl"),
     "\n",
     include_str!("shaders/heatmap.wgsl")
@@ -54,6 +56,8 @@ pub struct HeatmapRenderer {
     pub(super) lut_size_x: AtomicU32,
     pub(super) lut_size_y: AtomicU32,
     pub(super) tile_bounds: RwLock<[f32; 4]>,
+    /// How it reads its table in a GPU display (`update_table`).
+    pub(super) display: RwLock<super::quad::QuadDisplay>,
     /// Drawn in lon/lat through a table in its coordinate buffers (`new_reprojected`).
     pub(super) reprojected: bool,
 }
@@ -141,6 +145,7 @@ impl HeatmapRenderer {
             lut_size_x: AtomicU32::new(lut_size_x),
             lut_size_y: AtomicU32::new(lut_size_y),
             tile_bounds: RwLock::new(FULL_TILE),
+            display: RwLock::default(),
             reprojected: coord_mode == COORD_MODE_REPROJECTED,
         }
     }
@@ -159,6 +164,7 @@ impl HeatmapRenderer {
             slice,
         } = *view;
         let tile_bounds = self.tile_bounds.read().map(|b| *b).unwrap_or(FULL_TILE);
+        let display = self.display.read().map(|d| *d).unwrap_or_default();
         let uniforms = HeatmapUniforms {
             pan,
             zoom,
@@ -172,8 +178,10 @@ impl HeatmapRenderer {
             tile_bounds,
             lut_size_x: self.lut_size_x.load(Ordering::Relaxed),
             lut_size_y: self.lut_size_y.load(Ordering::Relaxed),
-            _pad0: 0,
+            display: display.kind,
             _pad1: 0,
+            display_box: display.display_box,
+            table_box: display.table_box,
             slice,
             color: *color,
         };

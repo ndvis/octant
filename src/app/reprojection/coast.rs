@@ -1,8 +1,8 @@
 //! The 2D coastlines in the display a heatmap is drawn in
-//! (`plans/PROJECTION_CHOICE_PLAN.md` phase 3): lon/lat polylines projected on
-//! the CPU (vector geometry), cut where the display tears them apart, cached per
-//! display and level of detail. The same path serves every display, so any
-//! projection gets coastlines without code of its own.
+//! (`plans/PROJECTION_CHOICE_PLAN.md` phases 3 and 3b): a GPU display projects
+//! the lon/lat polylines in the vertex shader (`coastline.wgsl`); any other
+//! display gets them projected here on the CPU, cut where it tears them apart,
+//! cached per display and level of detail. Every display gets coastlines.
 
 use std::sync::Arc;
 
@@ -79,6 +79,16 @@ pub(super) fn world_width(r: &super::Reprojection) -> f64 {
 }
 
 impl OctantApp {
+    /// What the 2D coastlines' vertices are placed in
+    /// (`plots::CoastlineUniforms::display`).
+    pub(crate) fn coastline_2d_display(&self) -> u32 {
+        if self.coastline_2d.projected() {
+            return crate::plots::coastline::COASTLINE_CPU_DISPLAY;
+        }
+        let gpu = self.base_reprojection().and_then(|r| r.mapping.gpu());
+        gpu.map_or(0, |g| g.kind())
+    }
+
     /// Puts the 2D coastline renderer's vertices in the display the base
     /// heatmap is drawn in, when coastlines are shown over it.
     pub(crate) fn sync_display_coastlines(&mut self, plot_type: PlotType) {
@@ -89,7 +99,10 @@ impl OctantApp {
             return;
         };
         let reprojection = self.layers.base.data.reprojection.ready.as_deref();
-        let wanted = reprojection.and_then(|r| r.key.display);
+        // Only displays composed on the CPU need their vertices projected here.
+        let wanted = reprojection
+            .filter(|r| r.mapping.composed())
+            .and_then(|r| r.key.display);
         let state = &mut self.coastline_2d;
         if state.shown == wanted {
             return;
