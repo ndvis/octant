@@ -110,7 +110,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson und Mollweide zeichnen noch keine Achsen.",
         SettingsKey::Coastlines => "Küstenlinien",
         SettingsKey::CoastlinesHover => "Natural-Earth-Küstenlinien über geografische Plots legen.",
         SettingsKey::ResetCoastlineColor => "zurücksetzen",

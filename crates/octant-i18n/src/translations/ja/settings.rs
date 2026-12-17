@@ -100,7 +100,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "イコールアース図法",
         SettingsKey::ProjectionRobinson => "ロビンソン図法",
         SettingsKey::ProjectionMollweide => "モルワイデ図法",
-        SettingsKey::ProjectionPresetNote => "イコールアース図法、ロビンソン図法、モルワイデ図法では、軸はまだ描かれません。",
         SettingsKey::Coastlines => "海岸線",
         SettingsKey::CoastlinesHover => "地理プロットに Natural Earth の海岸線を重ねます。",
         SettingsKey::ResetCoastlineColor => "リセット",

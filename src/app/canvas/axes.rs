@@ -30,12 +30,11 @@ pub fn draw_canvas_axes(
     if canvas_plot_type.is_3d() || !app.layout.show_axes {
         return;
     }
-    // shortcut: no axes in a preset display until its graticule
-    // (PROJECTION_CHOICE_PLAN phase 4).
-    let preset = app
-        .base_reprojection()
-        .is_some_and(|r| !r.mapping.lon_lat_display());
-    if preset && canvas_plot_type != PlotType::Line {
+    // In a display other than lon/lat the graticule's labels replace the axes.
+    if canvas_plot_type == PlotType::Heatmap
+        && app.graticule_reprojection(canvas_plot_type).is_some()
+    {
+        app.draw_graticule_labels(ui, canvas_rect, plot_rect);
         return;
     }
 

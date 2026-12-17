@@ -261,6 +261,8 @@ impl OctantApp {
             self.paint_layer(ui, layer, canvas_plot_type, &view);
         }
 
+        self.paint_graticule(ui, canvas_plot_type, &view);
+
         // --- Coastline overlay ---
         // Coastlines only over geographic data (the setting stays on for when
         // a geographic plot returns).

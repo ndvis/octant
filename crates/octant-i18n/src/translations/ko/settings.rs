@@ -102,7 +102,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "이퀄 어스 도법",
         SettingsKey::ProjectionRobinson => "로빈슨 도법",
         SettingsKey::ProjectionMollweide => "몰바이데 도법",
-        SettingsKey::ProjectionPresetNote => "이퀄 어스, 로빈슨, 몰바이데 도법에서는 아직 축을 그리지 않습니다.",
         SettingsKey::Coastlines => "해안선",
         SettingsKey::CoastlinesHover => "지리 플롯 위에 Natural Earth 해안선을 겹쳐 표시합니다.",
         SettingsKey::ResetCoastlineColor => "초기화",

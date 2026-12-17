@@ -55,7 +55,7 @@ impl Reprojection {
 
     /// The lon/lat box under `part` of a GPU display, from `BOX_SAMPLES`²
     /// points, padded by one sample step, clamped to the globe.
-    fn lon_lat_box(&self, part: GeoBounds) -> Option<GeoBounds> {
+    pub(super) fn lon_lat_box(&self, part: GeoBounds) -> Option<GeoBounds> {
         let n = (BOX_SAMPLES - 1) as f64;
         let at = |r: [f64; 2], k: usize| r[0] + (r[1] - r[0]) * k as f64 / n;
         let mut lon = [f64::INFINITY, f64::NEG_INFINITY];

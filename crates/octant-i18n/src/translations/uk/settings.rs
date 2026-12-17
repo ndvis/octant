@@ -110,7 +110,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Робінсон",
         SettingsKey::ProjectionMollweide => "Мольвейде",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Робінсон і Мольвейде поки не малюють осей.",
         SettingsKey::Coastlines => "Берегові лінії",
         SettingsKey::CoastlinesHover => {
             "Накладати берегові лінії Natural Earth на географічні графіки."

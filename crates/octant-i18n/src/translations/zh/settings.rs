@@ -86,7 +86,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "等地球投影",
         SettingsKey::ProjectionRobinson => "罗宾森投影",
         SettingsKey::ProjectionMollweide => "摩尔维德投影",
-        SettingsKey::ProjectionPresetNote => "等地球、罗宾森和摩尔维德投影暂不绘制坐标轴。",
         SettingsKey::Coastlines => "海岸线",
         SettingsKey::CoastlinesHover => "在地理图上叠加 Natural Earth 海岸线。",
         SettingsKey::ResetCoastlineColor => "重置",

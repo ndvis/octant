@@ -104,7 +104,6 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson and Mollweide draw no axes yet.",
         SettingsKey::Coastlines => "Coastlines",
         SettingsKey::CoastlinesHover => "Overlay Natural Earth coastlines on geographic plots.",
         SettingsKey::ResetCoastlineColor => "reset",

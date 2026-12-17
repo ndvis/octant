@@ -108,7 +108,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson och Mollweide ritar ännu inga axlar.",
         SettingsKey::Coastlines => "Kustlinjer",
         SettingsKey::CoastlinesHover => {
             "Visa kustlinjer från Natural Earth över geografiska diagram."

@@ -118,7 +118,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson y Mollweide aún no dibujan ejes.",
         SettingsKey::Coastlines => "Costas",
         SettingsKey::CoastlinesHover => {
             "Superponer las líneas de costa de Natural Earth en gráficos geográficos."

@@ -112,7 +112,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson e Mollweide ainda não desenham eixos.",
         SettingsKey::Coastlines => "Litorais",
         SettingsKey::CoastlinesHover => {
             "Sobrepõe os litorais do Natural Earth em gráficos geográficos."

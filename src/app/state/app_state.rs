@@ -77,6 +77,8 @@ pub struct OctantApp {
     pub coastline_renderer: Option<Arc<CoastlineRenderer>>,
     /// The 2D coastlines' display (`app::reprojection::coast`).
     pub coastline_2d: crate::app::reprojection::DisplayCoastlines,
+    /// The graticule over a heatmap in a display (`app::reprojection::graticule`).
+    pub graticule: crate::app::reprojection::Graticule,
     /// GPU renderer for coastlines projected onto 3D surfaces and spheres.
     pub coastline_3d_renderer: Option<Arc<Coastline3DRenderer>>,
     /// Current LOD loaded in the GPU buffer.

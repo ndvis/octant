@@ -108,7 +108,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson og Mollweide tegner ennå ikke akser.",
         SettingsKey::Coastlines => "Kystlinjer",
         SettingsKey::CoastlinesHover => "Legg Natural Earth-kystlinjer over geografiske plott.",
         SettingsKey::ResetCoastlineColor => "tilbakestill",
