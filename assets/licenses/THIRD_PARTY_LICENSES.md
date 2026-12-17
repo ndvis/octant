@@ -13,7 +13,7 @@ Libraries (Boost Software License 1.0).
 
 ## Overview
 
-- MIT License (605)
+- MIT License (606)
 - Apache License 2.0 (59)
 - Unicode License v3 (20)
 - BSD 3-Clause "New" or "Revised" License (19)
@@ -9656,6 +9656,7 @@ SOFTWARE.
 ## MIT License
 
 Used by:
+- proj4wkt 0.2.0 (https://github.com/3liz/proj4wkt-rs/)
 - accesskit 0.25.2 (https://github.com/AccessKit/accesskit)
 - accesskit_atspi_common 0.21.1 (https://github.com/AccessKit/accesskit)
 - accesskit_consumer 0.39.2 (https://github.com/AccessKit/accesskit)
@@ -9707,8 +9708,8 @@ Used by:
 - objc2 0.6.5 (https://github.com/madsmtm/objc2)
 - object_store 0.14.2 (https://github.com/apache/arrow-rs-object-store)
 - profiling 1.0.18 (https://github.com/aclysma/profiling)
-- proj4rs 0.2.1 (https://github.com/3liz/proj4rs/)
-- proj4wkt 0.1.1 (https://github.com/3liz/proj4wkt-rs/)
+- proj4rs-geodesic 0.2.0 (https://github.com/3liz/proj4rs/)
+- proj4rs 0.3.1 (https://github.com/3liz/proj4rs/)
 - type-map 0.5.1 (https://github.com/kardeiz/type-map)
 - validatrix 0.3.1 (https://github.com/clbarnes/validatrix)
 - vsimd 0.8.0 (https://github.com/Nugine/simd)
