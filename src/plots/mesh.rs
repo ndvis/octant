@@ -36,6 +36,9 @@ pub struct Mesh3DRenderer {
     /// What its OIT frame depends on.
     pub(crate) inputs: super::oit::FrameInputs,
     pub(crate) cull_mode: Option<wgpu::Face>,
+    /// A sphere placing its cells through a table in its coordinate buffers
+    /// (coord mode 6, `new_sphere_reprojected`).
+    pub reprojected: bool,
 }
 
 impl Mesh3DRenderer {
@@ -212,6 +215,7 @@ impl Mesh3DRenderer {
             frame: super::frame_cache::FrameSlot::new(target_format),
             inputs: Default::default(),
             cull_mode,
+            reprojected: false,
         }
     }
 
@@ -223,7 +227,10 @@ impl Mesh3DRenderer {
             mode: params.mode,
             width: self.width as u32,
             height: self.height as u32,
-            coord_mode: params.coord_mode,
+            coord_mode: match self.reprojected {
+                true => super::quad::COORD_MODE_REPROJECTED,
+                false => params.coord_mode,
+            },
             height_flags: u32::from(params.flip_height) | (u32::from(params.height_composite) << 1),
             lon_bounds: params.lon_bounds,
             lat_bounds: params.lat_bounds,
@@ -237,6 +244,10 @@ impl Mesh3DRenderer {
     }
 
     pub fn update_coords(&self, queue: &wgpu::Queue, coords_x: &[f32], coords_y: &[f32]) {
+        // Its buffers hold the reprojection's table, not the grid's coordinates.
+        if self.reprojected {
+            return;
+        }
         self.inputs.data_changed();
         if !coords_x.is_empty() {
             super::common::safe_write_buffer(

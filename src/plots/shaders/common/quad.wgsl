@@ -93,28 +93,10 @@ fn on_data(d: vec2<f32>) -> bool {
 }
 
 // Coord mode 6 (reprojected, `app/reprojection`): the quad spans a lon/lat box
-// and the coordinate buffers hold a table over it, `lut_size_x` x `lut_size_y`
-// nodes, rows from the north: per node the data's u (x buffer) and v (y
-// buffer, negative off the data's CRS), then in the y buffer one flag per cell,
-// 1 where its corners must not be blended (they straddle an interruption or
-// the CRS's edge), so the nearest node is read. The data uv under `uv`; outside
-// [0, 1] off the data.
+// and the coordinate buffers hold a table over it (`coords.wgsl`
+// `table_lookup`), `lut_size_x` x `lut_size_y` nodes. The data uv under `uv`;
+// outside [0, 1] off the data.
 fn table_uv(uv: vec2<f32>) -> vec2<f32> {
     let q = uniforms.quad;
-    let nx = max(q.lut_size_x, 2u);
-    let ny = max(q.lut_size_y, 2u);
-    let g = clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)) * vec2<f32>(f32(nx - 1u), f32(ny - 1u));
-    let i = min(u32(g.x), nx - 2u);
-    let j = min(u32(g.y), ny - 2u);
-    let f = g - vec2<f32>(f32(i), f32(j));
-    let k = j * nx + i;
-    if (coord_y_buffer[nx * ny + j * (nx - 1u) + i] > 0.5) {
-        let nk = k + select(0u, 1u, f.x >= 0.5) + select(0u, nx, f.y >= 0.5);
-        return vec2<f32>(coord_x_buffer[nk], coord_y_buffer[nk]);
-    }
-    let a = vec2<f32>(coord_x_buffer[k], coord_y_buffer[k]);
-    let b = vec2<f32>(coord_x_buffer[k + 1u], coord_y_buffer[k + 1u]);
-    let c = vec2<f32>(coord_x_buffer[k + nx], coord_y_buffer[k + nx]);
-    let d = vec2<f32>(coord_x_buffer[k + nx + 1u], coord_y_buffer[k + nx + 1u]);
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    return table_lookup(uv, vec2<u32>(q.lut_size_x, q.lut_size_y));
 }

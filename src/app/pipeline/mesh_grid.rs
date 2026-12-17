@@ -126,7 +126,8 @@ fn rethin_detail_sphere(layer: &mut Layer, rs: &RenderState, budget: usize) {
     let grid = mesh_grid(matrix, budget);
     tile.thinning = MeshGrid::thinning(grid.as_ref(), matrix);
     let m = grid.as_ref().map_or(matrix, |g| &g.matrix);
-    sync_detail_sphere(&mut layer.renderers.detail_sphere, rs, m);
+    let globe = (layer.data.reprojection.ready.as_deref()).map(|r| r.tile_globe(tile.uv));
+    sync_detail_sphere(&mut layer.renderers.detail_sphere, rs, m, globe.as_ref());
     layer.data.touch_matrix();
 }
 
@@ -148,7 +149,9 @@ pub(crate) fn upload_detail_renderers(
     };
     if sphere && layer.labels().is_none() {
         let m = mesh.as_ref().map_or(matrix, |g| &g.matrix);
-        sync_detail_sphere(&mut layer.renderers.detail_sphere, rs, m);
+        // Reprojected: the tile's cells placed through a globe table of its own.
+        let globe = (layer.data.reprojection.ready.as_deref()).map(|r| r.tile_globe(uv));
+        sync_detail_sphere(&mut layer.renderers.detail_sphere, rs, m, globe.as_ref());
     } else {
         crate::app::reprojection::sync_detail_heatmap(layer, rs, matrix, uv);
     }
@@ -159,22 +162,33 @@ fn sync_detail_sphere(
     slot: &mut Option<Arc<crate::plots::SphereRenderer>>,
     rs: &RenderState,
     m: &MatrixData,
+    globe: Option<&crate::app::reprojection::GlobeTable>,
 ) {
     let (sw, sh) = (m.width, m.height);
+    let table = globe.map(|g| [g.lon.as_slice(), g.lat.as_slice()]);
+    let fits = |r: &crate::plots::SphereRenderer| {
+        (r.width, r.height) == (sw, sh)
+            && r.reprojected == table.is_some()
+            && table.is_none_or(|t| r.update_table(&rs.queue, t))
+    };
+    let (device, format) = (&rs.device, rs.target_format);
     let r = match slot {
-        Some(r) if (r.width, r.height) == (sw, sh) => {
+        Some(r) if fits(r) => {
             r.update_data(&rs.queue, &m.values);
             r.clone()
         }
-        _ => Arc::new(crate::plots::SphereRenderer::new_sphere_with_coords(
-            &rs.device,
-            rs.target_format,
-            &m.values,
-            sw,
-            sh,
-            None,
-            None,
-        )),
+        _ => Arc::new(match table {
+            Some(t) => crate::plots::SphereRenderer::new_sphere_reprojected(
+                device,
+                format,
+                &m.values,
+                [sw, sh],
+                t,
+            ),
+            None => crate::plots::SphereRenderer::new_sphere_with_coords(
+                device, format, &m.values, sw, sh, None, None,
+            ),
+        }),
     };
     *slot = Some(r);
 }

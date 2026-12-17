@@ -31,6 +31,8 @@ pub(super) enum Kind<'a> {
         lon: [f32; 2],
         lat: [f32; 2],
         r: [f32; 2],
+        /// Places the data's u/v through its CRS instead (a reprojected sphere).
+        crs: Option<&'a crate::app::reprojection::Reprojection>,
     },
 }
 
@@ -45,8 +47,13 @@ impl Kind<'_> {
                 let (x, z) = field.uv_to_world(su, sv);
                 [x, lerp(*y, w), z]
             }
-            Kind::Sphere { lon, lat, r } => {
-                let (lon, lat, r) = (lerp(*lon, u), lerp(*lat, v), lerp(*r, w));
+            Kind::Sphere { lon, lat, r, crs } => {
+                let exact = crs.and_then(|c| c.lon_lat_at((f64::from(u), f64::from(v))));
+                let (lon, lat) = match exact {
+                    Some((lon, lat)) => (lon.to_radians() as f32, lat.to_radians() as f32),
+                    None => (lerp(*lon, u), lerp(*lat, v)),
+                };
+                let r = lerp(*r, w);
                 [
                     r * lat.cos() * lon.sin(),
                     r * lat.sin(),
@@ -74,9 +81,18 @@ pub(super) fn sphere(app: &OctantApp) -> Option<(Kind<'_>, usize, [usize; 3])> {
     let base = &app.layers.base;
     let full = base.data.matrix.as_ref()?;
     let (r, dims) = thick(SphereField::new(app, base.mesh_view(full).0).radius_span());
-    let (lon, lat) = sphere_edges(full);
+    let crs = app.sphere_reprojection();
+    // Reprojected: the data's lon/lat box, where a point through the CRS has none.
+    let (lon, lat) = match crs {
+        Some(c) => {
+            let (lon, lat) = (c.bounds.lon, c.bounds.lat);
+            let rad = |d: f64| d.to_radians() as f32;
+            ([rad(lon[0]), rad(lon[1])], [rad(lat[1]), rad(lat[0])])
+        }
+        None => sphere_edges(full),
+    };
     let sizes = [full.width, full.height, 0];
-    Some((Kind::Sphere { lon, lat, r }, dims, sizes))
+    Some((Kind::Sphere { lon, lat, r, crs }, dims, sizes))
 }
 
 /// Longitude and latitude at fractions 0 and 1: the globe for global grids;

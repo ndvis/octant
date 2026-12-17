@@ -51,6 +51,11 @@ impl SphereField<'_> {
     /// or regional regular sphere, with a regional grid's first and last
     /// cell centers at 0 and 1 (`get_lon_lat`), wrapped around its middle.
     pub(super) fn center_uv(&self, lon: f32, lat: f32) -> Option<(f32, f32)> {
+        if let Some(r) = self.reprojection {
+            let at = (f64::from(lon.to_degrees()), f64::from(lat.to_degrees()));
+            let (u, v) = r.data_uv_at(at)?;
+            return Some((u as f32, v as f32));
+        }
         let grid = &self.matrix.grid;
         match grid.sphere_coord_mode() {
             0 => Some(((lon + PI) / (2.0 * PI), 0.5 - lat / PI)),
@@ -78,15 +83,33 @@ impl SphereField<'_> {
     /// detail tiles' `uv` and the slicer read them.
     pub(super) fn uv(&self, lon: f32, lat: f32) -> Option<(f32, f32)> {
         let (u, v) = self.center_uv(lon, lat)?;
-        if self.matrix.grid.sphere_coord_mode() != 1 {
+        if self.reprojection.is_some() || self.matrix.grid.sphere_coord_mode() != 1 {
             return Some((u, v));
         }
         let (w, h) = self.plotted_size();
         Some((edge_of_center(u, w), edge_of_center(v, h)))
     }
 
+    /// Longitude and latitude (radians) of cell `(px, py)`'s center; `None`
+    /// where a reprojected one has none (a gap of the CRS).
+    pub(super) fn cell_center(&self, px: usize, py: usize) -> Option<(f32, f32)> {
+        let (grid, w, h) = (&self.matrix.grid, self.matrix.width, self.matrix.height);
+        if self.reprojection.is_none() {
+            return Some(grid.cell_center_lon_lat_rad(px, py, w, h));
+        }
+        let (u, v) = grid.cell_center_norm(px, py, w, h);
+        let (lon, lat) = self.lon_lat_of_uv(u, v);
+        (lon.is_finite() && lat.is_finite()).then_some((lon, lat))
+    }
+
     /// Longitude and latitude (radians) at quad fractions `(u, v)` (`uv`).
     pub(super) fn lon_lat_of_uv(&self, u: f32, v: f32) -> (f32, f32) {
+        if let Some(r) = self.reprojection {
+            let at = r.lon_lat_at((f64::from(u), f64::from(v)));
+            return at.map_or((f32::NAN, f32::NAN), |(lon, lat)| {
+                (lon.to_radians() as f32, lat.to_radians() as f32)
+            });
+        }
         let grid = &self.matrix.grid;
         if grid.sphere_coord_mode() == 1 {
             let (w, h) = self.plotted_size();
@@ -189,9 +212,8 @@ pub fn sphere_target_pos(
     px: usize,
     py: usize,
 ) -> Option<Pos2> {
-    let (lon_c, lat_c) = matrix
-        .grid
-        .cell_center_lon_lat_rad(px, py, matrix.width, matrix.height);
-    let r = SphereField::new(app, matrix).span(px, py, lon_c, lat_c).1;
+    let field = SphereField::new(app, matrix);
+    let (lon_c, lat_c) = field.cell_center(px, py)?;
+    let r = field.span(px, py, lon_c, lat_c).1;
     project_lon_lat(camera, lon_c, lat_c, r)
 }

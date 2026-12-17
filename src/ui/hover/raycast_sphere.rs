@@ -28,6 +28,9 @@ pub struct SphereField<'a> {
     pub(super) relief: bool,
     /// Whether the base layer's detail tile is drawn (`sphere_tiles_drawn`).
     pub(super) tiles: bool,
+    /// The CRS the sphere places the data through, when it is reprojected
+    /// (`app::reprojection`): the grid's own mapping does not apply then.
+    pub(super) reprojection: Option<&'a crate::app::reprojection::Reprojection>,
 }
 
 impl<'a> SphereField<'a> {
@@ -42,6 +45,7 @@ impl<'a> SphereField<'a> {
             slice: app.plot_configs.slice,
             relief: has_relief(&scale, true, mesh.sphere_mode, mesh.sphere_displacement),
             tiles: app.sphere_tiles_drawn(),
+            reprojection: app.sphere_reprojection(),
         }
     }
 
@@ -51,6 +55,9 @@ impl<'a> SphereField<'a> {
     fn cell_coords(&self, lon: f32, lat: f32) -> Option<(f32, f32, bool)> {
         let (u, v) = self.center_uv(lon, lat)?;
         let (w, h) = (self.matrix.width as f32, self.matrix.height as f32);
+        if self.reprojection.is_some() {
+            return Some((u * w, v * h, false));
+        }
         match self.matrix.grid.sphere_coord_mode() {
             0 => Some((u * w, v * h, true)),
             1 => Some((u * (w - 1.0) + 0.5, v * (h - 1.0) + 0.5, false)),
@@ -148,7 +155,13 @@ impl<'a> SphereField<'a> {
             self.matrix.width.max(1) as f32,
             self.matrix.height.max(1) as f32,
         );
-        let base = if grid.sphere_coord_mode() == 1 {
+        let base = if let Some(r) = self.reprojection {
+            // Its cells span the data's lon/lat box (cell edges, not centres).
+            let (lon, lat) = (r.bounds.lon, r.bounds.lat);
+            let dx = ((lon[1] - lon[0]).abs().to_radians() as f32) / w;
+            let dy = ((lat[1] - lat[0]).abs().to_radians() as f32) / h;
+            dx.min(dy).max(1e-5)
+        } else if grid.sphere_coord_mode() == 1 {
             let [lon_min, lon_max] = grid.lon_bounds_rad();
             let [lat_min, lat_max] = grid.lat_bounds_rad();
             let dx = (lon_max - lon_min).abs() / (w - 1.0).max(1.0);
@@ -246,9 +259,10 @@ pub fn raycast_sphere(
         let (lon_c, lat_c) = field.lon_lat_of_uv(nx, ny);
         return Some((nx, ny, Some((lat_c.to_degrees(), lon_c.to_degrees()))));
     }
-    let (w, h) = (matrix.width, matrix.height);
-    let (nx, ny) = matrix.grid.cell_center_norm(px, py, w, h);
-    let (cell_lon_rad, cell_lat_rad) = matrix.grid.cell_center_lon_lat_rad(px, py, w, h);
+    let (nx, ny) = matrix
+        .grid
+        .cell_center_norm(px, py, matrix.width, matrix.height);
+    let (cell_lon_rad, cell_lat_rad) = field.cell_center(px, py)?;
 
     Some((
         nx,

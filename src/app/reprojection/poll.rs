@@ -10,12 +10,19 @@ use crate::app::OctantApp;
 use crate::app::layers::LayerId;
 use crate::data::MatrixData;
 use crate::data::crs::{Resolution, resolve};
-use crate::plots::{HeatmapRenderer, PlotType};
+use crate::plots::{Coastline3DRenderer, CoastlineLod, HeatmapRenderer, PlotType, SphereRenderer};
 
 impl OctantApp {
     /// The reprojection the base layer's heatmap draws through.
     pub(crate) fn base_reprojection(&self) -> Option<&Reprojection> {
         self.layers.base.data.reprojection.ready.as_deref()
+    }
+
+    /// The reprojection the base layer's sphere places its cells through.
+    pub(crate) fn sphere_reprojection(&self) -> Option<&Reprojection> {
+        let sphere = self.layers.base.renderers.sphere.as_ref();
+        self.base_reprojection()
+            .filter(|_| sphere.is_some_and(|s| s.reprojected))
     }
 
     /// Brings the base layer's reprojection in line with what it plots: starts
@@ -37,7 +44,7 @@ impl OctantApp {
             slot.pending = None;
         }
         if changed {
-            self.rebuild_base_heatmap();
+            self.rebuild_base_reprojected();
         }
     }
 
@@ -65,12 +72,15 @@ impl OctantApp {
     }
 
     /// The base layer's CRS when it resolves as projected and a `plot_type` plot
-    /// can be drawn in lon/lat (one-level regular heatmap): then reprojection is offered.
+    /// can be drawn in lon/lat (one-level regular heatmap or sphere): then reprojection is offered.
     pub(crate) fn projected_crs(&self, plot_type: PlotType) -> Option<Arc<crate::data::crs::Crs>> {
         let base = &self.layers.base;
         let grid = &base.data.matrix.as_ref()?.grid;
         let one_level = base.data.pyramid.is_none() && !self.is_ome_dataset();
-        if plot_type != PlotType::Heatmap || !one_level || grid.render_coord_mode() > 1 {
+        if !matches!(plot_type, PlotType::Heatmap | PlotType::Sphere)
+            || !one_level
+            || grid.render_coord_mode() > 1
+        {
             return None;
         }
         let crs = self.layer_variable_info(LayerId::BASE)?.crs.as_ref()?;
@@ -80,23 +90,32 @@ impl OctantApp {
         }
     }
 
-    /// Builds the base layer's heatmap again, through its reprojection if it has one.
-    fn rebuild_base_heatmap(&mut self) {
+    /// Builds the base layer's heatmap and sphere again, through its
+    /// reprojection if it has one.
+    fn rebuild_base_reprojected(&mut self) {
         let Some(rs) = &self.wgpu_render_state else {
             return;
         };
-        let data = &self.layers.base.data;
-        if data.pyramid.is_some() {
-            return;
-        }
+        let (data, renderers) = (&self.layers.base.data, &mut self.layers.base.renderers);
         let Some(matrix) = data.matrix.as_ref() else {
             return;
         };
-        let heatmap = heatmap_for(rs, matrix, data.reprojection.ready.as_deref());
-        let renderers = &mut self.layers.base.renderers;
-        renderers.heatmap = Some(Arc::new(heatmap));
-        // Its table changed: the next tile makes a detail renderer over the new one.
+        let reprojection = data.reprojection.ready.as_deref();
+        // A pyramid's heatmap draws its own levels; its sphere may still be on the old table.
+        if data.pyramid.is_none() {
+            renderers.heatmap = Some(Arc::new(heatmap_for(rs, matrix, reprojection)));
+        }
+        if renderers.sphere.is_some() {
+            let mesh = data.mesh.as_ref().map_or(matrix, |g| &g.matrix);
+            renderers.sphere = Some(Arc::new(sphere_for(rs, mesh, reprojection)));
+            if self.coastline_3d_renderer.is_some() {
+                let coast = coastline_for(rs, self.coastline_current_lod, mesh, reprojection);
+                self.coastline_3d_renderer = Some(Arc::new(coast));
+            }
+        }
+        // Its table changed: the next tile makes detail renderers over the new one.
         renderers.detail = None;
+        renderers.detail_sphere = None;
     }
 }
 
@@ -141,6 +160,49 @@ fn spawn(key: ReprojectionKey, ctx: &egui::Context) -> mpsc::Receiver<Option<Rep
         ctx.request_repaint();
     });
     rx
+}
+
+/// A sphere renderer of `mesh`, its cells placed through `reprojection` when given.
+pub(crate) fn sphere_for(
+    rs: &RenderState,
+    mesh: &MatrixData,
+    reprojection: Option<&Reprojection>,
+) -> SphereRenderer {
+    let (device, format) = (&rs.device, rs.target_format);
+    let (values, w, h) = (&mesh.values, mesh.width, mesh.height);
+    match reprojection {
+        Some(r) => {
+            let table = [r.globe.lon.as_slice(), r.globe.lat.as_slice()];
+            SphereRenderer::new_sphere_reprojected(device, format, values, [w, h], table)
+        }
+        None => {
+            let (cx, cy) = (mesh.grid.coords_x(), mesh.grid.coords_y());
+            SphereRenderer::new_sphere_with_coords(device, format, values, w, h, cx, cy)
+        }
+    }
+}
+
+/// 3D coastlines at `lod` with heights from `mesh`, read through
+/// `reprojection`'s table when given.
+pub(crate) fn coastline_for(
+    rs: &RenderState,
+    lod: CoastlineLod,
+    mesh: &MatrixData,
+    reprojection: Option<&Reprojection>,
+) -> Coastline3DRenderer {
+    let (device, format) = (&rs.device, rs.target_format);
+    let buf = crate::plots::load_coastline_sync(lod);
+    let (verts, values, w, h) = (buf.as_slice(), &mesh.values, mesh.width, mesh.height);
+    match reprojection {
+        Some(r) => {
+            let table = r.table.as_heatmap();
+            Coastline3DRenderer::new_reprojected(device, format, verts, values, [w, h], &table)
+        }
+        None => {
+            let (cx, cy) = (mesh.grid.coords_x(), mesh.grid.coords_y());
+            Coastline3DRenderer::new(device, format, verts, values, w, h, cx, cy)
+        }
+    }
 }
 
 /// A heatmap renderer of `matrix`, drawn through `reprojection` when given.

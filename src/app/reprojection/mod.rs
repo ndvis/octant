@@ -10,6 +10,7 @@
 //! shortcut: base layer only (overlays and their tiles keep drawing on the base's
 //! quad), no `MatrixPyramid` (one huge level); overlays are phase 9.
 
+mod globe;
 mod poll;
 mod table;
 #[cfg(test)]
@@ -24,7 +25,8 @@ use std::sync::{Arc, mpsc};
 use crate::data::crs::lut::{GeoBounds, SourceLut};
 use crate::data::crs::projection::Projection;
 
-pub(crate) use poll::heatmap_for;
+pub use globe::GlobeTable;
+pub(crate) use poll::{coastline_for, heatmap_for, sphere_for};
 pub use table::{DataEdges, DisplayTable};
 pub(crate) use tile::sync_detail_heatmap;
 
@@ -54,6 +56,8 @@ pub struct Reprojection {
     /// The lon/lat box the quad spans.
     pub bounds: GeoBounds,
     pub table: DisplayTable,
+    /// The sphere's table, from the data's u/v to lon/lat.
+    pub globe: GlobeTable,
 }
 
 impl Reprojection {
@@ -65,11 +69,13 @@ impl Reprojection {
         let bounds = GeoBounds::of_extent(&projection, [e.left, e.right], [e.bottom, e.top])?;
         let lut = SourceLut::build(&projection, bounds, nodes[0], nodes[1])?;
         let table = DisplayTable::new(&lut, e)?;
+        let globe = GlobeTable::new(&projection, e);
         Some(Self {
             key,
             projection,
             bounds,
             table,
+            globe,
         })
     }
 
@@ -83,30 +89,50 @@ impl Reprojection {
     /// The data's u/v under a point of the quad, exactly (not through the table);
     /// `None` where the CRS has no x/y.
     pub fn data_uv(&self, quad: (f32, f32)) -> Option<(f32, f32)> {
-        let (lon, lat) = self.lon_lat(quad);
-        let (x, y) = self.projection.forward(lon, lat)?;
-        let (u, v) = self.key.edges.uv(x, y);
+        let (u, v) = self.data_uv_at(self.lon_lat(quad))?;
         Some((u as f32, v as f32))
     }
 
+    /// The data's u/v at a lon/lat (degrees), exactly; `None` where the CRS has no x/y.
+    pub fn data_uv_at(&self, (lon, lat): (f64, f64)) -> Option<(f64, f64)> {
+        let (x, y) = self.projection.forward(lon, lat)?;
+        Some(self.key.edges.uv(x, y))
+    }
+
+    /// The lon/lat (degrees) of a data u/v, exactly; `None` where it has none.
+    pub fn lon_lat_at(&self, (u, v): (f64, f64)) -> Option<(f64, f64)> {
+        let (x, y) = self.key.edges.xy(u, v);
+        self.projection.inverse(x, y)
+    }
+
     /// The data's u and v ranges under fractions `u` × `v` of the quad (from its
-    /// top left), from `WINDOW_SAMPLES`² exact points, clamped to the data; `None`
-    /// when none of them falls on it. Asked once per resting view (detail tiles).
+    /// top left), clamped to the data; `None` when none of them falls on it.
+    /// Asked once per resting view (detail tiles).
     pub fn data_window(&self, u: (f64, f64), v: (f64, f64)) -> Option<[(f64, f64); 2]> {
+        let GeoBounds { lon: lo, lat: la } = self.bounds;
+        let lon = |t: f64| lo[0] + t * (lo[1] - lo[0]);
+        let lat = |t: f64| la[1] - t * (la[1] - la[0]);
+        self.data_window_lon_lat((lon(u.0), lon(u.1)), (lat(v.1), lat(v.0)))
+    }
+
+    /// [`Self::data_window`] under longitudes `lon` and latitudes `lat` (degrees),
+    /// which may run past the quad (longitudes wrap through the CRS), from
+    /// `WINDOW_SAMPLES`² exact points.
+    pub fn data_window_lon_lat(&self, lon: (f64, f64), lat: (f64, f64)) -> Option<[(f64, f64); 2]> {
         let mut lo = [f64::INFINITY; 2];
         let mut hi = [f64::NEG_INFINITY; 2];
         let at = |(t0, t1): (f64, f64), k: usize| {
             t0 + (t1 - t0) * k as f64 / (WINDOW_SAMPLES - 1) as f64
         };
         for j in 0..WINDOW_SAMPLES {
-            let vj = at(v, j) as f32;
+            let la = at(lat, j);
             for i in 0..WINDOW_SAMPLES {
-                let Some((du, dv)) = self.data_uv((at(u, i) as f32, vj)) else {
+                let Some((du, dv)) = self.data_uv_at((at(lon, i), la)) else {
                     continue;
                 };
                 for (a, d) in [du, dv].into_iter().enumerate() {
-                    lo[a] = lo[a].min(f64::from(d));
-                    hi[a] = hi[a].max(f64::from(d));
+                    lo[a] = lo[a].min(d);
+                    hi[a] = hi[a].max(d);
                 }
             }
         }
@@ -119,8 +145,7 @@ impl Reprojection {
 
     /// The point of the quad over a data u/v; `None` where it has no lon/lat.
     pub fn quad_uv(&self, (u, v): (f32, f32)) -> Option<(f32, f32)> {
-        let (x, y) = self.key.edges.xy(f64::from(u), f64::from(v));
-        let (lon, lat) = self.projection.inverse(x, y)?;
+        let (lon, lat) = self.lon_lat_at((f64::from(u), f64::from(v)))?;
         let GeoBounds { lon: lo, lat: la } = self.bounds;
         let qu = (lon - lo[0]) / (lo[1] - lo[0]);
         let qv = (la[1] - lat) / (la[1] - la[0]);

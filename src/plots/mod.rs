@@ -57,6 +57,7 @@ mod shader_tests;
 pub mod slice;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod slice_gpu_tests;
+mod sphere_table;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) mod test_frame;
 #[cfg(all(test, not(target_arch = "wasm32")))]

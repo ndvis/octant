@@ -219,3 +219,81 @@ fn polar_detail_tile_reaches_the_pole_on_the_quad() {
         .unwrap_or_else(|| panic!("no igh polar tile table"));
     assert_eq!(quad[3], 1.0);
 }
+
+#[test]
+fn the_globe_table_holds_each_nodes_lon_lat_in_radians() {
+    use super::globe::NODES as N;
+    let r = utm_tile();
+    let cells = (N - 1) * (N - 1);
+    assert_eq!(
+        (r.globe.lon.len(), r.globe.lat.len()),
+        (1 + N * N, N * N + cells)
+    );
+    assert_eq!(r.globe.lon[0], N as f32);
+    // UTM has no gaps: every cell is blended.
+    assert!(r.globe.lat[N * N..].iter().all(|&f| f == 0.0));
+    for (i, j) in [(0, 0), (N / 2, N / 3), (N - 1, N - 1)] {
+        let uv = (i as f64 / (N - 1) as f64, j as f64 / (N - 1) as f64);
+        let (lon, lat) = r.lon_lat_at(uv).unwrap_or_else(|| panic!("no lon/lat"));
+        let k = j * N + i;
+        let node = (r.globe.lon[k + 1], r.globe.lat[k]);
+        let want = (lon.to_radians() as f32, lat.to_radians() as f32);
+        assert!(
+            (node.0 - want.0).abs() < 1e-6 && (node.1 - want.1).abs() < 1e-6,
+            "node {i},{j}: {node:?} vs {want:?}"
+        );
+        // And back: the exact mapping returns the node's u/v.
+        let back = r
+            .data_uv_at((lon, lat))
+            .unwrap_or_else(|| panic!("no data uv"));
+        assert!((back.0 - uv.0).abs() < 1e-6 && (back.1 - uv.1).abs() < 1e-6);
+    }
+}
+
+#[test]
+fn the_globe_table_marks_gaps_past_the_poles() {
+    // Goode's gaps (the South Atlantic cut at 20°W, south of the equator).
+    let igh = "+proj=igh +lon_0=0 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs";
+    let edges = DataEdges {
+        left: -20_037_508.0,
+        right: 20_037_508.0,
+        top: 8_683_260.0,
+        bottom: -8_683_260.0,
+    };
+    let p = Projection::from_proj4(igh).unwrap_or_else(|| panic!("no igh"));
+    let globe = super::GlobeTable::new(&p, edges);
+    let n = super::globe::NODES;
+    let (nodes, flags) = globe.lat.split_at(n * n);
+    let gaps = nodes.iter().filter(|&&l| l > 2.0).count();
+    let total = nodes.len();
+    assert!(gaps > total / 20 && gaps < total / 2, "{gaps} of {total}");
+    assert!(
+        nodes
+            .iter()
+            .all(|&l| l > 2.0 || l.abs() <= std::f32::consts::FRAC_PI_2 + 1e-6)
+    );
+    // A cell is read nearest exactly when a corner is in a gap.
+    for (c, &flag) in flags.iter().enumerate() {
+        let k = (c / (n - 1)) * n + c % (n - 1);
+        let gap = [k, k + 1, k + n, k + n + 1].iter().any(|&k| nodes[k] > 2.0);
+        assert_eq!(flag, f32::from(u8::from(gap)), "cell {c}");
+    }
+}
+
+#[test]
+fn a_tile_globe_table_spans_its_window() {
+    use super::globe::TILE_NODES as N;
+    let r = utm_tile();
+    let window = [0.25_f32, 0.5, 0.75, 0.625];
+    let globe = r.tile_globe(window);
+    let corners = [(0, (0.25, 0.5)), (N * N - 1, (0.75, 0.625))];
+    for (k, uv) in corners {
+        let (lon, lat) = r.lon_lat_at(uv).unwrap_or_else(|| panic!("no lon/lat"));
+        let node = (globe.lon[k + 1], globe.lat[k]);
+        let want = (lon.to_radians() as f32, lat.to_radians() as f32);
+        assert!(
+            (node.0 - want.0).abs() < 1e-6 && (node.1 - want.1).abs() < 1e-6,
+            "{k}: {node:?} vs {want:?}"
+        );
+    }
+}

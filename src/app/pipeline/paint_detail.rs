@@ -26,7 +26,13 @@ impl OctantApp {
             ..*params
         };
         params.hole_bounds = tile.uv;
-        if params.coord_mode == 1 {
+        // A reprojected tile is placed by its own table, edge to edge.
+        let reprojected = layer
+            .renderers
+            .sphere
+            .as_ref()
+            .is_some_and(|s| s.reprojected);
+        if params.coord_mode == 1 && !reprojected {
             let full = layer.data.matrix.as_ref()?;
             let coarse = layer.renderers.sphere.as_ref()?;
             let drawn = (coarse.width, coarse.height);
