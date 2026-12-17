@@ -57,6 +57,9 @@ impl CoastlineBuffer {
 // Uniform buffer layouts
 // ---------------------------------------------------------------------------
 
+/// `CoastlineUniforms::display` for vertices already in a display's x/y.
+pub const COASTLINE_CPU_DISPLAY: u32 = 255;
+
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct CoastlineUniforms {
@@ -65,9 +68,11 @@ pub struct CoastlineUniforms {
     pub crop_to_domain: u32,
     pub aspect_scale: [f32; 2],
     pub line_width: f32,
-    /// 1 when the vertices are display x/y (a projected heatmap's coastlines,
-    /// `app::reprojection::coast`): no longitude wrap, no 180° jump test.
-    pub projected: u32,
+    /// What the vertices are placed in: 0 lon/lat, a GPU display's kind
+    /// (`shaders/common/display.wgsl`, projected in the vertex shader), or
+    /// `COASTLINE_CPU_DISPLAY` for display x/y projected on the CPU
+    /// (`app::reprojection::coast`).
+    pub display: u32,
     pub line_color: [f32; 4],
     pub lon_min: f32,
     pub lon_max: f32,

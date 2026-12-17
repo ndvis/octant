@@ -16,6 +16,8 @@ struct CoastlineGpuResources {
 pub(crate) const COASTLINE_WGSL: &str = concat!(
     include_str!("../shaders/common/slice.wgsl"),
     "\n",
+    include_str!("../shaders/common/display.wgsl"),
+    "\n",
     include_str!("../shaders/coastline.wgsl"),
 );
 
@@ -40,7 +42,7 @@ impl CoastlineRenderer {
             crop_to_domain: 1,
             aspect_scale: [1.0; 2],
             line_width: 1.0,
-            projected: 0,
+            display: 0,
             line_color: [1.0, 1.0, 1.0, 0.8],
             lon_min: -180.0,
             lon_max: 180.0,
@@ -138,7 +140,7 @@ impl CoastlineRenderer {
         aspect_scale: [f32; 2],
         line_color: [f32; 4],
         line_width: f32,
-        projected: bool,
+        display: u32,
         lon_min: f32,
         lon_max: f32,
         lat_min: f32,
@@ -151,7 +153,7 @@ impl CoastlineRenderer {
             crop_to_domain: if crop_to_domain { 1 } else { 0 },
             aspect_scale,
             line_width,
-            projected: u32::from(projected),
+            display,
             line_color,
             lon_min,
             lon_max,
@@ -214,8 +216,8 @@ pub struct CoastlineCallback {
     pub aspect_scale: [f32; 2],
     pub line_color: [f32; 4],
     pub line_width: f32,
-    /// The vertices are display x/y (`CoastlineUniforms::projected`).
-    pub projected: bool,
+    /// What the vertices are placed in (`CoastlineUniforms::display`).
+    pub display: u32,
     pub rect: egui::Rect,
     pub lon_min: f32,
     pub lon_max: f32,
@@ -242,7 +244,7 @@ impl eframe::egui_wgpu::CallbackTrait for CoastlineCallback {
             self.aspect_scale,
             self.line_color,
             self.line_width,
-            self.projected,
+            self.display,
             self.lon_min,
             self.lon_max,
             self.lat_min,

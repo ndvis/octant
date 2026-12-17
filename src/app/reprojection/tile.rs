@@ -1,6 +1,7 @@
-//! A detail tile drawn in lon/lat or another display: its own small table over the part of the
-//! quad it covers, so it lands where the hover's exact mapping says even when
-//! zoomed far past the plot's table nodes.
+//! A detail tile drawn in lon/lat or another display: its own small table over
+//! the part of the quad it covers (in lon/lat under a GPU display), so it lands
+//! where the hover's exact mapping says even when zoomed far past the plot's
+//! table nodes.
 
 use std::sync::Arc;
 
@@ -10,12 +11,14 @@ use super::{DataEdges, DisplayTable, Reprojection};
 use crate::app::layers::Layer;
 use crate::data::MatrixData;
 use crate::data::crs::lut::{GeoBounds, SourceLut};
-use crate::plots::HeatmapRenderer;
+use crate::plots::{HeatmapRenderer, QuadDisplay};
 
 /// Nodes per side of a tile's table (a few ms to build).
 const TILE_NODES: usize = 128;
 /// Points per side sampled for the part of the quad a tile covers.
 const GRID_SAMPLES: usize = 17;
+/// Points per side sampled for the lon/lat box under part of a GPU display.
+const BOX_SAMPLES: usize = 17;
 
 impl Reprojection {
     /// Where a tile of the data's `[u0, v0, u1, v1]` sits on the quad (the box
@@ -39,13 +42,42 @@ impl Reprojection {
     pub(super) fn table_over(&self, quad: [f32; 4], edges: DataEdges) -> Option<DisplayTable> {
         let (west, north) = self.box_point((quad[0], quad[1]));
         let (east, south) = self.box_point((quad[2], quad[3]));
-        let bounds = GeoBounds {
+        let part = GeoBounds {
             lon: [west, east],
             lat: [south, north],
         };
-        let to_source = |x, y| self.mapping.display_to_source(x, y);
-        let lut = SourceLut::build_with(to_source, bounds, TILE_NODES, TILE_NODES)?;
-        DisplayTable::new(&lut, edges)
+        let geo = match self.mapping.gpu() {
+            Some(_) => self.lon_lat_box(part)?,
+            None => part,
+        };
+        table_in(&self.mapping, part, geo, [TILE_NODES; 2], edges)
+    }
+
+    /// The lon/lat box under `part` of a GPU display, from `BOX_SAMPLES`²
+    /// points, padded by one sample step, clamped to the globe.
+    fn lon_lat_box(&self, part: GeoBounds) -> Option<GeoBounds> {
+        let n = (BOX_SAMPLES - 1) as f64;
+        let at = |r: [f64; 2], k: usize| r[0] + (r[1] - r[0]) * k as f64 / n;
+        let mut lon = [f64::INFINITY, f64::NEG_INFINITY];
+        let mut lat = lon;
+        for j in 0..BOX_SAMPLES {
+            for i in 0..BOX_SAMPLES {
+                let p = self.mapping.to_lon_lat(at(part.lon, i), at(part.lat, j));
+                let Some((lo, la)) = p else {
+                    continue;
+                };
+                lon = [lon[0].min(lo), lon[1].max(lo)];
+                lat = [lat[0].min(la), lat[1].max(la)];
+            }
+        }
+        let pad = |r: [f64; 2], limit: f64| {
+            let step = (r[1] - r[0]) / n;
+            [(r[0] - step).max(-limit), (r[1] + step).min(limit)]
+        };
+        (lon[0] < lon[1] && lat[0] < lat[1]).then(|| GeoBounds {
+            lon: pad(lon, 180.0),
+            lat: pad(lat, 90.0),
+        })
     }
 
     /// A detail tile's globe table, over the data's `[u0, v0, u1, v1]`.
@@ -74,7 +106,7 @@ impl Reprojection {
         let la = self.bounds.lat;
         for pole in [-90.0, 90.0] {
             for pole_lon in [-160.0, -100.0, -60.0, 20.0, 30.0, 140.0] {
-                if let Some((px, py)) = self.projection.forward(pole_lon, pole)
+                if let Some((px, py)) = self.mapping.source.forward(pole_lon, pole)
                     && (x_lo..=x_hi).contains(&px)
                     && (y_lo..=y_hi).contains(&py)
                 {
@@ -97,6 +129,48 @@ impl Reprojection {
         let l = [(lo[0] - step[0]).max(0.0), (lo[1] - step[1]).max(0.0)];
         let h = [(hi[0] + step[0]).min(1.0), (hi[1] + step[1]).min(1.0)];
         (l[0] < h[0] && l[1] < h[1]).then_some([l[0], l[1], h[0], h[1]])
+    }
+}
+
+/// A table of `nodes` of the cells within `edges` for a quad spanning `part`
+/// of the display: over `part` itself, composed with the display, or under a
+/// GPU display over the lon/lat box `geo`, the shader taking the quad there.
+pub(super) fn table_in(
+    mapping: &super::Mapping,
+    part: GeoBounds,
+    geo: GeoBounds,
+    nodes: [usize; 2],
+    edges: DataEdges,
+) -> Option<DisplayTable> {
+    let lut = match mapping.gpu() {
+        Some(_) => SourceLut::build_with(|o, a| mapping.source_xy(o, a), geo, nodes[0], nodes[1])?,
+        None => SourceLut::build_with(
+            |x, y| mapping.display_to_source(x, y),
+            part,
+            nodes[0],
+            nodes[1],
+        )?,
+    };
+    let mut table = DisplayTable::new(&lut, edges)?;
+    table.display = quad_display(mapping, part, geo);
+    Some(table)
+}
+
+/// How a quad spanning `part` of the display reads a table over `geo`: through
+/// the GPU display's inverse, or (none) straight over the quad.
+pub(super) fn quad_display(
+    mapping: &super::Mapping,
+    part: GeoBounds,
+    geo: GeoBounds,
+) -> QuadDisplay {
+    let Some(gpu) = mapping.gpu() else {
+        return QuadDisplay::default();
+    };
+    let corners = |b: GeoBounds| [b.lon[0], b.lat[1], b.lon[1], b.lat[0]].map(|v| v as f32);
+    QuadDisplay {
+        kind: gpu.kind(),
+        display_box: corners(part),
+        table_box: corners(geo),
     }
 }
 

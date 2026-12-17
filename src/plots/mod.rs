@@ -18,6 +18,11 @@ pub mod coastline;
 pub mod colormap_atlas;
 pub mod common;
 pub mod device;
+pub mod display_projection;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod display_projection_gpu;
+#[cfg(test)]
+mod display_projection_tests;
 pub mod frame_cache;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod frame_cache_tests;
@@ -94,6 +99,7 @@ pub use point_cloud::{PointCloudCallback, PointCloudRenderer, PointCloudUniformP
 pub use points::PointsRenderer;
 pub use points_draw::PointsCallback;
 pub use points_types::{PointsUniformParams, PointsUniforms};
+pub use quad::QuadDisplay;
 pub use volume::{VolumeCallback, VolumeEncoding, VolumeRenderer, VolumeUniformParams};
 
 /// Supported visualization plot types in Octant Engine.

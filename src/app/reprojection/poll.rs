@@ -37,6 +37,13 @@ impl OctantApp {
         }
         slot.view = None;
         slot.view_seen = None;
+        // Another GPU display (or lon/lat) of the same data keeps the table.
+        let moved = (slot.ready.as_deref()).zip(wanted.as_ref());
+        if let Some(r) = moved.and_then(|(r, key)| r.with_display(key)) {
+            slot.ready = Some(Arc::new(r));
+            self.rebuild_base_heatmap();
+            return;
+        }
         let mut changed = slot.ready.take().is_some();
         if let Some(key) = wanted {
             changed |= advance(slot, key, ctx);

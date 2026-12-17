@@ -29,7 +29,7 @@ mod view_tests;
 
 use std::sync::{Arc, mpsc};
 
-use crate::data::crs::lut::{GeoBounds, SourceLut};
+use crate::data::crs::lut::GeoBounds;
 
 pub use coast::DisplayCoastlines;
 pub use display::DisplayProjection;
@@ -41,7 +41,7 @@ pub(crate) use tile::sync_detail_heatmap;
 
 /// Nodes of the table.
 #[cfg(not(target_arch = "wasm32"))]
-const NODES: [usize; 2] = SourceLut::NODES;
+const NODES: [usize; 2] = crate::data::crs::lut::SourceLut::NODES;
 /// shortcut: the browser builds the table on the UI thread (`spawn_background`
 /// runs inline there), so a quarter of the nodes (about 60 ms); build it in the
 /// data worker, at full size, with the zoomed-in tables of phase 5.
@@ -69,6 +69,8 @@ pub struct Reprojection {
     /// The box the quad spans in the display's x/y (`lon` holding x, `lat`
     /// y): lon/lat degrees under a lon/lat display.
     pub bounds: GeoBounds,
+    /// The data's lon/lat box (the table's under a GPU display).
+    pub geo: GeoBounds,
     pub table: DisplayTable,
     /// The sphere's table, from the data's u/v to lon/lat.
     pub globe: GlobeTable,
@@ -81,17 +83,48 @@ impl Reprojection {
         let mapping = Mapping::new(&key)?;
         let e = key.edges;
         let (x, y) = ([e.left, e.right], [e.bottom, e.top]);
-        let bounds = mapping.display_box(GeoBounds::of_extent(&mapping.source, x, y)?)?;
-        let to_source = |x, y| mapping.display_to_source(x, y);
-        let lut = SourceLut::build_with(to_source, bounds, nodes[0], nodes[1])?;
-        let table = DisplayTable::new(&lut, e)?;
+        let geo = GeoBounds::of_extent(&mapping.source, x, y)?;
+        let bounds = mapping.display_box(geo)?;
+        let table = tile::table_in(&mapping, bounds, geo, nodes, e)?;
         let globe = GlobeTable::new(&mapping.source, e);
         Some(Self {
             key,
             mapping,
             bounds,
+            geo,
             table,
             globe,
+        })
+    }
+
+    /// This reprojection in `key`'s display, its lon/lat table kept: `None`
+    /// unless `key` differs only in the display and neither display is
+    /// composed into the table on the CPU. Switching display then builds nothing.
+    pub fn with_display(&self, key: &ReprojectionKey) -> Option<Self> {
+        let ReprojectionKey {
+            proj4,
+            edges,
+            display: _,
+            geographic,
+        } = key;
+        let k = &self.key;
+        let same = *proj4 == k.proj4 && *edges == k.edges && *geographic == k.geographic;
+        let mapping = Mapping::new(key)?;
+        if !same || self.mapping.composed() || mapping.composed() {
+            return None;
+        }
+        let bounds = mapping.display_box(self.geo)?;
+        let display = tile::quad_display(&mapping, bounds, self.geo);
+        Some(Self {
+            key: key.clone(),
+            mapping,
+            bounds,
+            geo: self.geo,
+            table: DisplayTable {
+                display,
+                ..self.table.clone()
+            },
+            globe: self.globe.clone(),
         })
     }
 

@@ -4,15 +4,17 @@
 use std::sync::atomic::Ordering;
 
 use super::heatmap::HeatmapRenderer;
-use super::quad::{COORD_MODE_REPROJECTED, storage_buffer_at_least};
+use super::quad::{COORD_MODE_REPROJECTED, QuadDisplay, storage_buffer_at_least};
 
 /// What a reprojected heatmap reads (`quad.wgsl` `table_uv`): `nx` × `ny` nodes,
-/// the data's u per node, and its v per node followed by one flag per cell.
+/// the data's u per node, and its v per node followed by one flag per cell;
+/// over the quad, or in a GPU display as `display` says.
 pub struct Table<'a> {
     pub nx: u32,
     pub ny: u32,
     pub u: &'a [f32],
     pub v: &'a [f32],
+    pub display: QuadDisplay,
 }
 
 impl HeatmapRenderer {
@@ -28,14 +30,22 @@ impl HeatmapRenderer {
         let y = storage_buffer_at_least(device, "Heatmap Table V", table.v, 4096);
         let lookups = [(x, table.nx), (y, table.ny)];
         let mode = COORD_MODE_REPROJECTED;
-        Self::assemble(
+        let renderer = Self::assemble(
             device,
             target_format,
             matrix_data,
             [width, height],
             lookups,
             mode,
-        )
+        );
+        renderer.set_display(table.display);
+        renderer
+    }
+
+    fn set_display(&self, display: QuadDisplay) {
+        if let Ok(mut d) = self.display.write() {
+            *d = display;
+        }
     }
 
     /// Whether it draws through a table (`new_reprojected`).
@@ -66,6 +76,7 @@ impl HeatmapRenderer {
         super::common::safe_write_buffer(queue, y, table.v, "HeatmapRenderer::update_table");
         self.lut_size_x.store(table.nx, Ordering::Relaxed);
         self.lut_size_y.store(table.ny, Ordering::Relaxed);
+        self.set_display(table.display);
         true
     }
 }

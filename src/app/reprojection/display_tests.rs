@@ -33,44 +33,107 @@ fn close(a: (f32, f32), b: (f32, f32), tol: f32) -> bool {
 
 #[test]
 fn equal_earth_reaches_its_published_world_extent() {
-    // EPSG:8857's bounds: ±17 243 959.06 m by ±8 392 927.6 m.
+    // EPSG:8857's bounds: ±17 243 959.06 m by ±8 392 927.6 m (x/y in Earth radii).
+    let a = 6_378_137.0;
     let r = era5_in(D::EqualEarth);
-    let east = r.mapping.from_lon_lat(180.0, 0.0);
-    let north = r.mapping.from_lon_lat(0.0, 90.0);
-    let (east, north) = (east.map_or(0.0, |p| p.0), north.map_or(0.0, |p| p.1));
+    let east = a * r.mapping.from_lon_lat(180.0, 0.0).map_or(0.0, |p| p.0);
+    let north = a * r.mapping.from_lon_lat(0.0, 90.0).map_or(0.0, |p| p.1);
     assert!((east - 17_243_959.06).abs() < 1.0, "{east}");
     assert!((north - 8_392_927.6).abs() < 1.0, "{north}");
-    // The quad spans that world.
-    let [x, y] = [r.bounds.lon, r.bounds.lat];
+    let [x, y] = [r.bounds.lon, r.bounds.lat].map(|b| b.map(|v| v * a));
     assert!(
-        (x[1] - east).abs() < 1.0 && (x[0] + east).abs() < 1.0,
+        (x[1] - east).abs() < 1e-3 && (x[0] + east).abs() < 1e-3,
         "{x:?}"
     );
     assert!(
-        (y[1] - north).abs() < 1.0 && (y[0] + north).abs() < 1.0,
+        (y[1] - north).abs() < 1e-3 && (y[0] + north).abs() < 1e-3,
         "{y:?}"
     );
 }
 
 #[test]
-fn the_table_agrees_with_the_exact_mapping_and_skips_off_the_world() {
+fn under_a_gpu_display_the_table_is_over_lon_lat() {
     let r = era5_in(D::EqualEarth);
+    let d = r.table.display;
+    assert_eq!(
+        d.kind,
+        crate::plots::display_projection::GpuDisplay::EqualEarth.kind()
+    );
+    let corners = |b: crate::data::crs::lut::GeoBounds| {
+        [b.lon[0], b.lat[1], b.lon[1], b.lat[0]].map(|v| v as f32)
+    };
+    assert_eq!(
+        (d.display_box, d.table_box),
+        (corners(r.bounds), corners(r.geo))
+    );
     let (nx, ny) = (r.table.nx as usize, r.table.ny as usize);
     let node = |i: usize, j: usize| (r.table.u[j * nx + i], r.table.v[j * nx + i]);
-    // The box's corners lie outside Equal Earth's outline.
-    assert_eq!(node(0, 0), (-2.0, -2.0));
-    assert_eq!(node(nx - 1, ny - 1), (-2.0, -2.0));
-    for (i, j) in [(nx / 2, ny / 2), (40, 20), (100, 50)] {
-        let quad = (i as f32 / (nx - 1) as f32, j as f32 / (ny - 1) as f32);
-        let exact = r
-            .data_uv(quad)
-            .unwrap_or_else(|| panic!("no data uv at {i},{j}"));
+    let g = r.geo;
+    for (i, j) in [(0, 0), (nx / 2, ny / 2), (40, 20), (nx - 1, ny - 1)] {
+        let lon = g.lon[0] + (g.lon[1] - g.lon[0]) * i as f64 / (nx - 1) as f64;
+        let lat = g.lat[1] - (g.lat[1] - g.lat[0]) * j as f64 / (ny - 1) as f64;
+        let exact = r.data_uv_at((lon, lat)).map(|(u, v)| (u as f32, v as f32));
         assert!(
-            close(node(i, j), exact, 1e-5),
-            "{i},{j}: {:?} vs {exact:?}",
-            node(i, j)
+            exact.is_some_and(|e| close(node(i, j), e, 1e-5)),
+            "{i},{j}: {exact:?}"
         );
     }
+}
+
+#[test]
+fn switching_between_gpu_displays_builds_no_table() {
+    let r = era5_in(D::EqualEarth);
+    for display in [D::Robinson, D::Mollweide, D::LonLat] {
+        let key = ReprojectionKey {
+            display: display.proj4(),
+            ..r.key.clone()
+        };
+        let moved = r
+            .with_display(&key)
+            .unwrap_or_else(|| panic!("{display:?} not reused"));
+        assert!(
+            std::sync::Arc::ptr_eq(&moved.table.u, &r.table.u),
+            "{display:?}"
+        );
+        assert_eq!(moved.bounds, era5_in(display).bounds, "{display:?}");
+    }
+    // Other data, or a display composed on the CPU, is built again.
+    let other = ReprojectionKey {
+        edges: DataEdges { top: 80.0, ..ERA5 },
+        ..r.key.clone()
+    };
+    assert!(r.with_display(&other).is_none());
+    let custom = ReprojectionKey {
+        display: Some(ROBINSON_150),
+        ..r.key.clone()
+    };
+    assert!(r.with_display(&custom).is_none());
+}
+
+/// A display no shader draws: composed into the table on the CPU.
+const ROBINSON_150: &str = "+proj=robin +lon_0=150 +datum=WGS84 +units=m +no_defs";
+
+#[test]
+fn a_display_without_a_shader_is_composed_on_the_cpu() {
+    let key = ReprojectionKey {
+        display: Some(ROBINSON_150),
+        ..era5_in(D::LonLat).key
+    };
+    let r = Reprojection::build(key, [128, 64]).unwrap_or_else(|| panic!("no reprojection"));
+    assert!(r.mapping.composed() && r.mapping.gpu().is_none());
+    assert_eq!(r.table.display, crate::plots::QuadDisplay::default());
+    let nx = r.table.nx as usize;
+    // The box's corner lies outside the outline: off the data.
+    assert_eq!((r.table.u[0], r.table.v[0]), (-2.0, -2.0));
+    for (lon, lat) in [(150.0, 0.0), (-30.5, 40.0), (100.0, -70.0)] {
+        let data = era5_uv(lon, lat);
+        let back = r.quad_uv(data).and_then(|q| r.data_uv(q));
+        assert!(
+            back.is_some_and(|b| close(b, data, 1e-5)),
+            "{lon},{lat}: {back:?}"
+        );
+    }
+    assert!(nx == 128);
 }
 
 #[test]
