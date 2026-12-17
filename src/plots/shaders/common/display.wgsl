@@ -2,8 +2,10 @@
 // CPU mirror the hover and table builders use; keep the two in step): 0
 // lon/lat, 1 Equal Earth (WGS 84 ellipsoid, EPSG:8857), 2 Robinson and 3
 // Mollweide (spherical, as PROJ), 4 Orthographic on the sphere around
-// `centre` (lon, lat in radians; ignored by the others), with the equatorial
-// radius as 1.
+// `centre` (lon, lat in radians; ignored by the others), 5 Interrupted Goode
+// Homolosine on the unit sphere around `centre.x` (forward only: coastlines
+// over data in Goode, mirrored by `octant_data::crs::igh`), with the
+// equatorial radius as 1.
 // Display x/y in Earth radii, lon/lat in radians. Results carry `z` = 1 where
 // valid, 0 off the projection's world.
 
@@ -98,9 +100,54 @@ fn robin_dv(c: vec4<f32>, z: f32) -> f32 {
 }
 
 // Display x/y of lon/lat `ll` (radians).
+// Goode's lobes (PROJ `igh.cpp`): where the sinusoidal and Mollweide lobes
+// meet, and the Mollweide lobes' shift that joins them there.
+const IGH_SEAM: f32 = 0.71098799;
+const IGH_DY0: f32 = -0.05280353;
+
+// Mollweide's x/y on the unit sphere.
+fn dp_moll(lam: f32, phi: f32) -> vec2<f32> {
+    var theta = sign(phi) * DP_HALF_PI;
+    if (abs(phi) < DP_HALF_PI - 1e-6) {
+        let k = DP_PI * sin(phi);
+        var a = phi;
+        for (var n = 0; n < 10; n = n + 1) {
+            a = a - (a + sin(a) - k) / (1.0 + cos(a));
+        }
+        theta = a * 0.5;
+    }
+    return vec2<f32>(2.0 * DP_SQRT2 / DP_PI * lam * cos(theta), DP_SQRT2 * sin(theta));
+}
+
+// Goode's x/y of `lam` (east of its central meridian, within ±π), `phi`.
+fn dp_igh(lam: f32, phi: f32) -> vec2<f32> {
+    var lam0 = radians(-100.0);
+    if (phi >= 0.0) {
+        lam0 = select(radians(-100.0), radians(30.0), lam > radians(-40.0));
+    } else if (lam > radians(80.0)) {
+        lam0 = radians(140.0);
+    } else if (lam > radians(-20.0)) {
+        lam0 = radians(20.0);
+    } else if (lam > radians(-100.0)) {
+        lam0 = radians(-60.0);
+    } else {
+        lam0 = radians(-160.0);
+    }
+    if (abs(phi) < IGH_SEAM) {
+        return vec2<f32>((lam - lam0) * cos(phi) + lam0, phi);
+    }
+    let m = dp_moll(lam - lam0, phi);
+    return vec2<f32>(m.x + lam0, m.y + sign(phi) * IGH_DY0);
+}
+
 fn display_forward(kind: u32, centre: vec2<f32>, ll: vec2<f32>) -> vec3<f32> {
     let lam = ll.x;
     let phi = ll.y;
+    if (kind == 5u) {
+        let d = lam - centre.x;
+        let wrapped = d - 2.0 * DP_PI * floor((d + DP_PI) / (2.0 * DP_PI));
+        return vec3<f32>(dp_igh(wrapped, phi), 1.0);
+    }
     if (kind == 4u) {
         let dl = lam - centre.x;
         let cos_c = sin(centre.y) * sin(phi) + cos(centre.y) * cos(phi) * cos(dl);
@@ -122,16 +169,7 @@ fn display_forward(kind: u32, centre: vec2<f32>, ll: vec2<f32>) -> vec3<f32> {
         return vec3<f32>(robin_v(ROBIN_X[i], d) * ROBIN_FXC * lam, select(y, -y, phi < 0.0), 1.0);
     }
     if (kind == 3u) {
-        var theta = sign(phi) * DP_HALF_PI;
-        if (abs(phi) < DP_HALF_PI - 1e-6) {
-            let k = DP_PI * sin(phi);
-            var a = phi;
-            for (var n = 0; n < 10; n = n + 1) {
-                a = a - (a + sin(a) - k) / (1.0 + cos(a));
-            }
-            theta = a * 0.5;
-        }
-        return vec3<f32>(2.0 * DP_SQRT2 / DP_PI * lam * cos(theta), DP_SQRT2 * sin(theta), 1.0);
+        return vec3<f32>(dp_moll(lam, phi), 1.0);
     }
     return vec3<f32>(degrees(lam), degrees(phi), 1.0);
 }

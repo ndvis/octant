@@ -8,10 +8,11 @@ use std::sync::{Arc, LazyLock};
 /// What 2D plots are drawn in.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub enum DisplayProjection {
-    /// The data's own grid and units: no reprojection.
+    /// The data's own grid and units: no reprojection (the default; the
+    /// sphere still places projected data through its CRS).
+    #[default]
     Native,
     /// Longitude and latitude, where the coastlines are.
-    #[default]
     LonLat,
     EqualEarth,
     Robinson,

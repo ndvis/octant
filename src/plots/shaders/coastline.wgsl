@@ -3,7 +3,7 @@
 // Vertex data layout: flat array<f32> of explicit line-list pairs [lon0, lat0, lon1, lat1, ...].
 // Coordinates are WGS-84 degrees (lon -180..180 / lat -90..90), placed in the
 // bounds as they are (`display` 0), through a GPU display's forward
-// (`common/display.wgsl`, 1-4; the bounds its x/y), or already a display's x/y
+// (`common/display.wgsl`, 1-5; the bounds its x/y), or already a display's x/y
 // projected and cut on the CPU (255).
 
 struct CoastlineUniforms {
@@ -78,8 +78,13 @@ fn vs_main(
     } else if (u.display != 0u) {
         let a = display_forward(u.display, u.display_centre.xy, radians(vec2<f32>(p0_lon, p0_lat)));
         let b = display_forward(u.display, u.display_centre.xy, radians(vec2<f32>(p1_lon, p1_lat)));
+        let mid = radians(vec2<f32>(p0_lon + p1_lon, p0_lat + p1_lat) * 0.5);
+        let m = display_forward(u.display, u.display_centre.xy, mid);
+        // A midpoint off the chord: the segment crosses a tear (an
+        // interruption), as `app::reprojection::coast` cuts on the CPU.
+        let torn = length(m.xy - 0.5 * (a.xy + b.xy)) > 0.25 * length(b.xy - a.xy) + 1e-5;
         // Cut where the display tears a segment apart (its seam, its far side).
-        if (a.z < 0.5 || b.z < 0.5 || abs(b.x - a.x) > 0.5 * abs(lon_span)) {
+        if (a.z < 0.5 || b.z < 0.5 || torn || abs(b.x - a.x) > 0.5 * abs(lon_span)) {
             return invalid_vertex();
         }
         p0_lon = a.x;

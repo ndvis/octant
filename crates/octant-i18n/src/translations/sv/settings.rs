@@ -104,7 +104,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::ProjectionNative => "Ursprunglig (datans koordinatsystem)",
         SettingsKey::ProjectionLonLat => "Longitud / latitud",
-        SettingsKey::ProjectionHover => "Vad värmekartor av projicerade data ritas i. Kustlinjerna stämmer i longitud / latitud; sfären använder alltid datans koordinatsystem.",
+        SettingsKey::ProjectionHover => "Vad värmekartor av projicerade data ritas i; kustlinjerna följer. Standard är datans eget koordinatsystem (Ursprunglig); sfären använder alltid datans koordinatsystem.",
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",

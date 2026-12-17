@@ -104,7 +104,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::ProjectionNative => "Opprinnelig (dataenes KRS)",
         SettingsKey::ProjectionLonLat => "Lengde / bredde",
-        SettingsKey::ProjectionHover => "Hva varmekart av projiserte data tegnes i. Kystlinjene passer i lengde / bredde; kulen bruker alltid dataenes KRS.",
+        SettingsKey::ProjectionHover => "Hva varmekart av projiserte data tegnes i; kystlinjene følger. Standard er dataenes eget KRS (Opprinnelig); kulen bruker alltid dataenes KRS.",
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",

@@ -110,7 +110,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::ProjectionNative => "Natif (SCR des données)",
         SettingsKey::ProjectionLonLat => "Longitude / latitude",
-        SettingsKey::ProjectionHover => "Dans quoi les cartes de chaleur de données projetées sont dessinées. Les côtes s'alignent en longitude / latitude ; la sphère utilise toujours le SCR des données.",
+        SettingsKey::ProjectionHover => "Dans quoi les cartes de chaleur des données projetées sont dessinées ; les côtes suivent. Par défaut, le SCR des données (Natif) ; la sphère utilise toujours le SCR des données.",
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",

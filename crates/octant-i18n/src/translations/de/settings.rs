@@ -106,7 +106,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::ProjectionNative => "Nativ (KBS der Daten)",
         SettingsKey::ProjectionLonLat => "Länge / Breite",
-        SettingsKey::ProjectionHover => "Worin Heatmaps projizierter Daten gezeichnet werden. Küstenlinien passen in Länge / Breite; die Kugel nutzt immer das KBS der Daten.",
+        SettingsKey::ProjectionHover => "Worin Heatmaps projizierter Daten gezeichnet werden; Küstenlinien folgen. Standard ist das KBS der Daten (Nativ); die Kugel nutzt immer das KBS der Daten.",
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",

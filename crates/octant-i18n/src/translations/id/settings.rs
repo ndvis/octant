@@ -96,7 +96,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::ProjectionNative => "Asli (SRK data)",
         SettingsKey::ProjectionLonLat => "Bujur / lintang",
-        SettingsKey::ProjectionHover => "Tempat peta panas data terproyeksi digambar. Garis pantai pas dalam bujur / lintang; bola selalu memakai SRK data.",
+        SettingsKey::ProjectionHover => "Tempat peta panas data terproyeksi digambar; garis pantai mengikutinya. Bawaannya SRK data itu sendiri (Asli); bola selalu memakai SRK data.",
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",

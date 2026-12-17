@@ -114,7 +114,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::ProjectionNative => "Nativa (SRC de los datos)",
         SettingsKey::ProjectionLonLat => "Longitud / latitud",
-        SettingsKey::ProjectionHover => "En qué se dibujan los mapas de calor de datos proyectados. Las líneas de costa encajan en longitud / latitud; la esfera usa siempre el SRC de los datos.",
+        SettingsKey::ProjectionHover => "En qué se dibujan los mapas de calor de datos proyectados; las costas lo siguen. Por defecto, el SRC de los datos (Nativa); la esfera usa siempre el SRC de los datos.",
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",

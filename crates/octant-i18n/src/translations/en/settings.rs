@@ -100,7 +100,7 @@ pub fn text(key: SettingsKey) -> &'static str {
         }
         SettingsKey::ProjectionNative => "Native (the data's CRS)",
         SettingsKey::ProjectionLonLat => "Longitude / latitude",
-        SettingsKey::ProjectionHover => "What heatmaps of projected data are drawn in. Coastlines line up in longitude / latitude; the sphere always uses the data's CRS.",
+        SettingsKey::ProjectionHover => "What heatmaps of projected data are drawn in; coastlines follow it. The data's own CRS (Native) is the default; the sphere always uses the data's CRS.",
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",

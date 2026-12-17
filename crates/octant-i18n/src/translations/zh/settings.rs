@@ -82,7 +82,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => "按梯度为采样点着色，使前缘和边缘更有立体感",
         SettingsKey::ProjectionNative => "原生（数据的坐标参考系）",
         SettingsKey::ProjectionLonLat => "经度 / 纬度",
-        SettingsKey::ProjectionHover => "投影数据的热图以何种方式绘制。海岸线在经度 / 纬度中对齐；球体始终使用数据的坐标参考系。",
+        SettingsKey::ProjectionHover => "投影数据热图的绘制坐标系；海岸线随之变化。默认使用数据自身的坐标系（原生）；球面始终使用数据的坐标系。",
         SettingsKey::ProjectionEqualEarth => "等地球投影",
         SettingsKey::ProjectionRobinson => "罗宾森投影",
         SettingsKey::ProjectionMollweide => "摩尔维德投影",

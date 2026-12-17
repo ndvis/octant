@@ -106,7 +106,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::ProjectionNative => "Вихідна (СК даних)",
         SettingsKey::ProjectionLonLat => "Довгота / широта",
-        SettingsKey::ProjectionHover => "У чому малюються теплові карти проєктованих даних. Берегові лінії збігаються в довготі / широті; сфера завжди використовує СК даних.",
+        SettingsKey::ProjectionHover => "У чому малюються теплові карти проєктованих даних; берегові лінії слідують за цим. Типово: власна СК даних (Вихідна); сфера завжди використовує СК даних.",
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Робінсон",
         SettingsKey::ProjectionMollweide => "Мольвейде",

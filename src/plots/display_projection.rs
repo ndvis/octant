@@ -9,6 +9,11 @@
 
 use std::f64::consts::{FRAC_PI_2, PI, SQRT_2};
 
+/// `display.wgsl`'s Interrupted Goode Homolosine (forward only, on the unit
+/// sphere around `centre.x`): coastlines over data in Goode drawn in its own
+/// CRS. Its CPU mirror is `octant_data::crs::igh::Igh`.
+pub const GOODE_KIND: u32 = 5;
+
 /// A display projection with a WGSL implementation, numbered as `display.wgsl`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum GpuDisplay {

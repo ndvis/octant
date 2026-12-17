@@ -96,7 +96,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => "勾配でサンプルに陰影を付け、前面や輪郭の形を際立たせます",
         SettingsKey::ProjectionNative => "ネイティブ（データの座標参照系）",
         SettingsKey::ProjectionLonLat => "経度 / 緯度",
-        SettingsKey::ProjectionHover => "投影座標のデータのヒートマップを何で描くか。海岸線は経度 / 緯度で一致します。球は常にデータの座標参照系を使います。",
+        SettingsKey::ProjectionHover => "投影データのヒートマップを描く座標系です。海岸線もそれに従います。既定はデータ自身の座標系（ネイティブ）で、球面は常にデータの座標系を使います。",
         SettingsKey::ProjectionEqualEarth => "イコールアース図法",
         SettingsKey::ProjectionRobinson => "ロビンソン図法",
         SettingsKey::ProjectionMollweide => "モルワイデ図法",

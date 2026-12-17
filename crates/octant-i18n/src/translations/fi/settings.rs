@@ -110,7 +110,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::ProjectionNative => "Natiivi (datan koordinaattijärjestelmä)",
         SettingsKey::ProjectionLonLat => "Pituus / leveys",
-        SettingsKey::ProjectionHover => "Missä projisoidun datan lämpökartat piirretään. Rantaviivat osuvat kohdalleen pituus- ja leveysasteissa; pallo käyttää aina datan koordinaattijärjestelmää.",
+        SettingsKey::ProjectionHover => "Missä projisoidun datan lämpökartat piirretään; rantaviivat seuraavat. Oletus on datan oma koordinaattijärjestelmä (Natiivi); pallo käyttää aina datan koordinaattijärjestelmää.",
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
