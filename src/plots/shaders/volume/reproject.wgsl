@@ -1,4 +1,4 @@
-// A dense volume drawn in a display (`app/reprojection`, phase 8): the box's
+// A volume drawn in a display (`app/reprojection`, phase 8): the box's
 // x and y are the display's box, each sample's data u/v read through the
 // heatmap's table (`display_table`, per node the data's u, v and the cell
 // flag of `coords.wgsl` `table_lookup`), over the box itself, or under a GPU
@@ -49,14 +49,14 @@ fn display_data_uv(xy: vec2<f32>) -> vec2<f32> {
 }
 
 // `logical_coord` of `p` through the display: x negative off the data.
-fn dense_logical(p: vec3<f32>) -> vec3<f32> {
+fn display_logical(p: vec3<f32>) -> vec3<f32> {
     if (!reprojected()) {
         return logical_coord(p);
     }
     return vec3<f32>(display_data_uv(p.xy), 1.0 - p.z);
 }
 
-// Whether logical coordinates from `dense_logical` lie off the data.
+// Whether logical coordinates from `display_logical` lie off the data.
 fn off_data(l: vec3<f32>) -> bool {
     return l.x < 0.0;
 }

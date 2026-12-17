@@ -40,11 +40,11 @@ macro_rules! volume_shader {
     };
 }
 
-/// A dense volume's reads, drawn in its box or in a display (`reproject.wgsl`).
-macro_rules! dense_sample {
-    () => {
+/// A volume's reads (`$reads`), drawn in its box or in a display (`reproject.wgsl`).
+macro_rules! display_sample {
+    ($reads:expr) => {
         concat!(
-            include_str!("../shaders/volume/sample_dense.wgsl"),
+            $reads,
             "\n",
             include_str!("../shaders/common/display.wgsl"),
             "\n",
@@ -56,25 +56,31 @@ macro_rules! dense_sample {
 /// Shader for devices that filter `R32Float` in hardware.
 pub const SHADER_HARDWARE_FILTER: &str = volume_shader!(
     include_str!("../shaders/volume/filter_hardware.wgsl"),
-    dense_sample!(),
+    display_sample!(include_str!("../shaders/volume/sample_dense.wgsl")),
     include_str!("../shaders/volume/walk.wgsl")
 );
 /// Shader blending eight texel loads where `R32Float` is not filterable.
 pub const SHADER_MANUAL_FILTER: &str = volume_shader!(
     include_str!("../shaders/volume/filter_manual.wgsl"),
-    dense_sample!(),
+    display_sample!(include_str!("../shaders/volume/sample_dense.wgsl")),
     include_str!("../shaders/volume/walk.wgsl")
 );
 /// Shader of a bricked volume: an `R16Float` atlas, filterable on every
 /// device (`bricks.rs`).
 pub const SHADER_BRICKED: &str = volume_shader!(
     include_str!("../shaders/volume/filter_hardware.wgsl"),
-    concat!(
+    display_sample!(concat!(
         include_str!("../shaders/volume/sample_bricked.wgsl"),
         "\n",
-        include_str!("../shaders/volume/sample_bricked_steps.wgsl")
-    ),
-    include_str!("../shaders/volume/walk_bricked.wgsl")
+        include_str!("../shaders/volume/sample_bricked_steps.wgsl"),
+        "\n",
+        include_str!("../shaders/volume/sample_bricked_display.wgsl")
+    )),
+    concat!(
+        include_str!("../shaders/volume/walk_bricked.wgsl"),
+        "\n",
+        include_str!("../shaders/volume/walk_bricked_display.wgsl")
+    )
 );
 
 /// Whether the device filters `R32Float` textures (`FLOAT32_FILTERABLE`).

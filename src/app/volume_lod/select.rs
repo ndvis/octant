@@ -71,6 +71,12 @@ pub struct View<'a> {
     pub px_height: u32,
     /// Screen pixels a voxel may span before its brick splits.
     pub threshold: f32,
+    /// Drawn in a display (`app/reprojection/volume.rs`): bricks sit
+    /// elsewhere than their box, so none is culled by the frustum; the ray
+    /// feedback still hides those no ray reaches.
+    /// shortcut: voxel sizes still measured at the box's place, fine while
+    /// the display keeps the data's size; upgrade if levels look wrong there.
+    pub displayed: bool,
 }
 
 /// The bricks `view` wants, roots (`roots`' level) first, then refinements
@@ -169,7 +175,7 @@ fn voxel_pixels(bricks: &Bricks, view: &View, key: BrickKey, lo: [f32; 3], hi: [
 fn in_view(bricks: &Bricks, view: &View, key: BrickKey) -> bool {
     let cells = bricks.cells(key);
     let (lo, hi) = view.place.bounds(&cells);
-    overlaps(&cells, &view.window) && !culled(view.camera, lo, hi)
+    overlaps(&cells, &view.window) && (view.displayed || !culled(view.camera, lo, hi))
 }
 
 /// Whether the box `lo..hi` lies wholly outside one of the frustum's planes.

@@ -24,6 +24,7 @@ impl Lod {
             window: self.window.clone(),
             px_height: view.px[1].max(1),
             threshold: PIXELS_PER_VOXEL / view.quality.max(0.1),
+            displayed: view.displayed,
         };
         let budget = self.residency.slot_count();
         let bricks = self.bricks();
@@ -94,6 +95,7 @@ impl OctantApp {
             quality: self.plot_configs.volume.quality,
             shown: self.shown_values(),
             occluding: self.occluding(),
+            displayed: self.volume_reprojection().is_some(),
         };
         let state = &mut self.layers.base.data.volume_lod;
         match state.seen {
@@ -114,9 +116,11 @@ impl OctantApp {
         let data = &mut self.layers.base.data;
         let (volume, state) = (data.volume.as_ref(), &mut data.volume_lod);
         if let Some(lod) = &mut state.lod {
-            // The rays' own report once read back, else the CPU's guess.
+            // The rays' own report once read back, else the CPU's guess
+            // (none in a display: its rays run through the box).
             let guessed = match state.feedback {
                 Some(_) => None,
+                None if key.displayed => None,
                 None => super::feedback::guessed_cells(lod, volume?, &key),
             };
             lod.want(

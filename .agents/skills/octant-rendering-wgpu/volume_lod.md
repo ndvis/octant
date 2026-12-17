@@ -69,7 +69,11 @@ Once the view has rested `SETTLE` seconds (`mod.rs` `settle_volume_lod`):
 
 1. Roots first, then children of bricks in the frustum whose voxels span
    more than `PIXELS_PER_VOXEL` (1.5) / quality pixels at their nearest
-   point, largest first, within the atlas's slots.
+   point, largest first, within the atlas's slots. Drawn in a display
+   (`View::displayed`, `app/reprojection/volume.rs`) bricks sit elsewhere
+   than their box: none is culled by the frustum and the CPU visibility
+   guess is skipped (ray feedback only); voxel sizes are still measured at
+   the box's place.
 2. `Skip::empty`: only bricks that draw nothing at any level are never
    split: all missing (no NaN color), or all at the plotted volume's
    minimum below the shown range (background, padding). A dim coarse brick

@@ -75,11 +75,17 @@ fn volume_dims() -> vec3<f32> {
     return max(vec3<f32>(f32(uniforms.width), f32(uniforms.height), f32(uniforms.depth)), vec3<f32>(1.0));
 }
 
-// Level-0 position (storage order) of unit-box position `p`.
-fn level0_position(p: vec3<f32>) -> vec3<f32> {
-    let l = clamp(logical_coord(p), vec3<f32>(0.0), vec3<f32>(1.0));
-    let s = select(l, 1.0 - l, bricked.flip.xyz != vec3<u32>(0u));
+// Level-0 position (storage order) of logical coordinates `l`.
+fn level0_of(l: vec3<f32>) -> vec3<f32> {
+    let c = clamp(l, vec3<f32>(0.0), vec3<f32>(1.0));
+    let s = select(c, 1.0 - c, bricked.flip.xyz != vec3<u32>(0u));
     return bricked.lo.xyz + s * bricked.span.xyz;
+}
+
+// Level-0 position of unit-box position `p` (through a display's table:
+// clamped onto the data where it has none, `off_data`).
+fn level0_position(p: vec3<f32>) -> vec3<f32> {
+    return level0_of(display_logical(p));
 }
 
 // The brick of level `lv` holding table cell `cell`'s center (its index
@@ -171,7 +177,11 @@ const NO_TEXEL: u32 = 0xffffffffu;
 
 // Trilinear scalar at `p`, or MISSING where nothing is resident.
 fn sample_scalar(p: vec3<f32>) -> f32 {
-    let a = atlas_position(level0_position(p));
+    let l = display_logical(p);
+    if (off_data(l)) {
+        return OFF_DATA;
+    }
+    let a = atlas_position(level0_of(l));
     if (a.w == 0.0) {
         return MISSING;
     }
@@ -182,8 +192,9 @@ fn sample_scalar(p: vec3<f32>) -> f32 {
 // composite's `Rgba8Unorm` atlas), zero where nothing is resident or
 // missing.
 fn sample_composite(p: vec3<f32>) -> vec4<f32> {
-    let a = atlas_position(level0_position(p));
-    if (a.w == 0.0) {
+    let l = display_logical(p);
+    let a = atlas_position(level0_of(l));
+    if (a.w == 0.0 || off_data(l)) {
         return vec4<f32>(0.0);
     }
     return fetch_trilinear(a.xyz / vec3<f32>(textureDimensions(volume_values)));
@@ -192,8 +203,9 @@ fn sample_composite(p: vec3<f32>) -> vec4<f32> {
 // Atlas texel of the voxel holding `p`, or `NO_TEXEL` where nothing is
 // resident (`texel_missing`).
 fn exact_texel(p: vec3<f32>) -> vec3<u32> {
-    let a = atlas_position(level0_position(p));
-    if (a.w == 0.0) {
+    let l = display_logical(p);
+    let a = atlas_position(level0_of(l));
+    if (a.w == 0.0 || off_data(l)) {
         return vec3<u32>(NO_TEXEL);
     }
     return vec3<u32>(floor(a.xyz));
@@ -217,14 +229,12 @@ fn texel_missing(t: vec3<u32>) -> bool {
 
 // Exact value of the voxel containing `p`, or MISSING.
 fn sample_exact(p: vec3<f32>) -> f32 {
+    if (!in_display(p)) {
+        return OFF_DATA;
+    }
     let t = exact_texel(p);
     if (texel_missing(t)) {
         return MISSING;
     }
     return stored_value(textureLoad(volume_values, t, 0).r);
-}
-
-// Bricked volumes are drawn in their data's own box (`reproject.wgsl` is dense only).
-fn in_display(p: vec3<f32>) -> bool {
-    return true;
 }

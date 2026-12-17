@@ -1,16 +1,16 @@
-//! A dense volume drawn in a display (`shaders/volume/reproject.wgsl`,
+//! A volume (dense or bricked) drawn in a display (`shaders/volume/reproject.wgsl`,
 //! `plans/PROJECTION_CHOICE_PLAN.md` phase 8): the heatmap's table as an
 //! `Rgba32Float` texture at binding 10 (per node the data's u, v and the flag
 //! of the cell it starts), read through its `QuadDisplay` like the quad's.
 
-use std::sync::{Mutex, RwLock};
+use std::sync::Mutex;
 
 use super::VolumeRenderer;
 use super::textures::VolumeTextures;
 use crate::plots::{HeatmapTable, QuadDisplay};
 
-/// What a dense volume's bind group is rebuilt from when its table changes.
-pub(super) struct DenseBinding {
+/// What a volume's bind group is rebuilt from when its table changes.
+pub(super) struct TableBinding {
     pub layout: wgpu::BindGroupLayout,
     pub sampler: wgpu::Sampler,
 }
@@ -26,29 +26,32 @@ pub(super) struct TableState {
 
 pub(super) type TableSlot = Mutex<TableState>;
 
-/// The texture of `table`'s nodes (a 2 × 2 placeholder without one).
+/// A view of a 2 × 2 table of zeros, bound until a display gives one
+/// (`wgpu` zeroes new textures).
+pub(super) fn placeholder_table(device: &wgpu::Device) -> wgpu::TextureView {
+    let size = wgpu::Extent3d {
+        width: 2,
+        height: 2,
+        depth_or_array_layers: 1,
+    };
+    new_table_texture(device, size).create_view(&Default::default())
+}
+
+/// The texture of `table`'s nodes.
 fn table_texture(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
-    table: Option<&HeatmapTable>,
+    table: &HeatmapTable,
 ) -> wgpu::Texture {
-    let (nx, ny) = table.map_or((2, 2), |t| (t.nx.max(2), t.ny.max(2)));
-    let texels = table.map_or_else(|| vec![[0.0f32; 4]; 4], node_texels);
+    let (nx, ny) = (table.nx.max(2), table.ny.max(2));
+    let mut texels = node_texels(table);
+    texels.resize((nx * ny) as usize, [-2.0, -2.0, 0.0, 0.0]);
     let size = wgpu::Extent3d {
         width: nx,
         height: ny,
         depth_or_array_layers: 1,
     };
-    let texture = device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("Volume Display Table"),
-        size,
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: wgpu::TextureFormat::Rgba32Float,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-        view_formats: &[],
-    });
+    let texture = new_table_texture(device, size);
     queue.write_texture(
         texture.as_image_copy(),
         bytemuck::cast_slice(&texels),
@@ -60,6 +63,19 @@ fn table_texture(
         size,
     );
     texture
+}
+
+fn new_table_texture(device: &wgpu::Device, size: wgpu::Extent3d) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("Volume Display Table"),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba32Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    })
 }
 
 /// `table`'s nodes as texels: u, v, and the flag of the cell each starts
@@ -82,7 +98,7 @@ pub(super) fn node_texels(table: &HeatmapTable) -> Vec<[f32; 4]> {
 /// A dense volume's `@group(0)` with `table` (`pipeline::bind_group_layout`).
 pub(super) fn dense_bind_group(
     device: &wgpu::Device,
-    binding: &DenseBinding,
+    binding: &TableBinding,
     uniforms: &wgpu::Buffer,
     textures: &VolumeTextures,
     table: &wgpu::TextureView,
@@ -111,31 +127,16 @@ pub(super) fn dense_bind_group(
     })
 }
 
-/// A dense volume's first bind group, with no table.
-pub(super) fn placeholder_bind_group(
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    binding: &DenseBinding,
-    uniforms: &wgpu::Buffer,
-    textures: &VolumeTextures,
-) -> RwLock<wgpu::BindGroup> {
-    let view = table_texture(device, queue, None).create_view(&Default::default());
-    RwLock::new(dense_bind_group(device, binding, uniforms, textures, &view))
-}
-
 impl VolumeRenderer {
     /// Draws through `table` from now on (in its display), or in the data's
     /// own box without one. The same table again only takes its display (an
-    /// orthographic turn); a bricked volume takes none.
+    /// orthographic turn).
     pub fn sync_display_table(
         &self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         table: Option<&HeatmapTable>,
     ) {
-        let (Some(binding), Some(textures)) = (&self.dense, &self.textures) else {
-            return;
-        };
         let mut state = self.table.lock().unwrap_or_else(|p| p.into_inner());
         let key = table.map(|t| (t.u.as_ptr() as usize, t.nx, t.ny));
         let display = table.map(|t| t.display);
@@ -146,8 +147,18 @@ impl VolumeRenderer {
             }
             return;
         }
-        let view = table_texture(device, queue, table).create_view(&Default::default());
-        let group = dense_bind_group(device, binding, &self.uniform_buffer, textures, &view);
+        let view = match table {
+            Some(t) => table_texture(device, queue, t).create_view(&Default::default()),
+            None => placeholder_table(device),
+        };
+        let (binding, uniforms) = (&self.binding, &self.uniform_buffer);
+        let group = match (&self.textures, &self.bricks) {
+            (Some(t), _) => dense_bind_group(device, binding, uniforms, t, &view),
+            (None, Some(b)) => {
+                super::bricked::bricked_bind_group(device, binding, uniforms, b, &view)
+            }
+            (None, None) => return,
+        };
         *self.bind_group.write().unwrap_or_else(|p| p.into_inner()) = group;
         *state = TableState {
             key,

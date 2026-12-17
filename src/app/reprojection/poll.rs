@@ -74,7 +74,7 @@ impl OctantApp {
     }
 
     /// The reprojection the base layer's plot needs: a heatmap, surface, sphere
-    /// or dense volume of one level on a regular grid, whose CRS resolved as
+    /// or volume of one level on a regular grid, whose CRS resolved as
     /// projected or which is a lon/lat grid under a preset display, with known
     /// cell edges.
     pub(crate) fn wanted_reprojection(&self, plot_type: PlotType) -> Option<ReprojectionKey> {

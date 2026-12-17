@@ -34,6 +34,13 @@ struct SampleBlocks {
     end: i32,
     at: i32,
     prev: i32,
+    // In a display: the samples in unit-box positions (`p0 + i * dp`), and
+    // the level-0 position of the sample last taken and whether it is off
+    // the data (`display_sample`).
+    p0: vec3<f32>,
+    dp: vec3<f32>,
+    q: vec3<f32>,
+    off: bool,
 };
 
 fn sample_blocks(ray: Ray) -> SampleBlocks {
@@ -41,7 +48,7 @@ fn sample_blocks(ray: Ray) -> SampleBlocks {
     let d = level0_position(ray.start + ray.step) - a;
     let none = vec3<f32>(0.0);
     return SampleBlocks(a, d, ray.count, vec3<i32>(-1), true, 1, false, false, 0u, none, none,
-        vec3<f32>(1.0), -1, true, 0, 0, 0, -1, -1);
+        vec3<f32>(1.0), -1, true, 0, 0, 0, -1, -1, ray.start, ray.step, none, false);
 }
 
 // Enters table cell `cell` at step `i`: its brick, stride and end.
@@ -116,6 +123,9 @@ fn sample_cell(q: vec3<f32>) -> vec3<i32> {
 // The sample to take next from `i`: past table cells whose brick cannot
 // show what `kind` asks, and on the stride of coarser bricks.
 fn next_open_sample(s: ptr<function, SampleBlocks>, i: i32, kind: u32) -> i32 {
+    if (reprojected()) {
+        return display_sample(s, i, kind, true);
+    }
     let q = (*s).a + (*s).d * f32(i);
     let cell = sample_cell(q);
     if (any(cell != (*s).cell)) {
@@ -138,6 +148,9 @@ fn next_open_sample(s: ptr<function, SampleBlocks>, i: i32, kind: u32) -> i32 {
 // (the classic modes): on the stride of coarser bricks, marking the cells
 // the ray reaches.
 fn next_strided_sample(s: ptr<function, SampleBlocks>, i: i32) -> i32 {
+    if (reprojected()) {
+        return display_sample(s, i, 0u, false);
+    }
     let cell = sample_cell((*s).a + (*s).d * f32(i));
     if (any(cell != (*s).cell)) {
         enter_cell(s, i, cell);
@@ -182,12 +195,19 @@ fn previous_taken(s: ptr<function, SampleBlocks>, ray: Ray, i: i32) -> vec3<f32>
 // Atlas texel position of unit-box position `p` in the brick of the
 // cell the ray is in (resident).
 fn blocks_texel(s: ptr<function, SampleBlocks>, p: vec3<f32>) -> vec3<f32> {
+    if (reprojected()) {
+        // `p` is the sample last taken, already read through the table.
+        return brick_texel((*s).slot0, (*s).origin, (*s).factor, (*s).q);
+    }
     return brick_texel((*s).slot0, (*s).origin, (*s).factor, level0_position(p));
 }
 
 // `sample_scalar` at sample position `p`, read from the cell's brick
 // without looking it up again.
 fn blocks_scalar(s: ptr<function, SampleBlocks>, p: vec3<f32>) -> f32 {
+    if ((*s).off) {
+        return OFF_DATA;
+    }
     if (!(*s).resident) {
         return MISSING;
     }
@@ -196,6 +216,9 @@ fn blocks_scalar(s: ptr<function, SampleBlocks>, p: vec3<f32>) -> f32 {
 
 // `sample_exact` at sample position `p`, from the cell's brick.
 fn blocks_exact(s: ptr<function, SampleBlocks>, p: vec3<f32>) -> f32 {
+    if ((*s).off) {
+        return OFF_DATA;
+    }
     if (!(*s).resident) {
         return MISSING;
     }
@@ -205,7 +228,7 @@ fn blocks_exact(s: ptr<function, SampleBlocks>, p: vec3<f32>) -> f32 {
 
 // `sample_composite` at sample position `p`, from the cell's brick.
 fn blocks_composite(s: ptr<function, SampleBlocks>, p: vec3<f32>) -> vec4<f32> {
-    if (!(*s).resident) {
+    if (!(*s).resident || (*s).off) {
         return vec4<f32>(0.0);
     }
     let a = blocks_texel(s, p);

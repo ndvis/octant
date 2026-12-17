@@ -21,7 +21,7 @@ fn volume_shift() -> vec3<u32> {
     return vec3<u32>(uniforms.shift_x, uniforms.shift_y, uniforms.shift_z);
 }
 
-// Sampler coordinate of logical coordinates `l` (`dense_logical`): clamped
+// Sampler coordinate of logical coordinates `l` (`display_logical`): clamped
 // to the first and last texel centers (ClampToEdge at the box faces), then
 // rotated by the ring-buffer shift, so the Repeat sampler blends across the
 // seam inside the volume only.
@@ -40,7 +40,7 @@ fn is_valid_at(uvw: vec3<f32>) -> bool {
 
 // Trilinear scalar at `p`, or MISSING (OFF_DATA off a display's data).
 fn sample_scalar(p: vec3<f32>) -> f32 {
-    let l = dense_logical(p);
+    let l = display_logical(p);
     if (off_data(l)) {
         return OFF_DATA;
     }
@@ -53,7 +53,7 @@ fn sample_scalar(p: vec3<f32>) -> f32 {
 
 // Trilinear RGB composite color (alpha = brightest channel), or zero where missing.
 fn sample_composite(p: vec3<f32>) -> vec4<f32> {
-    let l = dense_logical(p);
+    let l = display_logical(p);
     let uvw = texture_coord(l);
     if (off_data(l) || !is_valid_at(uvw)) {
         return vec4<f32>(0.0);
@@ -69,7 +69,7 @@ fn wrap_texel(i: vec3<i32>, n: vec3<i32>) -> vec3<i32> {
 // display's data an edge texel (`in_display` tells).
 fn exact_texel(p: vec3<f32>) -> vec3<u32> {
     let dims = vec3<u32>(textureDimensions(volume_values));
-    let l = clamp(dense_logical(p), vec3<f32>(0.0), vec3<f32>(1.0));
+    let l = clamp(display_logical(p), vec3<f32>(0.0), vec3<f32>(1.0));
     return (min(vec3<u32>(l * vec3<f32>(dims)), dims - 1u) + volume_shift()) % dims;
 }
 

@@ -1,45 +1,50 @@
 //! The volume in the display (`plans/PROJECTION_CHOICE_PLAN.md` phase 8): a
-//! dense volume's box spans the display's box in x and y, each raymarch
-//! sample reading its data u/v through the heatmap's table
-//! (`plots/volume/display_table.rs`, `shaders/volume/reproject.wgsl`).
+//! volume's box (dense or bricked) spans the display's box in x and y, each
+//! raymarch sample reading its data u/v through the heatmap's table
+//! (`plots/volume/display_table.rs`, `shaders/volume/reproject.wgsl`); a
+//! bricked volume's brick choice skips the frustum there
+//! (`volume_lod/select.rs` `View::displayed`).
 //!
-//! shortcut: dense volumes only (bricked, multiscale ones keep the data's
-//! box until their brick choice reads the table too), and their x/y taken as
-//! evenly spaced (as the volume draws its voxels), irregular coordinates
-//! unchecked.
+//! shortcut: x/y taken as evenly spaced (as the volume draws its voxels),
+//! irregular coordinates unchecked.
 
 use super::Reprojection;
 use crate::app::OctantApp;
+use crate::plots;
 
 impl OctantApp {
-    /// Whether the base layer's volume could be drawn in a display: dense
-    /// (not bricked) and loaded.
+    /// Whether the base layer's volume could be drawn in a display: loaded.
     pub(super) fn volume_reprojectable(&self) -> bool {
-        let base = &self.layers.base;
-        base.data.volume.is_some() && base.renderers.volume_bricked.is_none()
+        self.layers.base.data.volume.is_some()
+    }
+
+    /// The base layer's volume renderers: dense and bricked.
+    fn volume_renderers(&self) -> impl Iterator<Item = &plots::volume::VolumeRenderer> {
+        let r = &self.layers.base.renderers;
+        [r.volume.as_deref(), r.volume_bricked.as_deref()]
+            .into_iter()
+            .flatten()
     }
 
     /// The reprojection the base layer's volume draws through.
     pub(crate) fn volume_reprojection(&self) -> Option<&Reprojection> {
-        let volume = self.layers.base.renderers.volume.as_ref();
         self.base_reprojection()
-            .filter(|_| volume.is_some_and(|v| v.is_reprojected()))
+            .filter(|_| self.volume_renderers().any(|v| v.is_reprojected()))
     }
 
-    /// Gives the base layer's dense volume the reprojection's table, or takes
-    /// it away (each frame; the same table again only updates its display).
+    /// Gives the base layer's volumes the reprojection's table, or takes it
+    /// away (each frame; the same table again only updates its display).
     pub(super) fn sync_volume_display(&self) {
-        let (Some(rs), Some(volume)) = (
-            self.wgpu_render_state.as_ref(),
-            self.layers.base.renderers.volume.as_ref(),
-        ) else {
+        let Some(rs) = self.wgpu_render_state.as_ref() else {
             return;
         };
         let drawn = self
             .volume_reprojectable()
             .then(|| self.base_reprojection());
         let table = drawn.flatten().map(|r| r.table.as_heatmap());
-        volume.sync_display_table(&rs.device, &rs.queue, table.as_ref());
+        for volume in self.volume_renderers() {
+            volume.sync_display_table(&rs.device, &rs.queue, table.as_ref());
+        }
     }
 }
 

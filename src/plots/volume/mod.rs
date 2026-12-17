@@ -80,8 +80,8 @@ pub struct VolumeRenderer {
     uniform_buffer: wgpu::Buffer,
     bind_group: std::sync::RwLock<wgpu::BindGroup>,
     textures: Option<VolumeTextures>,
-    /// A dense volume's layout and sampler, to bind another display table.
-    dense: Option<display_table::DenseBinding>,
+    /// The layout and sampler, to bind another display table.
+    binding: display_table::TableBinding,
     /// The display table it draws through (`display_table.rs`).
     table: display_table::TableSlot,
     blit: Blit,
@@ -138,21 +138,17 @@ impl VolumeRenderer {
             contents: bytemuck::bytes_of(&VolumeUniforms::zeroed()),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
-        let dense = display_table::DenseBinding { layout, sampler };
-        let bind_group = display_table::placeholder_bind_group(
-            device,
-            queue,
-            &dense,
-            &uniform_buffer,
-            &textures,
-        );
+        let binding = display_table::TableBinding { layout, sampler };
+        let table = display_table::placeholder_table(device);
+        let bind_group =
+            display_table::dense_bind_group(device, &binding, &uniform_buffer, &textures, &table);
         let renderer = Self {
             module: pipeline::create_module(device, hardware_filter),
-            pipeline_layout: pipeline::create_pipeline_layout(device, &dense.layout),
+            pipeline_layout: pipeline::create_pipeline_layout(device, &binding.layout),
             uniform_buffer,
-            bind_group,
+            bind_group: std::sync::RwLock::new(bind_group),
             textures: Some(textures),
-            dense: Some(dense),
+            binding,
             table: Default::default(),
             blit: Blit::new(device, target_format),
             cache: Mutex::new(RenderCache::default()),

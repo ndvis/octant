@@ -40,6 +40,14 @@ struct Walk {
     // the face it entered through (-1 for the segment's first voxel).
     t: f32,
     axis: i32,
+    // In a display (`walk_bricked_display.wgsl`): the current step's
+    // unit-box position, the step, the steps taken and in all, and whether
+    // the step is off the data.
+    pos: vec3<f32>,
+    step: vec3<f32>,
+    i: i32,
+    count: i32,
+    off: bool,
 };
 
 fn axis_mask(axis: i32) -> vec3<bool> {
@@ -106,6 +114,9 @@ fn walk_enter(w: ptr<function, Walk>, t: f32, cell: vec3<i32>) {
 // The walk along the ray's whole segment, from its entry to its exit.
 fn walk_begin(ray: Ray) -> Walk {
     var w: Walk;
+    if (reprojected()) {
+        return walk_begin_display(ray);
+    }
     w.a = level0_position(ray.entry);
     w.span = level0_position(ray.entry + ray.step * f32(ray.count)) - w.a;
     w.dir = vec3<i32>(sign(w.span));
@@ -119,6 +130,9 @@ fn walk_begin(ray: Ray) -> Walk {
 
 // Most voxels any walk visits: level-0 voxels and table cells crossed.
 fn walk_limit(w: Walk) -> i32 {
+    if (reprojected()) {
+        return w.count;
+    }
     let n = bricked.span.xyz;
     let g = vec3<f32>(bricked.grid.xyz);
     return i32(n.x + n.y + n.z) + 2 * i32(g.x + g.y + g.z) + 3;
@@ -148,6 +162,9 @@ fn walk_next_cell(w: ptr<function, Walk>) -> bool {
 
 // Moves to the next voxel; returns false once the segment ends.
 fn walk_step(w: ptr<function, Walk>) -> bool {
+    if (reprojected()) {
+        return walk_step_display(w);
+    }
     let m = (*w).t_max;
     let t = min(min(m.x, m.y), m.z);
     if ((*w).cell_exit <= t + WALK_TIE) {
@@ -169,7 +186,7 @@ fn walk_step(w: ptr<function, Walk>) -> bool {
 // Whether the current voxel is missing: no brick resident, or NaN (a
 // composite's missing voxels are transparent instead).
 fn walk_missing(w: Walk) -> bool {
-    if (w.entry.w == 0u) {
+    if (w.entry.w == 0u || walk_off(w)) {
         return true;
     }
     if (is_composite()) {
@@ -180,7 +197,7 @@ fn walk_missing(w: Walk) -> bool {
 
 // The current voxel: a composite's color, else its value in every lane.
 fn walk_texel(w: Walk) -> vec4<f32> {
-    if (w.entry.w == 0u) {
+    if (w.entry.w == 0u || walk_off(w)) {
         return vec4<f32>(MISSING);
     }
     return texel_value(vec3<u32>(w.texel));
@@ -191,6 +208,10 @@ fn walk_texel(w: Walk) -> vec4<f32> {
 fn walk_face_normal(w: Walk, entry_normal: vec3<f32>) -> vec3<f32> {
     if (w.axis < 0) {
         return entry_normal;
+    }
+    if (reprojected()) {
+        // A step has no face: the value's gradient, facing back along the ray.
+        return facing_normal(gradient_intensity(w.pos), normalize(-w.step));
     }
     // Storage runs opposite to the logical order where flipped.
     let flip = select(vec3<f32>(1.0), vec3<f32>(-1.0), bricked.flip.xyz != vec3<u32>(0u));
@@ -208,6 +229,9 @@ fn walk_block_open(
     kind: u32,
     maximum: f32,
 ) -> bool {
+    if (reprojected()) {
+        return true;
+    }
     if (any(w.cell != *last)) {
         *last = w.cell;
         let e = w.entry;
@@ -218,10 +242,8 @@ fn walk_block_open(
 
 // Moves the walk past its table cell.
 fn walk_skip_block(w: ptr<function, Walk>) -> bool {
+    if (reprojected()) {
+        return walk_step_display(w);
+    }
     return walk_next_cell(w);
-}
-
-// Bricked volumes are drawn in their data's own box: no step is off it.
-fn walk_off(w: Walk) -> bool {
-    return false;
 }

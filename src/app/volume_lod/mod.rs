@@ -193,6 +193,8 @@ struct ViewKey {
     /// How DVR hides what lies behind (`occlusion.rs`), `None` in modes
     /// that read every voxel.
     occluding: Option<occlusion::Opacity>,
+    /// Drawn in a display (`select::View::displayed`).
+    displayed: bool,
 }
 
 /// The values a volume draws: the color range, or everything when clip

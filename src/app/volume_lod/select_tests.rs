@@ -49,6 +49,16 @@ fn wanted_with(
     empty: impl Fn(BrickKey) -> bool,
     refined: impl Fn(BrickKey) -> bool,
 ) -> Vec<BrickKey> {
+    wanted_in(camera, (px, budget), (&empty, &refined), false)
+}
+
+/// `wanted_with`, drawn in a display when `displayed`.
+fn wanted_in(
+    camera: &OrbitCamera,
+    (px, budget): (u32, usize),
+    (empty, refined): (&dyn Fn(BrickKey) -> bool, &dyn Fn(BrickKey) -> bool),
+    displayed: bool,
+) -> Vec<BrickKey> {
     let set = iso();
     let bricks = Bricks {
         set: &set,
@@ -60,12 +70,13 @@ fn wanted_with(
         window: [0..4, 0..4, 0..4],
         px_height: px,
         threshold: 1.0,
+        displayed,
     };
     let none = |_| false;
     let skip = Skip {
-        empty: &empty,
+        empty,
         hidden: &none,
-        refined: &refined,
+        refined,
     };
     select(&bricks, 2, &view, budget, skip)
 }
@@ -106,6 +117,26 @@ fn a_close_up_refines_its_corner_only() {
         b: [0, 3, 3],
     };
     assert!(!keys.contains(&far), "the far corner stays coarse");
+}
+
+#[test]
+fn in_a_display_no_brick_is_culled_by_the_frustum() {
+    // The close-up's frustum misses most of the box, but in a display the
+    // bricks are drawn elsewhere than their box.
+    let camera = OrbitCamera {
+        rotation_x: 0.0,
+        rotation_y: 0.0,
+        distance: 0.05,
+        target: [0.45, 0.45, 0.5],
+        aspect: 1.0,
+    };
+    let none = |_| false;
+    let level1 = |displayed| {
+        let keys = wanted_in(&camera, (1000, 1000), (&none, &none), displayed);
+        keys.iter().filter(|k| k.level == 1).count()
+    };
+    assert!(level1(false) < 8, "the frustum culls some");
+    assert_eq!(level1(true), 8);
 }
 
 #[test]
@@ -198,6 +229,7 @@ fn a_child_of_two_parents_is_chosen_once() {
         window: [0..8, 0..8, 0..8],
         px_height: 4000,
         threshold: 1.0,
+        displayed: false,
     };
     let none = |_| false;
     let skip = Skip {

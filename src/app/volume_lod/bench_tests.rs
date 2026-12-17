@@ -198,6 +198,7 @@ fn diagnose(app: &OctantApp, label: &str) {
         window: lod.window.clone(),
         px_height: key.px[1],
         threshold: 1.5 / key.quality,
+        displayed: false,
     };
     let count = |empty: &dyn Fn(crate::data::multiscale::bricks::BrickKey) -> bool| {
         let none = |_| false;
