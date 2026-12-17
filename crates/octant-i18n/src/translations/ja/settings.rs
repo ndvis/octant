@@ -94,8 +94,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::Lighting => "ライティング",
         SettingsKey::LightingHover => "勾配でサンプルに陰影を付け、前面や輪郭の形を際立たせます",
-        SettingsKey::Reproject => "経緯度に再投影",
-        SettingsKey::ReprojectHover => "投影座標のデータを海岸線と同じ経度と緯度で描画します。",
+        SettingsKey::ProjectionNative => "ネイティブ（データの座標参照系）",
+        SettingsKey::ProjectionLonLat => "経度 / 緯度",
+        SettingsKey::ProjectionHover => "投影座標のデータのヒートマップを何で描くか。海岸線は経度 / 緯度で一致します。球は常にデータの座標参照系を使います。",
         SettingsKey::Coastlines => "海岸線",
         SettingsKey::CoastlinesHover => "地理プロットに Natural Earth の海岸線を重ねます。",
         SettingsKey::ResetCoastlineColor => "リセット",

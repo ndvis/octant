@@ -102,8 +102,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Skugga sampel efter deras gradient så att fronter och kanter får form"
         }
-        SettingsKey::Reproject => "Projicera om till longitud/latitud",
-        SettingsKey::ReprojectHover => "Rita projicerade data i longitud och latitud, som kustlinjerna.",
+        SettingsKey::ProjectionNative => "Ursprunglig (datans koordinatsystem)",
+        SettingsKey::ProjectionLonLat => "Longitud / latitud",
+        SettingsKey::ProjectionHover => "Vad värmekartor av projicerade data ritas i. Kustlinjerna stämmer i longitud / latitud; sfären använder alltid datans koordinatsystem.",
         SettingsKey::Coastlines => "Kustlinjer",
         SettingsKey::CoastlinesHover => {
             "Visa kustlinjer från Natural Earth över geografiska diagram."

@@ -81,6 +81,12 @@ impl OctantApp {
         self.composite_pairs(sel, &mut q);
         self.style_pairs(&mut q);
         self.coastlines_pair(sel.plot_type, &mut q);
+        // Lon/lat is the default: written only when the heatmap is drawn otherwise.
+        let projected = self.projected_crs(sel.plot_type).is_some();
+        let native = self.display_projection == crate::app::reprojection::DisplayProjection::Native;
+        if projected && native && sel.plot_type == PlotType::Heatmap {
+            pair(&mut q, "proj", self.display_projection.id());
+        }
         self.points_pairs(sel.plot_type, &mut q);
         if let Some(view) = self.view_value(sel) {
             pair(&mut q, "view", &view);

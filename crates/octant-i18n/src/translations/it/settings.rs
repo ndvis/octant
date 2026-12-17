@@ -110,8 +110,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Ombreggia i campioni in base al gradiente, così fronti e bordi acquistano forma"
         }
-        SettingsKey::Reproject => "Riproietta in lon/lat",
-        SettingsKey::ReprojectHover => "Disegna i dati proiettati in longitudine e latitudine, come le linee di costa.",
+        SettingsKey::ProjectionNative => "Nativo (SR dei dati)",
+        SettingsKey::ProjectionLonLat => "Longitudine / latitudine",
+        SettingsKey::ProjectionHover => "In cosa si disegnano le mappe di calore di dati proiettati. Le linee di costa coincidono in longitudine / latitudine; la sfera usa sempre il SR dei dati.",
         SettingsKey::Coastlines => "Linee di costa",
         SettingsKey::CoastlinesHover => {
             "Sovrappone le linee di costa di Natural Earth ai grafici geografici."

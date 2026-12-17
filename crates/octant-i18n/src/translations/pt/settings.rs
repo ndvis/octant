@@ -106,8 +106,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Sombreia as amostras pelo gradiente para dar forma a frentes e bordas"
         }
-        SettingsKey::Reproject => "Reprojetar para lon/lat",
-        SettingsKey::ReprojectHover => "Desenha os dados projetados em longitude e latitude, como as linhas costeiras.",
+        SettingsKey::ProjectionNative => "Nativa (SRC dos dados)",
+        SettingsKey::ProjectionLonLat => "Longitude / latitude",
+        SettingsKey::ProjectionHover => "Em que os mapas de calor de dados projetados são desenhados. As linhas costeiras coincidem em longitude / latitude; a esfera usa sempre o SRC dos dados.",
         SettingsKey::Coastlines => "Litorais",
         SettingsKey::CoastlinesHover => {
             "Sobrepõe os litorais do Natural Earth em gráficos geográficos."

@@ -30,7 +30,7 @@ fn every_action_is_a_tool_with_a_description() {
     ] {
         assert!(names.contains(&expected), "{expected} in {names:?}");
     }
-    assert_eq!(all.len(), 29, "one per AppAction variant: {names:?}");
+    assert_eq!(all.len(), 30, "one per AppAction variant: {names:?}");
     for t in &all {
         assert!(!t.description.is_empty(), "{}", t.name);
         assert_eq!(t.input_schema["type"], "object", "{}", t.name);

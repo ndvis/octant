@@ -94,8 +94,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Beri bayangan pada sampel menurut gradiennya agar tepi dan muka tampak berbentuk"
         }
-        SettingsKey::Reproject => "Proyeksikan ulang ke lon/lat",
-        SettingsKey::ReprojectHover => "Gambar data terproyeksi dalam bujur dan lintang, seperti garis pantai.",
+        SettingsKey::ProjectionNative => "Asli (SRK data)",
+        SettingsKey::ProjectionLonLat => "Bujur / lintang",
+        SettingsKey::ProjectionHover => "Tempat peta panas data terproyeksi digambar. Garis pantai pas dalam bujur / lintang; bola selalu memakai SRK data.",
         SettingsKey::Coastlines => "Garis Pantai",
         SettingsKey::CoastlinesHover => {
             "Tampilkan garis pantai Natural Earth di atas plot geografis."

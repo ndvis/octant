@@ -104,8 +104,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Abtastwerte nach ihrem Gradienten schattieren, damit Fronten und Kanten Form erhalten"
         }
-        SettingsKey::Reproject => "In Länge/Breite umprojizieren",
-        SettingsKey::ReprojectHover => "Projizierte Daten in geografischer Länge und Breite zeichnen, wie die Küstenlinien.",
+        SettingsKey::ProjectionNative => "Nativ (KBS der Daten)",
+        SettingsKey::ProjectionLonLat => "Länge / Breite",
+        SettingsKey::ProjectionHover => "Worin Heatmaps projizierter Daten gezeichnet werden. Küstenlinien passen in Länge / Breite; die Kugel nutzt immer das KBS der Daten.",
         SettingsKey::Coastlines => "Küstenlinien",
         SettingsKey::CoastlinesHover => "Natural-Earth-Küstenlinien über geografische Plots legen.",
         SettingsKey::ResetCoastlineColor => "zurücksetzen",

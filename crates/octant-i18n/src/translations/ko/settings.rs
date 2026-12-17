@@ -96,8 +96,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "샘플을 기울기에 따라 음영 처리하여 앞면과 가장자리에 입체감을 줍니다"
         }
-        SettingsKey::Reproject => "경위도로 재투영",
-        SettingsKey::ReprojectHover => "투영된 데이터를 해안선과 같은 경도와 위도로 그립니다.",
+        SettingsKey::ProjectionNative => "기본 (데이터의 좌표계)",
+        SettingsKey::ProjectionLonLat => "경도 / 위도",
+        SettingsKey::ProjectionHover => "투영된 데이터의 히트맵을 무엇으로 그릴지 정합니다. 해안선은 경도 / 위도에서 맞습니다. 구는 항상 데이터의 좌표계를 씁니다.",
         SettingsKey::Coastlines => "해안선",
         SettingsKey::CoastlinesHover => "지리 플롯 위에 Natural Earth 해안선을 겹쳐 표시합니다.",
         SettingsKey::ResetCoastlineColor => "초기화",

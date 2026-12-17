@@ -246,3 +246,23 @@ fn every_family_s_key_names_its_colormap() {
         assert_eq!(vocab.colormap(&key), Resolution::Resolved(id), "{key}");
     }
 }
+
+#[test]
+fn set_projection_takes_the_selects_choices_only() {
+    use crate::app::reprojection::DisplayProjection;
+    let (mut app, _) = memory_app();
+    let native = AppAction::SetProjection {
+        projection: "Native".into(),
+    };
+    assert_eq!(app.dispatch(native), Ok(Done::ProjectionSet));
+    assert_eq!(app.display_projection, DisplayProjection::Native);
+    let bad = AppAction::SetProjection {
+        projection: "robinson".into(),
+    };
+    let refused = Failure::NoValue {
+        dim: "proj".into(),
+        value: "robinson".into(),
+    };
+    assert_eq!(app.dispatch(bad), Err(refused));
+    assert_eq!(app.display_projection, DisplayProjection::Native);
+}

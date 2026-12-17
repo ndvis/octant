@@ -274,3 +274,28 @@ fn a_multiscale_plot_s_link_names_level_0() {
         "level 0's whole extent: {link}"
     );
 }
+
+#[test]
+fn the_projection_applies_after_coastlines_and_before_the_view() {
+    let link = "?src=https://x.org/soil.icechunk&var=ocs&view=0..1,0..1&proj=native\
+                &coastlines=on&plot=heatmap";
+    let actions = parse_share(link).unwrap_or_default();
+    let at = |f: fn(&AppAction) -> bool| actions.iter().position(f);
+    let projection = at(|a| matches!(a, AppAction::SetProjection { .. }));
+    let coastlines = at(|a| matches!(a, AppAction::SetCoastlines { .. }));
+    let view = at(|a| matches!(a, AppAction::SetView { .. }));
+    assert!(coastlines < projection && projection < view, "{actions:?}");
+    let set = actions.get(projection.unwrap_or(0));
+    assert_eq!(
+        set,
+        Some(&AppAction::SetProjection {
+            projection: "native".into()
+        })
+    );
+    // `proj` is no dimension.
+    assert!(
+        !actions
+            .iter()
+            .any(|a| matches!(a, AppAction::SetDim { .. }))
+    );
+}

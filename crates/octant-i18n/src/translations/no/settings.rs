@@ -102,8 +102,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Skyggelegg prøvene etter gradienten slik at fronter og kanter får form"
         }
-        SettingsKey::Reproject => "Reprojiser til lengde/bredde",
-        SettingsKey::ReprojectHover => "Tegn projiserte data i lengde- og breddegrad, som kystlinjene.",
+        SettingsKey::ProjectionNative => "Opprinnelig (dataenes KRS)",
+        SettingsKey::ProjectionLonLat => "Lengde / bredde",
+        SettingsKey::ProjectionHover => "Hva varmekart av projiserte data tegnes i. Kystlinjene passer i lengde / bredde; kulen bruker alltid dataenes KRS.",
         SettingsKey::Coastlines => "Kystlinjer",
         SettingsKey::CoastlinesHover => "Legg Natural Earth-kystlinjer over geografiske plott.",
         SettingsKey::ResetCoastlineColor => "tilbakestill",

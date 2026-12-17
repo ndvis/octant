@@ -98,8 +98,9 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::LightingHover => {
             "Shade samples by their gradient so fronts and edges gain shape"
         }
-        SettingsKey::Reproject => "Reproject to lon/lat",
-        SettingsKey::ReprojectHover => "Draw projected data in longitude and latitude, where the coastlines are.",
+        SettingsKey::ProjectionNative => "Native (the data's CRS)",
+        SettingsKey::ProjectionLonLat => "Longitude / latitude",
+        SettingsKey::ProjectionHover => "What heatmaps of projected data are drawn in. Coastlines line up in longitude / latitude; the sphere always uses the data's CRS.",
         SettingsKey::Coastlines => "Coastlines",
         SettingsKey::CoastlinesHover => "Overlay Natural Earth coastlines on geographic plots.",
         SettingsKey::ResetCoastlineColor => "reset",

@@ -108,8 +108,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Varjosta näytteet gradientin mukaan, jotta rintamat ja reunat saavat muotoa"
         }
-        SettingsKey::Reproject => "Uudelleenprojisoi pituus- ja leveysasteisiin",
-        SettingsKey::ReprojectHover => "Piirrä projisoitu data pituus- ja leveysasteina, kuten rantaviivat.",
+        SettingsKey::ProjectionNative => "Natiivi (datan koordinaattijärjestelmä)",
+        SettingsKey::ProjectionLonLat => "Pituus / leveys",
+        SettingsKey::ProjectionHover => "Missä projisoidun datan lämpökartat piirretään. Rantaviivat osuvat kohdalleen pituus- ja leveysasteissa; pallo käyttää aina datan koordinaattijärjestelmää.",
         SettingsKey::Coastlines => "Rantaviivat",
         SettingsKey::CoastlinesHover => {
             "Näytä Natural Earth -rantaviivat maantieteellisten kuvaajien päällä."

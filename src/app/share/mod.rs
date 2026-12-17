@@ -9,7 +9,8 @@
 //! dimensions (any other key, `dim.<name>` for one named like a key; `a..b`
 //! a range, since ISO times hold `:`), `step`, `plot`, then how it looks
 //! (`look_actions`):
-//! `cmap`, the composite (`style.rs`), `range` and the colors, `view`,
+//! `cmap`, the composite (`style.rs`), `range` and the colors, `coastlines`,
+//! `proj` (`native`; lon/lat when absent), `view`,
 //! `camera` and `overlay` (repeatable). A Points plot's settings (`points.rs`) apply just
 //! before `plot`. Values are what the actions take:
 //! ISO dates, numbers in the coordinate's units, labels, `#n` positions.
@@ -50,7 +51,7 @@ mod values;
 mod view_tests;
 
 /// Keys that are no dimension; `dim.<key>` names a dimension called so.
-const KEYS: [&str; 27] = [
+const KEYS: [&str; 28] = [
     "src",
     "var",
     "multiscale_level",
@@ -70,6 +71,7 @@ const KEYS: [&str; 27] = [
     "low",
     "high",
     "coastlines",
+    "proj",
     "view",
     "camera",
     "overlay",
@@ -182,6 +184,11 @@ fn look_actions(pairs: &[(String, String)]) -> Vec<AppAction> {
     }
     actions.extend(style::style_action(|key| last(key).cloned()));
     actions.extend(coastlines::coastlines_action(text("coastlines")));
+    // Before the view, whose window is read in what the plot is drawn in.
+    if let Some(projection) = last("proj") {
+        let projection = projection.clone();
+        actions.push(AppAction::SetProjection { projection });
+    }
     if let Some(view) = last("view").and_then(|v| view_action(v)) {
         actions.push(view);
     }

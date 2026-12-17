@@ -10,6 +10,7 @@
 //! shortcut: base layer only (overlays and their tiles keep drawing on the base's
 //! quad), no `MatrixPyramid` (one huge level); overlays are phase 9.
 
+mod display;
 mod globe;
 mod poll;
 mod table;
@@ -25,6 +26,7 @@ use std::sync::{Arc, mpsc};
 use crate::data::crs::lut::{GeoBounds, SourceLut};
 use crate::data::crs::projection::Projection;
 
+pub use display::DisplayProjection;
 pub use globe::GlobeTable;
 pub(crate) use poll::{coastline_for, heatmap_for, sphere_for};
 pub use table::{DataEdges, DisplayTable};

@@ -106,8 +106,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Затенять выборки по градиенту, чтобы фронты и края обретали форму"
         }
-        SettingsKey::Reproject => "Перепроецировать в долготу/широту",
-        SettingsKey::ReprojectHover => "Рисовать проецированные данные в долготе и широте, как береговые линии.",
+        SettingsKey::ProjectionNative => "Исходная (СК данных)",
+        SettingsKey::ProjectionLonLat => "Долгота / широта",
+        SettingsKey::ProjectionHover => "В чём рисуются тепловые карты проецированных данных. Береговые линии совпадают в долготе / широте; сфера всегда использует СК данных.",
         SettingsKey::Coastlines => "Береговые линии",
         SettingsKey::CoastlinesHover => {
             "Накладывать береговые линии Natural Earth на географические графики."

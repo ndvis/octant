@@ -80,8 +80,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::Lighting => "光照",
         SettingsKey::LightingHover => "按梯度为采样点着色，使前缘和边缘更有立体感",
-        SettingsKey::Reproject => "重投影到经纬度",
-        SettingsKey::ReprojectHover => "以经纬度绘制投影数据，与海岸线一致。",
+        SettingsKey::ProjectionNative => "原生（数据的坐标参考系）",
+        SettingsKey::ProjectionLonLat => "经度 / 纬度",
+        SettingsKey::ProjectionHover => "投影数据的热图以何种方式绘制。海岸线在经度 / 纬度中对齐；球体始终使用数据的坐标参考系。",
         SettingsKey::Coastlines => "海岸线",
         SettingsKey::CoastlinesHover => "在地理图上叠加 Natural Earth 海岸线。",
         SettingsKey::ResetCoastlineColor => "重置",

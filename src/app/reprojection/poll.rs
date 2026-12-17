@@ -51,7 +51,7 @@ impl OctantApp {
     /// The reprojection the base layer's plot needs: a heatmap of one level on a
     /// regular grid, whose CRS resolved as projected, with known cell edges.
     pub(crate) fn wanted_reprojection(&self, plot_type: PlotType) -> Option<ReprojectionKey> {
-        if !self.reproject {
+        if !self.display_projection.reprojects(plot_type) {
             return None;
         }
         let crs = self.projected_crs(plot_type)?;
