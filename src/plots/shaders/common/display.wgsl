@@ -1,7 +1,9 @@
 // Display projections drawn on the GPU (`plots/display_projection.rs` is the
 // CPU mirror the hover and table builders use; keep the two in step): 0
 // lon/lat, 1 Equal Earth (WGS 84 ellipsoid, EPSG:8857), 2 Robinson and 3
-// Mollweide (spherical, as PROJ), with the equatorial radius as 1.
+// Mollweide (spherical, as PROJ), 4 Orthographic on the sphere around
+// `centre` (lon, lat in radians; ignored by the others), with the equatorial
+// radius as 1.
 // Display x/y in Earth radii, lon/lat in radians. Results carry `z` = 1 where
 // valid, 0 off the projection's world.
 
@@ -111,9 +113,20 @@ fn display_half_world(kind: u32) -> f32 {
 }
 
 // Display x/y of lon/lat `ll` (radians).
-fn display_forward(kind: u32, ll: vec2<f32>) -> vec3<f32> {
+fn display_forward(kind: u32, centre: vec2<f32>, ll: vec2<f32>) -> vec3<f32> {
     let lam = ll.x;
     let phi = ll.y;
+    if (kind == 4u) {
+        let dl = lam - centre.x;
+        let sp0 = sin(centre.y);
+        let cp0 = cos(centre.y);
+        let sp = sin(phi);
+        let cp_cd = cos(phi) * cos(dl);
+        let cos_c = sp0 * sp + cp0 * cp_cd;
+        let x = cos(phi) * sin(dl);
+        let y = cp0 * sp - sp0 * cp_cd;
+        return vec3<f32>(x, y, select(0.0, 1.0, cos_c >= 0.0));
+    }
     if (kind == 1u) {
         let sbeta = clamp(eqe_q(sin(phi)) / EQE_QP, -1.0, 1.0);
         let t = asin(EQE_M * sbeta);
@@ -147,9 +160,27 @@ fn display_forward(kind: u32, ll: vec2<f32>) -> vec3<f32> {
 }
 
 // Lon/lat (radians) of display x/y `xy`; `z` = 0 off the projection's world.
-fn display_inverse(kind: u32, xy: vec2<f32>) -> vec3<f32> {
+fn display_inverse(kind: u32, centre: vec2<f32>, xy: vec2<f32>) -> vec3<f32> {
     let x = xy.x;
     let y = xy.y;
+    if (kind == 4u) {
+        // With c = asin ρ: sin c = ρ and cos c = sqrt(1 - ρ²), so ρ cancels out.
+        let r2 = dot(xy, xy);
+        if (r2 > 1.0) {
+            return vec3<f32>(0.0);
+        }
+        if (r2 < 1e-14) {
+            return vec3<f32>(centre, 1.0);
+        }
+        let cos_c = sqrt(1.0 - r2);
+        let sp0 = sin(centre.y);
+        let cp0 = cos(centre.y);
+        let phi = asin(clamp(cos_c * sp0 + y * cp0, -1.0, 1.0));
+        let lam = centre.x + atan2(x, cp0 * cos_c - y * sp0);
+        // Back within ±π, where the table's longitudes are.
+        let wrapped = lam - 2.0 * DP_PI * floor((lam + DP_PI) / (2.0 * DP_PI));
+        return vec3<f32>(wrapped, phi, 1.0);
+    }
     if (kind == 1u) {
         let ey = y / EQE_RQDA;
         if (abs(ey) > EQE_MAX_Y) {

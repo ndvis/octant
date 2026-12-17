@@ -34,7 +34,7 @@ fn the_projection_applies_before_the_plot_and_the_view() {
 
 #[test]
 fn a_reprojected_link_leaves_out_its_view() {
-    for proj in ["robinson", "EPSG:8857"] {
+    for proj in ["robinson", "EPSG:8857", "orthographic,10,50"] {
         let link = format!("?src=https://x.org/a&var=t&proj={proj}&view=1..2,3..4");
         let actions = parse_share(&link).unwrap_or_default();
         let set = AppAction::SetProjection {

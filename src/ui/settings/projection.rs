@@ -75,6 +75,7 @@ fn name(p: &DisplayProjection) -> &str {
         DisplayProjection::EqualEarth => tr(K::ProjectionEqualEarth),
         DisplayProjection::Robinson => tr(K::ProjectionRobinson),
         DisplayProjection::Mollweide => tr(K::ProjectionMollweide),
+        DisplayProjection::Orthographic => tr(K::ProjectionOrthographic),
         DisplayProjection::Custom(c) => cut(&c.input),
     }
 }

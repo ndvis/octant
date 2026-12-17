@@ -42,18 +42,28 @@ pub struct Mapping {
 impl Mapping {
     /// `key`'s mapping; `None` when a proj string does not read.
     pub fn new(key: &ReprojectionKey) -> Option<Self> {
-        let display = match key.display.as_deref() {
-            None => Display::LonLat,
-            Some(proj4) => match gpu_display(proj4) {
-                Some(gpu) => Display::Gpu(gpu),
-                None => Display::Cpu(Projection::from_proj4(proj4)?),
-            },
-        };
         Some(Self {
             source: Projection::from_proj4(&key.proj4)?,
-            display,
+            display: display_of(key.display.as_deref())?,
             wrap_west: key.geographic.then_some(key.edges.left),
             same_lon_lat: &*key.proj4 == super::display::WGS84_PROJ4,
+        })
+    }
+
+    /// This mapping in another display (`ReprojectionKey::display`), the
+    /// data's CRS kept rather than read again (every frame of a globe's turn).
+    pub fn with_display(&self, display: Option<&str>) -> Option<Self> {
+        let Self {
+            source,
+            display: _,
+            wrap_west,
+            same_lon_lat,
+        } = self;
+        Some(Self {
+            source: source.clone(),
+            display: display_of(display)?,
+            wrap_west: *wrap_west,
+            same_lon_lat: *same_lon_lat,
         })
     }
 
@@ -82,6 +92,15 @@ impl Mapping {
     pub fn display_box(&self, geo: GeoBounds) -> Option<GeoBounds> {
         if self.lon_lat_display() {
             return Some(geo);
+        }
+        // The whole hemisphere, whatever the data covers: its centre is the
+        // quad's, so turning the globe keeps the box (and the table) as it is.
+        if let Some(GpuDisplay::Orthographic { .. }) = self.gpu() {
+            let disc = [-1.0, 1.0];
+            return Some(GeoBounds {
+                lon: disc,
+                lat: disc,
+            });
         }
         let to_display = |lon, lat| self.display_xy(lon, lat);
         let (x, y) = crate::data::crs::lut::sampled_box(geo.lon, geo.lat, BOX_SAMPLES, to_display)?;
@@ -128,6 +147,19 @@ impl Mapping {
     }
 }
 
+/// The display a key's proj string names; `None` when it does not read.
+fn display_of(display: Option<&str>) -> Option<Display> {
+    let Some(proj4) = display else {
+        return Some(Display::LonLat);
+    };
+    Some(
+        match gpu_display(proj4).or_else(|| super::ortho::gpu_display(proj4)) {
+            Some(gpu) => Display::Gpu(gpu),
+            None => Display::Cpu(Projection::from_proj4(proj4)?),
+        },
+    )
+}
+
 /// The GPU display a preset's proj string names.
 fn gpu_display(proj4: &str) -> Option<GpuDisplay> {
     use super::DisplayProjection as D;
@@ -135,6 +167,6 @@ fn gpu_display(proj4: &str) -> Option<GpuDisplay> {
         D::EqualEarth => Some(GpuDisplay::EqualEarth),
         D::Robinson => Some(GpuDisplay::Robinson),
         D::Mollweide => Some(GpuDisplay::Mollweide),
-        D::Native | D::LonLat | D::Custom(_) => None,
+        D::Native | D::LonLat | D::Orthographic | D::Custom(_) => None,
     }
 }

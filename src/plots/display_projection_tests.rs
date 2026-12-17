@@ -78,7 +78,7 @@ fn the_mirror_matches_proj() {
         let tol = match d {
             G::Robinson => 1e-4,
             G::EqualEarth => 1e-7,
-            G::Mollweide => 1e-9,
+            G::Mollweide | G::Orthographic { .. } => 1e-9,
         };
         assert!(
             (back.0 - lon).abs() < tol && (back.1 - lat).abs() < tol,
@@ -185,7 +185,7 @@ fn the_shader_draws_what_the_mirror_computes() {
                 [lon.to_radians(), lat.to_radians(), x as f32, y as f32]
             })
             .collect();
-        let out = super::display_projection_gpu::run(&device, &queue, d.kind(), &input);
+        let out = super::display_projection_gpu::run(&device, &queue, d.kind(), d.centre(), &input);
         let half_world = d.forward(180.0, 0.0).map_or(0.0, |(x, _)| x as f32);
         for (k, (o, i)) in out.chunks(7).zip(input.chunks(4)).enumerate() {
             let [fx, fy, fok, lon, lat, iok, hw] =

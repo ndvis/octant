@@ -115,6 +115,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
         SettingsKey::ProjectionFailed => "Les données n'ont pas pu être placées dans cette projection : elles sont dessinées comme avant.",
+        SettingsKey::ProjectionOrthographic => "Orthographique (glisser pour tourner)",
         SettingsKey::ProjectionCustom => "Personnalisée...",
         SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 ou WKT, puis Entrée",
         SettingsKey::ProjectionCustomUnknown => "Ni un code EPSG, ni une chaîne proj, ni du WKT",

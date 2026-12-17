@@ -101,7 +101,7 @@ fn switching_gpu_displays_keeps_the_heatmap_renderer() {
     let Some(matrix) = app.layers.base.data.matrix.as_ref() else {
         panic!("no matrix");
     };
-    let heatmap = std::sync::Arc::new(super::poll::heatmap_for(&rs, matrix, Some(&r)));
+    let heatmap = std::sync::Arc::new(super::heatmap_for(&rs, matrix, Some(&r)));
     let key = ReprojectionKey {
         display: D::Robinson.proj4(),
         ..r.key.clone()

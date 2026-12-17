@@ -100,6 +100,12 @@ impl OctantApp {
     /// own refusals).
     pub(crate) fn choose_projection(&mut self, text: &str) -> Result<(), Refusal> {
         let text = text.trim();
+        if let Some(centre) = super::ortho::centre_of(text) {
+            // Centred first, so the pick (which closes the field) keeps it.
+            self.choose_orthographic(Some(centre));
+            self.pick_projection(DisplayProjection::Orthographic);
+            return Ok(());
+        }
         if let Some(preset) = DisplayProjection::from_id(text) {
             self.pick_projection(preset);
             return Ok(());
@@ -133,6 +139,10 @@ impl OctantApp {
                 input.open = true;
                 input.text = custom.input.to_string();
                 self.use_custom(custom);
+            }
+            DisplayProjection::Orthographic => {
+                input.open = false;
+                self.choose_orthographic(None);
             }
             preset => {
                 input.open = false;

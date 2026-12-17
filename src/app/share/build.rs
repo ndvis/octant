@@ -85,7 +85,7 @@ impl OctantApp {
         let lon_lat =
             self.display_projection == crate::app::reprojection::DisplayProjection::LonLat;
         if self.projection_offered(sel.plot_type) && !lon_lat {
-            pair(&mut q, "proj", self.display_projection.id());
+            pair(&mut q, "proj", &self.display_id());
         }
         self.points_pairs(sel.plot_type, &mut q);
         if let Some(view) = self.view_value(sel) {

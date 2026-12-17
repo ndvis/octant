@@ -147,3 +147,35 @@ fn uniform_layouts_match_wgsl() {
         assert_eq!(wgsl_size(shader, name), size, "{shader} {name}");
     }
 }
+
+/// The heatmap's uniforms match `heatmap.wgsl` `Uniforms` (`quad` then
+/// `color`) in size, and its quad fields `QuadUniforms` field by field.
+#[test]
+fn heatmap_uniform_offsets_match_wgsl() {
+    use super::quad::HeatmapUniforms as U;
+    use std::mem::{offset_of, size_of};
+    let quad_rust = [
+        ("pan", offset_of!(U, pan)),
+        ("zoom", offset_of!(U, zoom)),
+        ("coord_mode", offset_of!(U, coord_mode)),
+        ("aspect_scale", offset_of!(U, aspect_scale)),
+        ("width", offset_of!(U, width)),
+        ("height", offset_of!(U, height)),
+        ("tile_bounds", offset_of!(U, tile_bounds)),
+        ("lut_size_x", offset_of!(U, lut_size_x)),
+        ("lut_size_y", offset_of!(U, lut_size_y)),
+        ("display", offset_of!(U, display)),
+        ("_pad1", offset_of!(U, _pad1)),
+        ("display_box", offset_of!(U, display_box)),
+        ("table_box", offset_of!(U, table_box)),
+        ("display_centre", offset_of!(U, display_centre)),
+        ("slice", offset_of!(U, slice)),
+    ]
+    .map(|(n, o)| (n.to_string(), o));
+    let (_, quad_wgsl) = wgsl_layout("heatmap", "QuadUniforms");
+    assert_eq!(quad_wgsl, quad_rust, "heatmap QuadUniforms");
+    let (size, members) = wgsl_layout("heatmap", "Uniforms");
+    let color = ("color".to_string(), offset_of!(U, color));
+    assert_eq!(members, vec![("quad".to_string(), 0), color]);
+    assert_eq!(size, size_of::<U>());
+}
