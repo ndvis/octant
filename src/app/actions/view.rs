@@ -41,5 +41,6 @@ impl OctantApp {
         let even = self.layers.base.data.matrix.as_ref();
         self.effective_canvas_plot_type() == PlotType::Heatmap
             && even.is_some_and(|m| matches!(m.grid.render_coord_mode(), 0 | 1))
+            && self.base_reprojection().is_none()
     }
 }

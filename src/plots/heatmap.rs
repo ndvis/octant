@@ -1,6 +1,7 @@
 pub use super::quad::HeatmapUniforms;
 use super::quad::{
-    FULL_TILE, QUAD_INDICES, coord_lut, coord_lut_buffer, data_buffer, quad_buffers, quad_pipeline,
+    COORD_MODE_REPROJECTED, FULL_TILE, QUAD_INDICES, coord_lut, coord_lut_buffer, data_buffer,
+    quad_buffers, quad_pipeline,
 };
 
 use std::sync::RwLock;
@@ -53,6 +54,8 @@ pub struct HeatmapRenderer {
     lut_size_x: AtomicU32,
     lut_size_y: AtomicU32,
     tile_bounds: RwLock<[f32; 4]>,
+    /// Drawn in lon/lat through a table in its coordinate buffers (`new_reprojected`).
+    reprojected: bool,
 }
 
 impl HeatmapRenderer {
@@ -84,12 +87,30 @@ impl HeatmapRenderer {
         coord_y: Option<&[f32]>,
     ) -> Self {
         let has_coords = coord_x.is_some() || coord_y.is_some();
-        let (coord_x, lut_size_x) =
-            coord_lut_buffer(device, "Heatmap Coord X", coord_x, width, has_coords);
-        let (coord_y, lut_size_y) =
-            coord_lut_buffer(device, "Heatmap Coord Y", coord_y, height, has_coords);
+        let x = coord_lut_buffer(device, "Heatmap Coord X", coord_x, width, has_coords);
+        let y = coord_lut_buffer(device, "Heatmap Coord Y", coord_y, height, has_coords);
+        let mode = if has_coords { 2 } else { 0 };
+        Self::assemble(
+            device,
+            target_format,
+            matrix_data,
+            [width, height],
+            [x, y],
+            mode,
+        )
+    }
+
+    /// The renderer over its coordinate buffers and their lookup sizes.
+    pub(super) fn assemble(
+        device: &wgpu::Device,
+        target_format: wgpu::TextureFormat,
+        matrix_data: &[f32],
+        [width, height]: [usize; 2],
+        [(coord_x, lut_size_x), (coord_y, lut_size_y)]: [(wgpu::Buffer, u32); 2],
+        coord_mode: u32,
+    ) -> Self {
         let uniforms = HeatmapUniforms {
-            coord_mode: if has_coords { 2 } else { 0 },
+            coord_mode,
             width: width.max(1) as u32,
             height: height.max(1) as u32,
             lut_size_x,
@@ -120,6 +141,7 @@ impl HeatmapRenderer {
             lut_size_x: AtomicU32::new(lut_size_x),
             lut_size_y: AtomicU32::new(lut_size_y),
             tile_bounds: RwLock::new(FULL_TILE),
+            reprojected: coord_mode == COORD_MODE_REPROJECTED,
         }
     }
 
@@ -140,7 +162,10 @@ impl HeatmapRenderer {
         let uniforms = HeatmapUniforms {
             pan,
             zoom,
-            coord_mode,
+            coord_mode: match self.reprojected {
+                true => COORD_MODE_REPROJECTED,
+                false => coord_mode,
+            },
             aspect_scale,
             width: self.width.load(Ordering::Relaxed),
             height: self.height.load(Ordering::Relaxed),

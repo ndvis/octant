@@ -233,6 +233,7 @@ impl OctantApp {
     ) {
         let canvas_plot_type = self.effective_canvas_plot_type();
         self.release_idle_oit_frames(canvas_plot_type);
+        self.poll_reprojection(ui.ctx(), canvas_plot_type);
 
         let view = super::paint_layer::CanvasView {
             canvas_rect,

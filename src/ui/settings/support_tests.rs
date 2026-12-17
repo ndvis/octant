@@ -312,3 +312,42 @@ fn axis_ticks_and_grid_lines_are_for_2d_plots() {
         );
     }
 }
+
+#[test]
+fn reprojected_heatmap_offers_coastlines_setting() {
+    use crate::app::reprojection::{DataEdges, Reprojection, ReprojectionKey};
+    use crate::data::crs::CrsRef;
+    use crate::data::{DatasetMetadata, VariableInfo};
+    use std::sync::Arc;
+
+    let mut app = crate::app::OctantApp::default();
+    let var = VariableInfo {
+        crs: Some(CrsRef::Epsg(32636)),
+        ..Default::default()
+    };
+    let meta = DatasetMetadata {
+        variables: vec![var],
+        ..Default::default()
+    };
+    app.layers.base.selection_mut().metadata = Some(meta);
+    app.layers.base.selection_mut().variable_idx = 0;
+    app.layers.base.selection_mut().plot_type = PlotType::Heatmap;
+    assert!(!app.plot_is_geographic());
+    assert_eq!(PlotState::of(&app).support().coastlines, Support::No);
+
+    let key = ReprojectionKey {
+        proj4: "+proj=utm +zone=36 +datum=WGS84 +units=m +no_defs".into(),
+        edges: DataEdges {
+            left: 300_000.0,
+            right: 409_800.0,
+            top: 5_600_040.0,
+            bottom: 5_490_240.0,
+        },
+    };
+    let reproj = Reprojection::build(key, [16, 16]).unwrap_or_else(|| panic!("no reprojection"));
+    app.layers.base.data.reprojection.ready = Some(Arc::new(reproj));
+    assert_eq!(PlotState::of(&app).support().coastlines, Support::Yes);
+
+    app.layers.base.selection_mut().plot_type = PlotType::Surface;
+    assert_eq!(PlotState::of(&app).support().coastlines, Support::No);
+}

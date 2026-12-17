@@ -13,7 +13,8 @@ var<storage, read> data_buffer: array<f32>;
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    if (outside_quad(in.uv)) {
+    let sample_uv = quad_sample_uv(in.uv);
+    if (sample_uv.x < 0.0) {
         discard;
     }
     let q = uniforms.quad;
@@ -21,13 +22,13 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     var cell_index: u32;
     if (q.coord_mode == 4u || q.coord_mode == 5u) {
         let total_elements = max(q.width, 1u) * max(q.height, 1u);
-        let lon = (in.uv.x - 0.5) * 6.2831853;
-        let lat = (0.5 - in.uv.y) * 3.14159265;
+        let lon = (sample_uv.x - 0.5) * 6.2831853;
+        let lat = (0.5 - sample_uv.y) * 3.14159265;
         let nside = healpix_nside(total_elements);
         let pix = healpix_ang2pix(nside, lon, lat, q.coord_mode == 5u);
         cell_index = min(pix, min(total_elements, len) - 1u);
     } else {
-        cell_index = quad_cell(in.uv, len);
+        cell_index = quad_cell(sample_uv, len);
     }
 
     let eval_color = evaluate_plot_color(data_buffer[cell_index], uniforms.color);

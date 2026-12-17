@@ -136,7 +136,9 @@ impl OctantApp {
         // the quad or globe, as tiles do; coordinate lookups (2) and HEALPix don't.
         let grid = &base.data.matrix.as_ref()?.grid;
         let regular = match plot_type {
-            PlotType::Heatmap => matches!(grid.render_coord_mode(), 0 | 1),
+            PlotType::Heatmap => {
+                matches!(grid.render_coord_mode(), 0 | 1) && self.base_reprojection().is_none()
+            }
             PlotType::Sphere => matches!(grid.sphere_coord_mode(), 0 | 1),
             _ => false,
         };

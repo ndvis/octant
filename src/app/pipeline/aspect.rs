@@ -124,6 +124,11 @@ impl OctantApp {
         {
             return 2.0;
         }
+        // Drawn in lon/lat: degrees of longitude to degrees of latitude.
+        if let Some(r) = self.base_reprojection() {
+            let [lon, lat] = [r.bounds.lon, r.bounds.lat];
+            return ((lon[1] - lon[0]) / (lat[1] - lat[0]).max(1e-9)).max(0.001) as f32;
+        }
         let (w, h) = self.active_data_dimensions_2d();
         let pixels = w as f32 / (h as f32).max(1.0);
         (pixels * self.pixel_aspect_2d()).max(0.001)

@@ -121,9 +121,17 @@ fn line_profile_len(app: &OctantApp, matrix: &MatrixData) -> usize {
 }
 
 fn resolve_2d_plot_axis_info(app: &OctantApp, matrix: &MatrixData) -> AxisTuple {
-    if matrix.grid.is_healpix() {
-        let x_bounds = (-180.0, 180.0);
-        let y_bounds = (-90.0, 90.0);
+    // HEALPix and reprojected heatmaps are drawn in lon/lat.
+    let lon_lat = match app.base_reprojection() {
+        Some(r) => Some((r.bounds.lon, r.bounds.lat)),
+        None => matrix
+            .grid
+            .is_healpix()
+            .then_some(([-180.0, 180.0], [-90.0, 90.0])),
+    };
+    if let Some((lon, lat)) = lon_lat {
+        let x_bounds = (lon[0], lon[1]);
+        let y_bounds = (lat[0], lat[1]);
         let x_title = tr(HoverKey::LongitudeDegrees).to_string();
         let y_title = tr(HoverKey::LatitudeDegrees).to_string();
         // Units mark the axes as degrees, for degree tick steps in any language.

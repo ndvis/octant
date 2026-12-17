@@ -137,6 +137,9 @@ fn hit_2d_grid(
     let (nx, ny) = transform_2d.screen_to_norm(hover_pos);
     // Nothing is read where the slicer cuts the heatmap away.
     let is_inside = rect.contains(hover_pos) && app.plot_configs.slice.keeps_uv(nx, ny);
+    if let Some(r) = app.base_reprojection() {
+        return hit_reprojected(r, (nx, ny), is_inside);
+    }
     let (orig_w, orig_h) = if let Some(pyr) = &app.layers.base.data.pyramid {
         (pyr.original_width, pyr.original_height)
     } else {
@@ -150,6 +153,22 @@ fn hit_2d_grid(
         None
     };
     HitResult::norm_2d(nx, ny, is_inside, geo_coords)
+}
+
+/// The cell under a point of a heatmap drawn in lon/lat: the data's u/v there,
+/// exactly through its CRS, and the pointer's lon/lat.
+fn hit_reprojected(
+    r: &crate::app::reprojection::Reprojection,
+    quad: (f32, f32),
+    is_inside: bool,
+) -> HitResult {
+    let (lon, lat) = r.lon_lat(quad);
+    let Some((u, v)) = r.data_uv(quad) else {
+        return HitResult::invalid();
+    };
+    let on_data = (0.0..=1.0).contains(&u) && (0.0..=1.0).contains(&v);
+    let geo = Some((lat as f32, lon as f32));
+    HitResult::norm_2d(u, v, is_inside && on_data, geo)
 }
 
 pub fn resolve_hit_coordinates(
@@ -219,8 +238,12 @@ pub fn resolve_target_screen_pos(
             } else {
                 (matrix.width, matrix.height)
             };
-            let (u_c, v_c) = matrix.grid.cell_center_norm(px, py, orig_w, orig_h);
-            Some(transform_2d.norm_to_screen(u_c, v_c))
+            let centre = matrix.grid.cell_center_norm(px, py, orig_w, orig_h);
+            let (u, v) = match app.base_reprojection() {
+                Some(r) => r.quad_uv(centre)?,
+                None => centre,
+            };
+            Some(transform_2d.norm_to_screen(u, v))
         }
         _ => None,
     }
