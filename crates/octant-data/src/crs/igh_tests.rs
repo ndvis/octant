@@ -167,3 +167,37 @@ fn igh_this_port_cannot_read_is_unsupported() {
         Resolution::Unsupported("igh with another unit or ellipsoid".into())
     );
 }
+
+#[test]
+fn soilgrids_esri_wkt1_resolves_to_projected_igh() {
+    let wkt = concat!(
+        r#"PROJCS["Homolosine",GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984","#,
+        r#"SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],"#,
+        r#"UNIT["Degree",0.0174532925199433]],PROJECTION["Goode_Homolosine"],"#,
+        r#"PARAMETER["False_Easting",0.0],PARAMETER["False_Northing",0.0],"#,
+        r#"PARAMETER["Central_Meridian",0.0],PARAMETER["Option",1.0],UNIT["Meter",1.0]]"#,
+    );
+    let attrs = HashMap::from([("crs_wkt".to_string(), wkt.to_string())]);
+    let dims = ["y".to_string(), "x".to_string()];
+    let found = discover(&attrs, &dims);
+    assert_eq!(found, Some(CrsRef::Wkt(wkt.into())));
+    let Some(crs) = found else { return };
+    let Resolution::Ready(crs) = resolve(&crs) else {
+        panic!("{:?}", resolve(&crs));
+    };
+    assert_eq!(
+        (crs.geographic, crs.unit, crs.north_up),
+        (false, "m", false)
+    );
+    // Uninterrupted (Option 0) or missing Option must not be misread as interrupted Goode.
+    let uninterrupted = wkt.replace("PARAMETER[\"Option\",1.0]", "PARAMETER[\"Option\",0.0]");
+    assert!(matches!(
+        resolve(&CrsRef::Wkt(uninterrupted.into())),
+        Resolution::Unsupported(_)
+    ));
+    let no_option = wkt.replace("PARAMETER[\"Option\",1.0],", "");
+    assert!(matches!(
+        resolve(&CrsRef::Wkt(no_option.into())),
+        Resolution::Unsupported(_)
+    ));
+}

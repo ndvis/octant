@@ -28,6 +28,8 @@ impl OctantApp {
         if current == wanted.as_ref() {
             return;
         }
+        slot.view = None;
+        slot.view_seen = None;
         let mut changed = slot.ready.take().is_some();
         if let Some(key) = wanted {
             changed |= advance(slot, key, ctx);
@@ -42,19 +44,10 @@ impl OctantApp {
     /// The reprojection the base layer's plot needs: a heatmap of one level on a
     /// regular grid, whose CRS resolved as projected, with known cell edges.
     pub(crate) fn wanted_reprojection(&self, plot_type: PlotType) -> Option<ReprojectionKey> {
-        let base = &self.layers.base;
-        let grid = &base.data.matrix.as_ref()?.grid;
-        let one_level = base.data.pyramid.is_none() && !self.is_ome_dataset();
-        if plot_type != PlotType::Heatmap || !one_level || grid.render_coord_mode() > 1 {
+        if !self.reproject {
             return None;
         }
-        let crs = self.layer_variable_info(LayerId::BASE)?.crs.as_ref()?;
-        let Resolution::Ready(crs) = resolve(crs) else {
-            return None;
-        };
-        if crs.geographic {
-            return None;
-        }
+        let crs = self.projected_crs(plot_type)?;
         let (x0, x1) = self.plotted_cell_edges(self.get_spatial_dim_index(0))?;
         let (y0, y1) = self.plotted_cell_edges(self.get_spatial_dim_index(1))?;
         let edges = DataEdges {
@@ -71,6 +64,22 @@ impl OctantApp {
         })
     }
 
+    /// The base layer's CRS when it resolves as projected and a `plot_type` plot
+    /// can be drawn in lon/lat (one-level regular heatmap): then reprojection is offered.
+    pub(crate) fn projected_crs(&self, plot_type: PlotType) -> Option<Arc<crate::data::crs::Crs>> {
+        let base = &self.layers.base;
+        let grid = &base.data.matrix.as_ref()?.grid;
+        let one_level = base.data.pyramid.is_none() && !self.is_ome_dataset();
+        if plot_type != PlotType::Heatmap || !one_level || grid.render_coord_mode() > 1 {
+            return None;
+        }
+        let crs = self.layer_variable_info(LayerId::BASE)?.crs.as_ref()?;
+        match resolve(crs) {
+            Resolution::Ready(crs) if !crs.geographic => Some(crs),
+            _ => None,
+        }
+    }
+
     /// Builds the base layer's heatmap again, through its reprojection if it has one.
     fn rebuild_base_heatmap(&mut self) {
         let Some(rs) = &self.wgpu_render_state else {
@@ -84,7 +93,10 @@ impl OctantApp {
             return;
         };
         let heatmap = heatmap_for(rs, matrix, data.reprojection.ready.as_deref());
-        self.layers.base.renderers.heatmap = Some(Arc::new(heatmap));
+        let renderers = &mut self.layers.base.renderers;
+        renderers.heatmap = Some(Arc::new(heatmap));
+        // Its table changed: the next tile makes a detail renderer over the new one.
+        renderers.detail = None;
     }
 }
 

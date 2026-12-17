@@ -6,7 +6,7 @@
 
 use crate::app::OctantApp;
 use crate::app::block_loading::block_axes;
-use crate::app::detail::SETTLE;
+use crate::app::detail::{SETTLE, settled};
 use crate::app::layers::LayerId;
 use crate::data::OctantBlock;
 use crate::data::VolumeData;
@@ -211,14 +211,8 @@ impl OctantApp {
             return self.wait_for_plotted_block(toggled, colors, now);
         }
         let state = &mut self.layers.base.data.volume_lod;
-        match state.colors {
-            _ if toggled => {}
-            Some((c, since)) if c == colors && now - since >= SETTLE => {}
-            Some((c, since)) if c == colors => return Some(SETTLE - (now - since)),
-            _ => {
-                state.colors = Some((colors, now));
-                return Some(SETTLE);
-            }
+        if !toggled && let Some(wait) = settled(&mut state.colors, colors, now) {
+            return Some(wait);
         }
         let context = state.context;
         let renderer = self.layers.base.renderers.volume_bricked.take();

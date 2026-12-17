@@ -15,6 +15,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ReasonAlwaysBlends => "이 알고리즘은 항상 광선을 따라 혼합합니다.",
         SettingsKey::CloseSettingsHover => "설정 닫기",
         SettingsKey::CloseColorHover => "색상 설정 닫기",
+        SettingsKey::SectionProjection => "투영",
         SettingsKey::SectionOverlays => "오버레이",
         SettingsKey::SectionResolution => "해상도",
         SettingsKey::SectionView => "보기",
@@ -95,6 +96,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "샘플을 기울기에 따라 음영 처리하여 앞면과 가장자리에 입체감을 줍니다"
         }
+        SettingsKey::Reproject => "경위도로 재투영",
+        SettingsKey::ReprojectHover => "투영된 데이터를 해안선과 같은 경도와 위도로 그립니다.",
         SettingsKey::Coastlines => "해안선",
         SettingsKey::CoastlinesHover => "지리 플롯 위에 Natural Earth 해안선을 겹쳐 표시합니다.",
         SettingsKey::ResetCoastlineColor => "초기화",

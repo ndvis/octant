@@ -21,6 +21,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ReasonAlwaysBlends => "Questo algoritmo fonde sempre lungo il raggio.",
         SettingsKey::CloseSettingsHover => "Chiudi impostazioni",
         SettingsKey::CloseColorHover => "Chiudi impostazioni colore",
+        SettingsKey::SectionProjection => "Proiezione",
         SettingsKey::SectionOverlays => "Sovrapposizioni",
         SettingsKey::SectionResolution => "Risoluzione",
         SettingsKey::SectionView => "Vista",
@@ -109,6 +110,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Ombreggia i campioni in base al gradiente, così fronti e bordi acquistano forma"
         }
+        SettingsKey::Reproject => "Riproietta in lon/lat",
+        SettingsKey::ReprojectHover => "Disegna i dati proiettati in longitudine e latitudine, come le linee di costa.",
         SettingsKey::Coastlines => "Linee di costa",
         SettingsKey::CoastlinesHover => {
             "Sovrappone le linee di costa di Natural Earth ai grafici geografici."

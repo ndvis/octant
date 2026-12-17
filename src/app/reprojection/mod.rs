@@ -3,13 +3,21 @@
 //! spans the data's lon/lat box and each fragment reads its cell through a table
 //! (`table.rs`, `quad.wgsl` `table_uv`), so values are never resampled.
 //!
-//! shortcut: one level, no pyramid or detail tiles, base layer only (overlays
-//! keep drawing on the base's quad); multiscale and overlays are phases 4 and 9.
+//! A multiscale plot's detail tiles (`app::detail`) each draw through a small
+//! table of their own over the part of the quad they cover (`tile.rs`), their
+//! window on the plotted level's u/v found from the view (`data_window`).
+//!
+//! shortcut: base layer only (overlays and their tiles keep drawing on the base's
+//! quad), no `MatrixPyramid` (one huge level); overlays are phase 9.
 
 mod poll;
 mod table;
 #[cfg(test)]
 mod table_tests;
+mod tile;
+mod view;
+#[cfg(test)]
+mod view_tests;
 
 use std::sync::{Arc, mpsc};
 
@@ -18,6 +26,7 @@ use crate::data::crs::projection::Projection;
 
 pub(crate) use poll::heatmap_for;
 pub use table::{DataEdges, DisplayTable};
+pub(crate) use tile::sync_detail_heatmap;
 
 /// Nodes of the table.
 #[cfg(not(target_arch = "wasm32"))]
@@ -27,6 +36,9 @@ const NODES: [usize; 2] = SourceLut::NODES;
 /// data worker, at full size, with the zoomed-in tables of phase 5.
 #[cfg(target_arch = "wasm32")]
 const NODES: [usize; 2] = [512, 256];
+
+/// Points per side sampled for the data window under a view (`data_window`).
+const WINDOW_SAMPLES: usize = 17;
 
 /// What a reprojection is built from: the CRS and the plotted data's edges.
 #[derive(Debug, Clone, PartialEq)]
@@ -77,6 +89,34 @@ impl Reprojection {
         Some((u as f32, v as f32))
     }
 
+    /// The data's u and v ranges under fractions `u` × `v` of the quad (from its
+    /// top left), from `WINDOW_SAMPLES`² exact points, clamped to the data; `None`
+    /// when none of them falls on it. Asked once per resting view (detail tiles).
+    pub fn data_window(&self, u: (f64, f64), v: (f64, f64)) -> Option<[(f64, f64); 2]> {
+        let mut lo = [f64::INFINITY; 2];
+        let mut hi = [f64::NEG_INFINITY; 2];
+        let at = |(t0, t1): (f64, f64), k: usize| {
+            t0 + (t1 - t0) * k as f64 / (WINDOW_SAMPLES - 1) as f64
+        };
+        for j in 0..WINDOW_SAMPLES {
+            let vj = at(v, j) as f32;
+            for i in 0..WINDOW_SAMPLES {
+                let Some((du, dv)) = self.data_uv((at(u, i) as f32, vj)) else {
+                    continue;
+                };
+                for (a, d) in [du, dv].into_iter().enumerate() {
+                    lo[a] = lo[a].min(f64::from(d));
+                    hi[a] = hi[a].max(f64::from(d));
+                }
+            }
+        }
+        let axis = |a: usize| {
+            let (l, h) = (lo[a].max(0.0), hi[a].min(1.0));
+            (l < h).then_some((l, h))
+        };
+        Some([axis(0)?, axis(1)?])
+    }
+
     /// The point of the quad over a data u/v; `None` where it has no lon/lat.
     pub fn quad_uv(&self, (u, v): (f32, f32)) -> Option<(f32, f32)> {
         let (x, y) = self.key.edges.xy(f64::from(u), f64::from(v));
@@ -95,4 +135,9 @@ pub struct ReprojectionSlot {
     pending: Option<(ReprojectionKey, mpsc::Receiver<Option<Reprojection>>)>,
     /// A key whose build failed, not tried again.
     failed: Option<ReprojectionKey>,
+    /// The last view table of `ready` and the part of the quad it spans
+    /// (`view.rs`), kept for the heatmaps rebuilt under the same view.
+    view: Option<([f32; 4], DisplayTable)>,
+    /// Last visible quad fraction and egui timestamp, for `detail::SETTLE` debounce.
+    view_seen: Option<([f32; 4], f64)>,
 }

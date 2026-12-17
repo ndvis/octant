@@ -59,8 +59,14 @@ pub(super) fn extract_ifd_attributes(ifd: &ImageFileDirectory) -> HashMap<String
         }
     }
     if let Some(geo) = ifd.geo_key_directory() {
-        // Projected, else geographic; read by `data::crs::discover`.
-        if let Some(code) = geo.epsg_code() {
+        // An embedded ESRI PE WKT names a user-defined projected CRS whose
+        // `epsg_code()` would otherwise fall back to `GeographicTypeGeoKey` (e.g. 4326).
+        // Keep a real `ProjectedCSTypeGeoKey` (not 32767) when present.
+        let has_projected_epsg = geo.projected_type.is_some_and(|c| c != 32767);
+        if !has_projected_epsg && let Some(wkt) = esri_pe_wkt(geo.proj_citation.as_deref()) {
+            attrs.insert("crs_wkt".into(), wkt.into());
+        } else if let Some(code) = geo.epsg_code() {
+            // Projected, else geographic; read by `data::crs::discover`.
             attrs.insert("proj:code".into(), format!("EPSG:{code}"));
         }
         if let Some(ref cit) = geo.citation {
@@ -89,6 +95,13 @@ pub(super) fn extract_ifd_attributes(ifd: &ImageFileDirectory) -> HashMap<String
         attrs.insert("alpha_band".into(), "last".into());
     }
     attrs
+}
+
+/// WKT embedded in `PCSCitationGeoKey` (`"ESRI PE String = PROJCS[...]"`).
+fn esri_pe_wkt(citation: Option<&str>) -> Option<&str> {
+    let (_, wkt) = citation?.split_once("ESRI PE String = ")?;
+    let wkt = wkt.trim().trim_end_matches('|').trim();
+    wkt.contains('[').then_some(wkt)
 }
 
 /// Whether the IFD's last sample is alpha (associated or not).

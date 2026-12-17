@@ -121,11 +121,35 @@ pub(super) fn proj4_param<'a>(proj4: &'a str, key: &str) -> Option<&'a str> {
         .find_map(|tok| tok.strip_prefix('+')?.strip_prefix(key)?.strip_prefix('='))
 }
 
+/// Whether an ESRI WKT1 `Goode_Homolosine` sets `PARAMETER["Option", 1]`
+/// (interrupted over land, i.e. `+proj=igh`; 0 or absent is uninterrupted).
+fn esri_goode_option_is_land(wkt: &str) -> bool {
+    let Some((_, rest)) = wkt.split_once("PARAMETER[\"Option\",") else {
+        return false;
+    };
+    let Some((val, _)) = rest.split_once(']') else {
+        return false;
+    };
+    val.trim().parse::<f64>().is_ok_and(|n| n == 1.0)
+}
+
 /// A WKT without an EPSG code (`discover` reads those as `Epsg`).
 fn from_wkt(wkt: &str) -> Resolution {
     match proj4wkt::wkt_to_projstring(wkt) {
         Ok(proj4) => from_proj4(&proj4),
-        Err(e) => Resolution::Unsupported(e.to_string().into()),
+        Err(e) => {
+            // ESRI WKT1 names Interrupted Goode Homolosine `"Goode_Homolosine"` with Option = 1.
+            if wkt.contains("PROJECTION[\"Goode_Homolosine\"]") && esri_goode_option_is_land(wkt) {
+                let normalized = wkt.replace(
+                    "PROJECTION[\"Goode_Homolosine\"]",
+                    "PROJECTION[\"Interrupted_Goode_Homolosine\"]",
+                );
+                if let Ok(proj4) = proj4wkt::wkt_to_projstring(&normalized) {
+                    return from_proj4(&proj4);
+                }
+            }
+            Resolution::Unsupported(e.to_string().into())
+        }
     }
 }
 

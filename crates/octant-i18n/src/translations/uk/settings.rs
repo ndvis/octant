@@ -17,6 +17,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ReasonAlwaysBlends => "Цей алгоритм завжди змішує вздовж променя.",
         SettingsKey::CloseSettingsHover => "Закрити налаштування",
         SettingsKey::CloseColorHover => "Закрити налаштування кольору",
+        SettingsKey::SectionProjection => "Проєкція",
         SettingsKey::SectionOverlays => "Накладання",
         SettingsKey::SectionResolution => "Роздільність",
         SettingsKey::SectionView => "Вигляд",
@@ -103,6 +104,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Затінювати вибірки за градієнтом, щоб фронти й краї набували форми"
         }
+        SettingsKey::Reproject => "Перепроєктувати в довготу/широту",
+        SettingsKey::ReprojectHover => "Малювати проєктовані дані в довготі й широті, як берегові лінії.",
         SettingsKey::Coastlines => "Берегові лінії",
         SettingsKey::CoastlinesHover => {
             "Накладати берегові лінії Natural Earth на географічні графіки."

@@ -15,6 +15,7 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::ReasonAlwaysBlends => "This algorithm always blends along the ray.",
         SettingsKey::CloseSettingsHover => "Close Settings",
         SettingsKey::CloseColorHover => "Close color settings",
+        SettingsKey::SectionProjection => "Projection",
         SettingsKey::SectionOverlays => "Overlays",
         SettingsKey::SectionResolution => "Resolution",
         SettingsKey::SectionView => "View",
@@ -97,6 +98,8 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::LightingHover => {
             "Shade samples by their gradient so fronts and edges gain shape"
         }
+        SettingsKey::Reproject => "Reproject to lon/lat",
+        SettingsKey::ReprojectHover => "Draw projected data in longitude and latitude, where the coastlines are.",
         SettingsKey::Coastlines => "Coastlines",
         SettingsKey::CoastlinesHover => "Overlay Natural Earth coastlines on geographic plots.",
         SettingsKey::ResetCoastlineColor => "reset",

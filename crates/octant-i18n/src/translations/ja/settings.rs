@@ -17,6 +17,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ReasonAlwaysBlends => "このアルゴリズムは常にレイに沿って合成します。",
         SettingsKey::CloseSettingsHover => "設定を閉じる",
         SettingsKey::CloseColorHover => "色の設定を閉じる",
+        SettingsKey::SectionProjection => "投影",
         SettingsKey::SectionOverlays => "オーバーレイ",
         SettingsKey::SectionResolution => "解像度",
         SettingsKey::SectionView => "表示",
@@ -93,6 +94,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::Lighting => "ライティング",
         SettingsKey::LightingHover => "勾配でサンプルに陰影を付け、前面や輪郭の形を際立たせます",
+        SettingsKey::Reproject => "経緯度に再投影",
+        SettingsKey::ReprojectHover => "投影座標のデータを海岸線と同じ経度と緯度で描画します。",
         SettingsKey::Coastlines => "海岸線",
         SettingsKey::CoastlinesHover => "地理プロットに Natural Earth の海岸線を重ねます。",
         SettingsKey::ResetCoastlineColor => "リセット",

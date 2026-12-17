@@ -15,6 +15,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ReasonAlwaysBlends => "Den här algoritmen blandar alltid längs strålen.",
         SettingsKey::CloseSettingsHover => "Stäng inställningar",
         SettingsKey::CloseColorHover => "Stäng färginställningar",
+        SettingsKey::SectionProjection => "Projektion",
         SettingsKey::SectionOverlays => "Överlägg",
         SettingsKey::SectionResolution => "Upplösning",
         SettingsKey::SectionView => "Vy",
@@ -101,6 +102,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Skugga sampel efter deras gradient så att fronter och kanter får form"
         }
+        SettingsKey::Reproject => "Projicera om till longitud/latitud",
+        SettingsKey::ReprojectHover => "Rita projicerade data i longitud och latitud, som kustlinjerna.",
         SettingsKey::Coastlines => "Kustlinjer",
         SettingsKey::CoastlinesHover => {
             "Visa kustlinjer från Natural Earth över geografiska diagram."

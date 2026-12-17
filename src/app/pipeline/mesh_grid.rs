@@ -150,19 +150,7 @@ pub(crate) fn upload_detail_renderers(
         let m = mesh.as_ref().map_or(matrix, |g| &g.matrix);
         sync_detail_sphere(&mut layer.renderers.detail_sphere, rs, m);
     } else {
-        let (w, h) = (matrix.width, matrix.height);
-        let r = match &layer.renderers.detail {
-            Some(r) if r.capacity() >= w.saturating_mul(h) => r.clone(),
-            _ => Arc::new(crate::plots::HeatmapRenderer::new(
-                &rs.device,
-                rs.target_format,
-                &matrix.values,
-                w,
-                h,
-            )),
-        };
-        r.update_data_and_dimensions(&rs.queue, &matrix.values, w, h, uv);
-        layer.renderers.detail = Some(r);
+        crate::app::reprojection::sync_detail_heatmap(layer, rs, matrix, uv);
     }
     thinning
 }

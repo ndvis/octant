@@ -16,6 +16,7 @@ crate::keys::define_keys! {
     CloseSettingsHover,
     CloseColorHover,
     SectionOverlays,
+    SectionProjection,
     SectionResolution,
     SectionView,
     // Layers menu
@@ -80,6 +81,9 @@ crate::keys::define_keys! {
     TransparencyHover,
     Lighting,
     LightingHover,
+    // Projection
+    Reproject,
+    ReprojectHover,
     // Coastlines
     Coastlines,
     CoastlinesHover,

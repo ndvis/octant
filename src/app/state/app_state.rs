@@ -68,6 +68,8 @@ pub struct OctantApp {
     // Coastline Overlay
     /// Whether to render the coastline overlay on geographic plot types.
     pub show_coastlines: bool,
+    /// Whether a heatmap of projected data is drawn in lon/lat (`app::reprojection`).
+    pub reproject: bool,
     /// RGBA line color for coastlines [0..1]. Theme-aware default applied at
     /// render time if this is `None`; set to `Some` when the user picks a color.
     pub coastline_color: Option<[f32; 4]>,

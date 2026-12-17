@@ -139,3 +139,83 @@ fn advance_builds_caches_ready_and_remembers_failures() {
     assert!(!advance(&mut slot, bad_key, &ctx));
     assert!(slot.pending.is_none());
 }
+
+#[test]
+fn data_window_bounds_the_data_under_a_view() {
+    let r = utm_tile();
+    // The whole quad holds the whole tile.
+    assert_eq!(r.data_window((0.0, 1.0), (0.0, 1.0)), Some([(0.0, 1.0); 2]));
+    // A small view: a window around the data under its centre, far smaller.
+    let centre = r
+        .data_uv((0.5, 0.5))
+        .unwrap_or_else(|| panic!("no data uv"));
+    let [u, v] = r
+        .data_window((0.45, 0.55), (0.45, 0.55))
+        .unwrap_or_else(|| panic!("no window"));
+    let holds = |(lo, hi): (f64, f64), c: f32| lo < f64::from(c) && f64::from(c) < hi;
+    assert!(
+        holds(u, centre.0) && holds(v, centre.1),
+        "{u:?} {v:?} {centre:?}"
+    );
+    assert!(u.1 - u.0 < 0.2 && v.1 - v.0 < 0.2, "{u:?} {v:?}");
+    // Off the data (the quad's box is wider than the tile): nothing.
+    assert_eq!(r.data_window((-0.5, -0.1), (0.0, 1.0)), None);
+}
+
+#[test]
+fn a_tile_table_maps_its_box_onto_its_own_cells() {
+    let r = utm_tile();
+    let (lo, span) = (0.4_f32, 0.2_f32);
+    let (quad, table) = r
+        .tile_table([lo, lo, lo + span, lo + span])
+        .unwrap_or_else(|| panic!("no tile table"));
+    let centre = r
+        .quad_uv((0.5, 0.5))
+        .unwrap_or_else(|| panic!("no quad uv"));
+    let inside = |t: f32, a: f32, b: f32| a < t && t < b;
+    assert!(
+        inside(centre.0, quad[0], quad[2]) && inside(centre.1, quad[1], quad[3]),
+        "{quad:?} {centre:?}"
+    );
+    let (nx, ny) = (table.nx as usize, table.ny as usize);
+    for (i, j) in [(0, 0), (nx / 2, ny / 3), (nx - 1, ny - 1)] {
+        let t = (i as f32 / (nx - 1) as f32, j as f32 / (ny - 1) as f32);
+        let q = (
+            quad[0] + t.0 * (quad[2] - quad[0]),
+            quad[1] + t.1 * (quad[3] - quad[1]),
+        );
+        let (u, v) = r.data_uv(q).unwrap_or_else(|| panic!("no data uv"));
+        let want = ((u - lo) / span, (v - lo) / span);
+        let node = (table.u[j * nx + i], table.v[j * nx + i]);
+        assert!(
+            (node.0 - want.0).abs() < 1e-3 && (node.1 - want.1).abs() < 1e-3,
+            "node {i},{j}: {node:?} vs {want:?}"
+        );
+    }
+}
+
+#[test]
+fn polar_detail_tile_reaches_the_pole_on_the_quad() {
+    // Goode Homolosine with the -60° Antarctic pole inside the tile and y starting
+    // below the pole so no 17x17 sample row lands on it (pad alone falls short of -90°).
+    let igh = "+proj=igh +lon_0=0 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs";
+    let p = Projection::from_proj4(igh).unwrap_or_else(|| panic!("no igh"));
+    let (px, py) = p
+        .forward(-60.0, -90.0)
+        .unwrap_or_else(|| panic!("no south pole"));
+    let key = ReprojectionKey {
+        proj4: igh.into(),
+        edges: DataEdges {
+            left: px - 500_000.0,
+            right: px + 600_000.0,
+            top: py + 500_000.0,
+            bottom: py - 310_000.0,
+        },
+    };
+    let r = Reprojection::build(key, [32, 32]).unwrap_or_else(|| panic!("no igh reprojection"));
+    assert_eq!(r.bounds.lat[0], -90.0);
+    let (quad, _) = r
+        .tile_table([0.0, 0.0, 1.0, 1.0])
+        .unwrap_or_else(|| panic!("no igh polar tile table"));
+    assert_eq!(quad[3], 1.0);
+}

@@ -13,6 +13,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ReasonAlwaysBlends => "此算法始终沿光线混合。",
         SettingsKey::CloseSettingsHover => "关闭设置",
         SettingsKey::CloseColorHover => "关闭颜色设置",
+        SettingsKey::SectionProjection => "投影",
         SettingsKey::SectionOverlays => "叠加",
         SettingsKey::SectionResolution => "分辨率",
         SettingsKey::SectionView => "视图",
@@ -79,6 +80,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         }
         SettingsKey::Lighting => "光照",
         SettingsKey::LightingHover => "按梯度为采样点着色，使前缘和边缘更有立体感",
+        SettingsKey::Reproject => "重投影到经纬度",
+        SettingsKey::ReprojectHover => "以经纬度绘制投影数据，与海岸线一致。",
         SettingsKey::Coastlines => "海岸线",
         SettingsKey::CoastlinesHover => "在地理图上叠加 Natural Earth 海岸线。",
         SettingsKey::ResetCoastlineColor => "重置",

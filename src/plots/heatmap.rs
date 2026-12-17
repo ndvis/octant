@@ -45,17 +45,17 @@ pub struct HeatmapRenderer {
     vertex_buffer: wgpu::Buffer,
     index_buffer: wgpu::Buffer,
     data_buffer: wgpu::Buffer,
-    coord_x_buffer: wgpu::Buffer,
-    coord_y_buffer: wgpu::Buffer,
+    pub(super) coord_x_buffer: wgpu::Buffer,
+    pub(super) coord_y_buffer: wgpu::Buffer,
     uniform_buffer: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     width: AtomicU32,
     height: AtomicU32,
-    lut_size_x: AtomicU32,
-    lut_size_y: AtomicU32,
-    tile_bounds: RwLock<[f32; 4]>,
+    pub(super) lut_size_x: AtomicU32,
+    pub(super) lut_size_y: AtomicU32,
+    pub(super) tile_bounds: RwLock<[f32; 4]>,
     /// Drawn in lon/lat through a table in its coordinate buffers (`new_reprojected`).
-    reprojected: bool,
+    pub(super) reprojected: bool,
 }
 
 impl HeatmapRenderer {

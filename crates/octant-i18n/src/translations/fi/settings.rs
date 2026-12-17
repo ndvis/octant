@@ -23,6 +23,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ReasonAlwaysBlends => "Tämä algoritmi sekoittaa aina säteen suuntaisesti.",
         SettingsKey::CloseSettingsHover => "Sulje asetukset",
         SettingsKey::CloseColorHover => "Sulje väriasetukset",
+        SettingsKey::SectionProjection => "Projektio",
         SettingsKey::SectionOverlays => "Päällystasot",
         SettingsKey::SectionResolution => "Resoluutio",
         SettingsKey::SectionView => "Näkymä",
@@ -107,6 +108,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Varjosta näytteet gradientin mukaan, jotta rintamat ja reunat saavat muotoa"
         }
+        SettingsKey::Reproject => "Uudelleenprojisoi pituus- ja leveysasteisiin",
+        SettingsKey::ReprojectHover => "Piirrä projisoitu data pituus- ja leveysasteina, kuten rantaviivat.",
         SettingsKey::Coastlines => "Rantaviivat",
         SettingsKey::CoastlinesHover => {
             "Näytä Natural Earth -rantaviivat maantieteellisten kuvaajien päällä."

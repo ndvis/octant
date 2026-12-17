@@ -6,7 +6,7 @@
 use std::hash::{Hash, Hasher};
 
 use super::Want;
-use super::geometry::{Axis, pixels_over};
+use super::geometry::Axis;
 use crate::app::OctantApp;
 use crate::app::pipeline::paint_layer::CanvasView;
 use crate::app::state::navigation::MAX_ZOOM;
@@ -27,25 +27,8 @@ impl OctantApp {
         let r = var.multiscale.as_ref()?;
         let axes = self.plotted_axes()?;
         let (x, y, set) = (axes[0].dim, axes[1].dim, &r.set);
-        // The sphere reads more longitudes than the screen spans (poles,
-        // seams), at the screen's density (`SphereWindow`).
-        let (u, v, read_u) = if plot_type == PlotType::Sphere {
-            let aspect = crate::plots::common::compute_aspect_ratio(&view.plot_rect);
-            let camera = self.nav.orbit_camera(PlotType::Sphere, aspect);
-            let m = self.layers.base.data.matrix.as_ref()?;
-            let w = super::sphere_view::visible_uv(&camera, &m.grid, (m.width, m.height))?;
-            (w.u, w.v, w.read_u)
-        } else {
-            let (u, v) = crate::data::ViewportResampler::compute_visible_data_bounds(
-                view.pan,
-                view.zoom,
-                view.aspect_scale,
-            );
-            (u, v, u)
-        };
-        let visible = [axes[0].visible(read_u), axes[1].visible(v)];
-        let [px_w, px_h] = self.layout.canvas_px;
-        let px = [pixels_over(px_w, u, read_u), pixels_over(px_h, v, v)];
+        let (shown, px) = self.visible_fractions(plot_type, view)?;
+        let visible = [axes[0].visible(shown[0]), axes[1].visible(shown[1])];
         let window = level0_window(plotted, set, r.level, [x, y], visible);
         let demand = crate::app::controllers::controller_for(plot_type).resolution_demand(
             var,
@@ -136,9 +119,7 @@ impl OctantApp {
         // the quad or globe, as tiles do; coordinate lookups (2) and HEALPix don't.
         let grid = &base.data.matrix.as_ref()?.grid;
         let regular = match plot_type {
-            PlotType::Heatmap => {
-                matches!(grid.render_coord_mode(), 0 | 1) && self.base_reprojection().is_none()
-            }
+            PlotType::Heatmap => matches!(grid.render_coord_mode(), 0 | 1),
             PlotType::Sphere => matches!(grid.sphere_coord_mode(), 0 | 1),
             _ => false,
         };
@@ -158,10 +139,11 @@ impl OctantApp {
                 &base.data.flipped_dims,
                 styled(base),
             );
-            if plot_type == PlotType::Sphere {
-                h ^ 1
-            } else {
-                h
+            // A tile drawn through a table is not one drawn on the data's grid.
+            let reprojected = u64::from(self.base_reprojection().is_some()) << 1;
+            match plot_type {
+                PlotType::Sphere => h ^ 1,
+                _ => h ^ reprojected,
             }
         })
     }
