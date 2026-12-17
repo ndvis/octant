@@ -10,6 +10,10 @@ impl OctantApp {
             let [lon, lat] = [r.bounds.lon, r.bounds.lat].map(|b| b.map(|v| v as f32));
             return (lon[0], lon[1], lat[0], lat[1]);
         }
+        // Native: the data's x/y, where the coastlines projected into its CRS go.
+        if let Some([left, right, bottom, top]) = self.coastline_2d.native_bounds() {
+            return (left as f32, right as f32, bottom as f32, top as f32);
+        }
         if let Some([lon_min, lon_max, lat_min, lat_max]) = self.coastline_cell_edges(false) {
             return (lon_min, lon_max, lat_min, lat_max);
         }
@@ -68,7 +72,7 @@ impl OctantApp {
 
 #[cfg(test)]
 mod tests {
-    use crate::app::test_support::{memory_app, selection_of};
+    use crate::app::test_support::{memory_app, projected_app, selection_of};
     use crate::data::{CoordValues, CoordinateGrid, MatrixData};
 
     /// `elev(lat, lon)` (5x4) on 36° x 90° cells centered from 72°N and -135°E,
@@ -121,6 +125,53 @@ mod tests {
         assert_eq!(
             app.coastline_cell_edges(false),
             Some([-45.0, 315.0, -90.0, 90.0])
+        );
+    }
+
+    #[test]
+    fn native_heatmaps_of_projected_data_get_coastlines_in_their_crs() {
+        use crate::app::reprojection::DisplayProjection;
+        use crate::plots::PlotType;
+        let mut app = projected_app(crate::data::crs::CrsRef::Epsg(3857));
+        app.display_projection = DisplayProjection::Native;
+        assert_eq!(
+            app.native_coastline_edges(),
+            Some([-2.5e6, 1.5e6, 0.5e6, 5.5e6])
+        );
+        assert!(app.draws_coastlines(PlotType::Heatmap));
+        app.sync_display_coastlines(PlotType::Heatmap);
+        // Metres as they are, not read as a 0..360 grid.
+        assert_eq!(app.coastline_bounds_2d(), (-2.5e6, 1.5e6, 0.5e6, 5.5e6));
+        app.display_projection = DisplayProjection::Robinson;
+        assert_eq!(app.native_coastline_edges(), None);
+    }
+
+    #[test]
+    fn native_goode_coastlines_are_projected_by_the_shaders() {
+        use crate::app::reprojection::DisplayProjection;
+        use crate::plots::PlotType;
+        let goode = "+proj=igh +lon_0=150 +datum=WGS84 +units=m +no_defs";
+        let mut app = projected_app(crate::data::crs::CrsRef::Proj4(goode.into()));
+        app.display_projection = DisplayProjection::Native;
+        app.sync_display_coastlines(PlotType::Heatmap);
+        let display = app.coastline_2d_display();
+        assert_eq!(display.kind, crate::plots::display_projection::GOODE_KIND);
+        assert_eq!(display.centre, [150f64.to_radians() as f32, 0.0]);
+        // The cell edges in the sphere's radii, where the shader's unit x/y fall.
+        let r = 6_378_137.0;
+        let bounds = [-2.5e6 / r, 1.5e6 / r, 0.5e6 / r, 5.5e6 / r];
+        assert_eq!(app.native_coast().map(|n| n.bounds), Some(bounds));
+        // Other CRSs stay on the CPU path, in their own units.
+        let mut app = projected_app(crate::data::crs::CrsRef::Epsg(3857));
+        app.display_projection = DisplayProjection::Native;
+        app.sync_display_coastlines(PlotType::Heatmap);
+        assert_eq!(
+            app.coastline_2d_display(),
+            crate::plots::coastline::CoastlineDisplay::default()
+        );
+        assert_eq!(
+            app.native_coast().map(|n| n.bounds),
+            Some([-2.5e6, 1.5e6, 0.5e6, 5.5e6])
         );
     }
 }

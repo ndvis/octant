@@ -18,6 +18,8 @@ pub(crate) const COASTLINE_WGSL: &str = concat!(
     "\n",
     include_str!("../shaders/common/display.wgsl"),
     "\n",
+    include_str!("../shaders/common/goode.wgsl"),
+    "\n",
     include_str!("../shaders/coastline.wgsl"),
 );
 

@@ -42,7 +42,7 @@ fn a_link_reads_into_actions_in_a_fixed_order() {
                 value: "2020-01-15T06:00".into()
             },
             AppAction::SetProjection {
-                projection: "lonlat".into()
+                projection: "native".into()
             },
             AppAction::Plot {
                 plot_type: Some("heatmap".into())
@@ -112,7 +112,7 @@ fn escaped_values_and_presigned_sources_decode() {
                 value: "2".into()
             },
             AppAction::SetProjection {
-                projection: "lonlat".into()
+                projection: "native".into()
             },
             AppAction::Plot { plot_type: None },
         ])

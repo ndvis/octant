@@ -14,10 +14,11 @@ use crate::plots::PlotType;
 /// What 2D plots are drawn in.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum DisplayProjection {
-    /// The data's own grid and units: no reprojection.
+    /// The data's own grid and units: no reprojection (the default; the
+    /// sphere still places projected data through its CRS).
+    #[default]
     Native,
     /// Longitude and latitude, where the coastlines are.
-    #[default]
     LonLat,
     EqualEarth,
     Robinson,
@@ -156,7 +157,7 @@ impl OctantApp {
 
     /// The base layer's CRS when it resolves as projected and a `plot_type` plot
     /// can be drawn in lon/lat (one-level regular heatmap or sphere): then reprojection is offered.
-    fn projected_crs(&self, plot_type: PlotType) -> Option<Arc<crate::data::crs::Crs>> {
+    pub(super) fn projected_crs(&self, plot_type: PlotType) -> Option<Arc<crate::data::crs::Crs>> {
         let drawable = matches!(plot_type, PlotType::Heatmap | PlotType::Sphere);
         if !drawable || !self.drawable_grid() {
             return None;

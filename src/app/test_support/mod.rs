@@ -92,6 +92,26 @@ pub(crate) fn memory_app() -> (OctantApp, DatasetMetadata) {
     (app, meta)
 }
 
+/// `memory_app`'s `elev` on 1000 km cells (x from -2.5e6, y from 5.5e6 down)
+/// in metres of `crs`, plotted as a heatmap with coastlines on.
+pub(crate) fn projected_app(crs: crate::data::crs::CrsRef) -> OctantApp {
+    use crate::data::{CoordValues, CoordinateGrid, MatrixData};
+    let (mut app, mut meta) = memory_app();
+    let coords = &mut meta.dimension_coordinates;
+    let regular = |start, step, len| CoordValues::Regular { start, step, len };
+    coords.insert("lat".into(), regular(5.0e6, -1.0e6, 5));
+    coords.insert("lon".into(), regular(-2.0e6, 1.0e6, 4));
+    for var in meta.variables.iter_mut().filter(|v| v.name == "elev") {
+        var.crs = Some(crs.clone());
+    }
+    *app.layers.base.selection_mut() = selection_of(&mut app, &meta, "elev");
+    let grid = CoordinateGrid::GlobalRegular;
+    let matrix = MatrixData::new_with_grid(4, 5, vec![0.0; 20], 0.0, 1.0, "elev".into(), 1, grid);
+    app.layers.base.data.matrix = Some(matrix);
+    app.show_coastlines = true;
+    app
+}
+
 /// Registers another in-memory store holding the same arrays (and no
 /// coordinates) under `target`; returns its metadata.
 pub(crate) fn add_memory_dataset(app: &mut OctantApp, target: &str) -> DatasetMetadata {

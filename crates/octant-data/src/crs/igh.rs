@@ -99,6 +99,19 @@ impl Igh {
         valid.then_some(igh)
     }
 
+    /// Its sphere's radius (metres), central meridian (radians) and false
+    /// origin (metres): x/y in metres are `radius` times the unit sphere's,
+    /// plus the origin (what `display.wgsl`'s Goode kind draws).
+    pub fn frame(&self) -> (f64, f64, (f64, f64)) {
+        let Self {
+            radius,
+            lon_0,
+            x_0,
+            y_0,
+        } = *self;
+        (radius, lon_0, (x_0, y_0))
+    }
+
     /// Metres of a longitude/latitude in degrees.
     pub fn forward(&self, lon: f64, lat: f64) -> Option<(f64, f64)> {
         let (lam, phi) = (wrap(lon.to_radians() - self.lon_0), lat.to_radians());
