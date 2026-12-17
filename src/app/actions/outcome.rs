@@ -150,6 +150,11 @@ pub enum Failure {
         dim: String,
         value: String,
     },
+    /// `value` is not a projection Octant can draw in, and why.
+    ProjectionRefused {
+        value: String,
+        refusal: crate::app::reprojection::Refusal,
+    },
     /// What it needs is being read (coordinates, a plate's wells): the
     /// command waits for it.
     Reading,

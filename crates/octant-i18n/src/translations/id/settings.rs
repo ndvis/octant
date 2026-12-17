@@ -101,6 +101,11 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
         SettingsKey::ProjectionFailed => "Data tidak dapat ditempatkan dalam proyeksi ini: data digambar seperti sebelumnya.",
+        SettingsKey::ProjectionCustom => "Kustom...",
+        SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 atau WKT, lalu Enter",
+        SettingsKey::ProjectionCustomUnknown => "Bukan kode EPSG, string proj, atau WKT",
+        SettingsKey::ProjectionCustomPending => "Mencari kode EPSG...",
+        SettingsKey::ProjectionCustomFailed => "Data tidak dapat digambar dalam proyeksi ini",
         SettingsKey::Coastlines => "Garis Pantai",
         SettingsKey::CoastlinesHover => {
             "Tampilkan garis pantai Natural Earth di atas plot geografis."

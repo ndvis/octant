@@ -7,7 +7,7 @@ use super::{DataEdges, DisplayProjection as D, Reprojection, ReprojectionKey};
 
 #[test]
 fn switching_between_gpu_displays_builds_no_table() {
-    let r = era5_in(D::EqualEarth);
+    let r = era5_in(&D::EqualEarth);
     for display in [D::Robinson, D::Mollweide, D::LonLat] {
         let key = ReprojectionKey {
             display: display.proj4(),
@@ -20,7 +20,7 @@ fn switching_between_gpu_displays_builds_no_table() {
             std::sync::Arc::ptr_eq(&moved.table.u, &r.table.u),
             "{display:?}"
         );
-        assert_eq!(moved.bounds, era5_in(display).bounds, "{display:?}");
+        assert_eq!(moved.bounds, era5_in(&display).bounds, "{display:?}");
     }
     // Other data, or a display composed on the CPU, is built again.
     let other = ReprojectionKey {
@@ -29,7 +29,7 @@ fn switching_between_gpu_displays_builds_no_table() {
     };
     assert!(r.with_display(&other).is_none());
     let custom = ReprojectionKey {
-        display: Some(ROBINSON_150),
+        display: Some(ROBINSON_150.into()),
         ..r.key.clone()
     };
     assert!(r.with_display(&custom).is_none());
@@ -63,14 +63,14 @@ fn leaving_a_preset_for_the_sphere_s_key_builds_its_globe() {
 #[test]
 fn a_preset_builds_no_globe_table() {
     // Only the sphere reads it, and it never asks for a display.
-    assert!(era5_in(D::EqualEarth).globe.is_none());
+    assert!(era5_in(&D::EqualEarth).globe.is_none());
 }
 
 #[test]
 fn zoomed_tables_are_composed_in_f64_under_a_gpu_display() {
     // The shader's f32 inverse drifts by metres; a zoomed view reads nodes
     // composed on the CPU instead, straight over its part of the quad.
-    let r = era5_in(D::Robinson);
+    let r = era5_in(&D::Robinson);
     let quad = [0.4_f32, 0.3, 0.45, 0.35];
     let t = r
         .table_over(quad, ERA5)
@@ -97,7 +97,7 @@ fn switching_gpu_displays_keeps_the_heatmap_renderer() {
         return;
     };
     let mut app = heatmap_with_dims(["lat", "lon"]);
-    let r = era5_in(D::EqualEarth);
+    let r = era5_in(&D::EqualEarth);
     let Some(matrix) = app.layers.base.data.matrix.as_ref() else {
         panic!("no matrix");
     };

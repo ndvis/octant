@@ -115,6 +115,11 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
         SettingsKey::ProjectionFailed => "Dataa ei voitu sijoittaa tähän projektioon: se piirretään kuten ennen.",
+        SettingsKey::ProjectionCustom => "Mukautettu...",
+        SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 tai WKT, sitten Enter",
+        SettingsKey::ProjectionCustomUnknown => "Ei EPSG-koodi, proj-merkkijono eikä WKT",
+        SettingsKey::ProjectionCustomPending => "Haetaan EPSG-koodia...",
+        SettingsKey::ProjectionCustomFailed => "Dataa ei voi piirtää tässä projektiossa",
         SettingsKey::Coastlines => "Rantaviivat",
         SettingsKey::CoastlinesHover => {
             "Näytä Natural Earth -rantaviivat maantieteellisten kuvaajien päällä."

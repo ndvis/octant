@@ -34,8 +34,8 @@ fn longitudes_unwrap_around_the_centre() {
 #[test]
 fn a_view_across_the_180th_meridian_gets_a_fine_step() {
     let key = ReprojectionKey {
-        display: Some(ROBINSON_150),
-        ..era5_in(D::LonLat).key
+        display: Some(ROBINSON_150.into()),
+        ..era5_in(&D::LonLat).key
     };
     let r = build(key);
     // About 10° of the display around 180°E on the equator.
@@ -57,7 +57,7 @@ fn a_view_across_the_180th_meridian_gets_a_fine_step() {
 
 #[test]
 fn a_display_centred_on_0_keeps_its_window_within_180() {
-    let r = era5_in(D::Robinson);
+    let r = era5_in(&D::Robinson);
     // A preset's x/y are in Earth radii: ±3 covers its whole world.
     let world = box_around(&r, (0.0, 0.0), 3.0).unwrap_or_else(|| panic!("no box"));
     assert_eq!(world.lon, [-180.0, 180.0]);

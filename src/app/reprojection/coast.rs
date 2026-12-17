@@ -22,9 +22,9 @@ pub struct DisplayCoastlines {
     /// browser does not keep finer levels to load them again).
     lon_lat: Option<Arc<[f32]>>,
     /// The display the renderer's vertices are in; `None` for lon/lat.
-    shown: Option<&'static str>,
+    shown: Option<Arc<str>>,
     /// The last projected line lists (newest last) and what they were projected for.
-    projected: Vec<(&'static str, CoastlineLod, Arc<[f32]>)>,
+    projected: Vec<(Arc<str>, CoastlineLod, Arc<[f32]>)>,
 }
 
 impl DisplayCoastlines {
@@ -102,9 +102,9 @@ impl OctantApp {
         // Only displays composed on the CPU need their vertices projected here.
         let wanted = reprojection
             .filter(|r| r.mapping.composed())
-            .and_then(|r| r.key.display);
+            .and_then(|r| r.key.display.as_ref());
         let state = &mut self.coastline_2d;
-        if state.shown == wanted {
+        if state.shown.as_ref() == wanted {
             return;
         }
         let lod = self.coastline_current_lod;
@@ -113,7 +113,7 @@ impl OctantApp {
             || lon_lat.unwrap_or_else(|| crate::plots::load_coastline_sync(lod).as_slice().into());
         match (wanted, reprojection) {
             (Some(display), Some(r)) => {
-                let cached = (state.projected.iter()).find(|(d, l, _)| *d == display && *l == lod);
+                let cached = (state.projected.iter()).find(|(d, l, _)| d == display && *l == lod);
                 let line = match cached {
                     Some((_, _, line)) => Arc::clone(line),
                     None => {
@@ -126,7 +126,9 @@ impl OctantApp {
                         if state.projected.len() >= CACHED_LINES {
                             state.projected.remove(0);
                         }
-                        state.projected.push((display, lod, Arc::clone(&line)));
+                        state
+                            .projected
+                            .push((Arc::clone(display), lod, Arc::clone(&line)));
                         line
                     }
                 };
@@ -134,7 +136,7 @@ impl OctantApp {
             }
             _ => renderer.swap_vertices(&rs.device, &rs.queue, &source()),
         }
-        state.shown = wanted;
+        state.shown = wanted.cloned();
     }
 }
 

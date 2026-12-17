@@ -42,7 +42,7 @@ pub struct Mapping {
 impl Mapping {
     /// `key`'s mapping; `None` when a proj string does not read.
     pub fn new(key: &ReprojectionKey) -> Option<Self> {
-        let display = match key.display {
+        let display = match key.display.as_deref() {
             None => Display::LonLat,
             Some(proj4) => match gpu_display(proj4) {
                 Some(gpu) => Display::Gpu(gpu),
@@ -131,10 +131,10 @@ impl Mapping {
 /// The GPU display a preset's proj string names.
 fn gpu_display(proj4: &str) -> Option<GpuDisplay> {
     use super::DisplayProjection as D;
-    match D::ALL.into_iter().find(|d| d.proj4() == Some(proj4))? {
+    match D::preset_of(proj4)? {
         D::EqualEarth => Some(GpuDisplay::EqualEarth),
         D::Robinson => Some(GpuDisplay::Robinson),
         D::Mollweide => Some(GpuDisplay::Mollweide),
-        D::Native | D::LonLat => None,
+        D::Native | D::LonLat | D::Custom(_) => None,
     }
 }
