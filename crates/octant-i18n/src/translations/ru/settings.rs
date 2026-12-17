@@ -109,6 +109,10 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionNative => "Исходная (СК данных)",
         SettingsKey::ProjectionLonLat => "Долгота / широта",
         SettingsKey::ProjectionHover => "В чём рисуются тепловые карты проецированных данных. Береговые линии совпадают в долготе / широте; сфера всегда использует СК данных.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Робинсон",
+        SettingsKey::ProjectionMollweide => "Мольвейде",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Робинсон и Мольвейде пока не рисуют оси.",
         SettingsKey::Coastlines => "Береговые линии",
         SettingsKey::CoastlinesHover => {
             "Накладывать береговые линии Natural Earth на географические графики."

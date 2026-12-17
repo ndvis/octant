@@ -100,6 +100,17 @@ impl SourceLut {
     /// The table of `projection` over `bounds`, `nx` × `ny` nodes (at least 2 × 2).
     /// Geographic projections store longitudes in `[-180, 180]`.
     pub fn build(projection: &Projection, bounds: GeoBounds, nx: usize, ny: usize) -> Option<Self> {
+        Self::build_with(|lon, lat| projection.forward(lon, lat), bounds, nx, ny)
+    }
+
+    /// The table of any mapping to source x/y over `bounds` (in what `source`
+    /// takes: a display's x/y as `lon` and `lat`), `nx` × `ny` nodes.
+    pub fn build_with(
+        source: impl Fn(f64, f64) -> Option<(f64, f64)>,
+        bounds: GeoBounds,
+        nx: usize,
+        ny: usize,
+    ) -> Option<Self> {
         if nx < 2 || ny < 2 {
             return None;
         }
@@ -110,13 +121,11 @@ impl SourceLut {
             let lat = lerp(lat_range, j, ny - 1);
             for i in 0..nx {
                 let lon = lerp(bounds.lon, i, nx - 1);
-                let pt = projection
-                    .forward(lon, lat)
-                    .map_or([f64::NAN; 2], |(x, y)| [x, y]);
+                let pt = source(lon, lat).map_or([f64::NAN; 2], |(x, y)| [x, y]);
                 xy.push(pt);
             }
         }
-        let (nearest, max_error) = check_cells(projection, bounds, &xy, nx, ny);
+        let (nearest, max_error) = check_cells(&source, bounds, &xy, nx, ny);
         Some(Self {
             bounds,
             nx,
@@ -140,7 +149,7 @@ fn lerp(r: [f64; 2], i: usize, n: usize) -> f64 {
 
 /// Each cell's nearest flag, and the largest error over the blended ones.
 fn check_cells(
-    projection: &Projection,
+    source: &impl Fn(f64, f64) -> Option<(f64, f64)>,
     bounds: GeoBounds,
     xy: &[[f64; 2]],
     nx: usize,
@@ -163,9 +172,7 @@ fn check_cells(
                 continue;
             }
             let lon = lerp_t(bounds.lon, (i as f64 + 0.5) / cx as f64);
-            let error = projection
-                .forward(lon, lat)
-                .and_then(|centre| blend_error(centre, corners));
+            let error = source(lon, lat).and_then(|centre| blend_error(centre, corners));
             nearest.push(error.map_or(1, |e| {
                 max_error = max_error.max(e);
                 0

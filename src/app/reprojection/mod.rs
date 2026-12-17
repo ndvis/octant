@@ -1,7 +1,9 @@
 //! The base layer's heatmap drawn in lon/lat, where the coastlines are, when its
-//! data is in a projected CRS (`plans/REPROJECTION_PLAN.md`, phase 3): the quad
-//! spans the data's lon/lat box and each fragment reads its cell through a table
-//! (`table.rs`, `quad.wgsl` `table_uv`), so values are never resampled.
+//! data is in a projected CRS (`plans/REPROJECTION_PLAN.md`, phase 3), or in a
+//! preset display projection (`plans/PROJECTION_CHOICE_PLAN.md`, `mapping.rs`):
+//! the quad spans the data's box in the display and each fragment reads its
+//! cell through a table (`table.rs`, `quad.wgsl` `table_uv`), so values are
+//! never resampled.
 //!
 //! A multiscale plot's detail tiles (`app::detail`) each draw through a small
 //! table of their own over the part of the quad they cover (`tile.rs`), their
@@ -10,8 +12,12 @@
 //! shortcut: base layer only (overlays and their tiles keep drawing on the base's
 //! quad), no `MatrixPyramid` (one huge level); overlays are phase 9.
 
+mod coast;
 mod display;
+#[cfg(test)]
+mod display_tests;
 mod globe;
+mod mapping;
 mod poll;
 mod table;
 #[cfg(test)]
@@ -24,10 +30,11 @@ mod view_tests;
 use std::sync::{Arc, mpsc};
 
 use crate::data::crs::lut::{GeoBounds, SourceLut};
-use crate::data::crs::projection::Projection;
 
+pub use coast::DisplayCoastlines;
 pub use display::DisplayProjection;
 pub use globe::GlobeTable;
+pub use mapping::Mapping;
 pub(crate) use poll::{coastline_for, heatmap_for, sphere_for};
 pub use table::{DataEdges, DisplayTable};
 pub(crate) use tile::sync_detail_heatmap;
@@ -44,18 +51,23 @@ const NODES: [usize; 2] = [512, 256];
 /// Points per side sampled for the data window under a view (`data_window`).
 const WINDOW_SAMPLES: usize = 17;
 
-/// What a reprojection is built from: the CRS and the plotted data's edges.
+/// What a reprojection is built from: the CRS, the plotted data's edges, and
+/// the display's proj string (`None` for lon/lat).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReprojectionKey {
     pub proj4: Arc<str>,
     pub edges: DataEdges,
+    pub display: Option<&'static str>,
+    /// Whether the data's CRS is lon/lat (only drawn under a display).
+    pub geographic: bool,
 }
 
-/// A heatmap's way into lon/lat.
+/// A heatmap's way into lon/lat or another display.
 pub struct Reprojection {
     pub key: ReprojectionKey,
-    pub projection: Projection,
-    /// The lon/lat box the quad spans.
+    pub mapping: Mapping,
+    /// The box the quad spans in the display's x/y (`lon` holding x, `lat`
+    /// y): lon/lat degrees under a lon/lat display.
     pub bounds: GeoBounds,
     pub table: DisplayTable,
     /// The sphere's table, from the data's u/v to lon/lat.
@@ -66,45 +78,53 @@ impl Reprojection {
     /// The reprojection of `key`, `nodes` table nodes; `None` when its CRS does
     /// not read or no part of the data has a lon/lat.
     pub fn build(key: ReprojectionKey, nodes: [usize; 2]) -> Option<Self> {
-        let projection = Projection::from_proj4(&key.proj4)?;
+        let mapping = Mapping::new(&key)?;
         let e = key.edges;
-        let bounds = GeoBounds::of_extent(&projection, [e.left, e.right], [e.bottom, e.top])?;
-        let lut = SourceLut::build(&projection, bounds, nodes[0], nodes[1])?;
+        let (x, y) = ([e.left, e.right], [e.bottom, e.top]);
+        let bounds = mapping.display_box(GeoBounds::of_extent(&mapping.source, x, y)?)?;
+        let to_source = |x, y| mapping.display_to_source(x, y);
+        let lut = SourceLut::build_with(to_source, bounds, nodes[0], nodes[1])?;
         let table = DisplayTable::new(&lut, e)?;
-        let globe = GlobeTable::new(&projection, e);
+        let globe = GlobeTable::new(&mapping.source, e);
         Some(Self {
             key,
-            projection,
+            mapping,
             bounds,
             table,
             globe,
         })
     }
 
-    /// The lon/lat (degrees) under a point of the quad (its u/v, rows from the north).
-    pub fn lon_lat(&self, (u, v): (f32, f32)) -> (f64, f64) {
-        let GeoBounds { lon, lat } = self.bounds;
-        let lon = lon[0] + f64::from(u) * (lon[1] - lon[0]);
-        (lon, lat[1] - f64::from(v) * (lat[1] - lat[0]))
+    /// The display x/y under a point of the quad (its u/v, rows from the north).
+    pub fn box_point(&self, (u, v): (f32, f32)) -> (f64, f64) {
+        let GeoBounds { lon: x, lat: y } = self.bounds;
+        let bx = x[0] + f64::from(u) * (x[1] - x[0]);
+        (bx, y[1] - f64::from(v) * (y[1] - y[0]))
+    }
+
+    /// The lon/lat (degrees) under a point of the quad; `None` off the display's world.
+    pub fn lon_lat(&self, quad: (f32, f32)) -> Option<(f64, f64)> {
+        let (x, y) = self.box_point(quad);
+        self.mapping.to_lon_lat(x, y)
     }
 
     /// The data's u/v under a point of the quad, exactly (not through the table);
     /// `None` where the CRS has no x/y.
     pub fn data_uv(&self, quad: (f32, f32)) -> Option<(f32, f32)> {
-        let (u, v) = self.data_uv_at(self.lon_lat(quad))?;
+        let (u, v) = self.data_uv_at(self.lon_lat(quad)?)?;
         Some((u as f32, v as f32))
     }
 
     /// The data's u/v at a lon/lat (degrees), exactly; `None` where the CRS has no x/y.
     pub fn data_uv_at(&self, (lon, lat): (f64, f64)) -> Option<(f64, f64)> {
-        let (x, y) = self.projection.forward(lon, lat)?;
+        let (x, y) = self.mapping.source_xy(lon, lat)?;
         Some(self.key.edges.uv(x, y))
     }
 
     /// The lon/lat (degrees) of a data u/v, exactly; `None` where it has none.
     pub fn lon_lat_at(&self, (u, v): (f64, f64)) -> Option<(f64, f64)> {
         let (x, y) = self.key.edges.xy(u, v);
-        self.projection.inverse(x, y)
+        self.mapping.source.inverse(x, y)
     }
 
     /// The data's u and v ranges under fractions `u` × `v` of the quad (from its
@@ -136,7 +156,8 @@ impl Reprojection {
     }
 
     /// [`Self::data_window`] under longitudes `lon` and latitudes `lat` (degrees),
-    /// which may run past the quad (longitudes wrap through the CRS).
+    /// which may run past the quad (longitudes wrap through the CRS). The
+    /// sphere's, whose reprojection is always lon/lat.
     pub fn data_window_lon_lat(&self, lon: (f64, f64), lat: (f64, f64)) -> Option<[(f64, f64); 2]> {
         let GeoBounds { lon: lo, lat: la } = self.bounds;
         let u = |l: f64| (l - lo[0]) / (lo[1] - lo[0]);
@@ -147,9 +168,10 @@ impl Reprojection {
     /// The point of the quad over a data u/v; `None` where it has no lon/lat.
     pub fn quad_uv(&self, (u, v): (f32, f32)) -> Option<(f32, f32)> {
         let (lon, lat) = self.lon_lat_at((f64::from(u), f64::from(v)))?;
-        let GeoBounds { lon: lo, lat: la } = self.bounds;
-        let qu = (lon - lo[0]) / (lo[1] - lo[0]);
-        let qv = (la[1] - lat) / (la[1] - la[0]);
+        let (x, y) = self.mapping.from_lon_lat(lon, lat)?;
+        let GeoBounds { lon: bx, lat: by } = self.bounds;
+        let qu = (x - bx[0]) / (bx[1] - bx[0]);
+        let qv = (by[1] - y) / (by[1] - by[0]);
         (qu.is_finite() && qv.is_finite()).then_some((qu as f32, qv as f32))
     }
 }

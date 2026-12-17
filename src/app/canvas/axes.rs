@@ -30,6 +30,14 @@ pub fn draw_canvas_axes(
     if canvas_plot_type.is_3d() || !app.layout.show_axes {
         return;
     }
+    // shortcut: no axes in a preset display until its graticule
+    // (PROJECTION_CHOICE_PLAN phase 4).
+    let preset = app
+        .base_reprojection()
+        .is_some_and(|r| !r.mapping.lon_lat_display());
+    if preset && canvas_plot_type != PlotType::Line {
+        return;
+    }
 
     let Some(matrix) = &app.layers.base.data.matrix else {
         return;

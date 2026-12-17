@@ -48,13 +48,18 @@ impl OctantApp {
         }
     }
 
-    /// The reprojection the base layer's plot needs: a heatmap of one level on a
-    /// regular grid, whose CRS resolved as projected, with known cell edges.
+    /// The reprojection the base layer's plot needs: a heatmap or sphere of one
+    /// level on a regular grid, whose CRS resolved as projected or which is a
+    /// lon/lat grid under a preset display, with known cell edges.
     pub(crate) fn wanted_reprojection(&self, plot_type: PlotType) -> Option<ReprojectionKey> {
-        if !self.display_projection.reprojects(plot_type) {
+        let base = &self.layers.base;
+        let grid = &base.data.matrix.as_ref()?.grid;
+        let one_level = base.data.pyramid.is_none() && !self.is_ome_dataset();
+        let (proj4, geographic) = self.display_source(plot_type)?;
+        let draws = self.display_projection.reprojects(plot_type, geographic);
+        if !draws || !one_level || grid.render_coord_mode() > 1 {
             return None;
         }
-        let crs = self.projected_crs(plot_type)?;
         let (x0, x1) = self.plotted_cell_edges(self.get_spatial_dim_index(0))?;
         let (y0, y1) = self.plotted_cell_edges(self.get_spatial_dim_index(1))?;
         let edges = DataEdges {
@@ -65,10 +70,34 @@ impl OctantApp {
         };
         let spans = edges.right > edges.left && edges.top > edges.bottom;
         let finite = [x0, x1, y0, y1].iter().all(|v| v.is_finite());
-        (spans && finite).then(|| ReprojectionKey {
-            proj4: Arc::clone(&crs.proj4),
+        let degrees = !geographic || in_degrees(edges);
+        let display = (plot_type != PlotType::Sphere)
+            .then(|| self.display_projection.proj4())
+            .flatten();
+        (spans && finite && degrees).then_some(ReprojectionKey {
+            proj4,
             edges,
+            display,
+            geographic,
         })
+    }
+
+    /// The base layer's proj string and whether it is lon/lat, when a
+    /// `plot_type` plot could be drawn through it: a projected CRS (heatmap or
+    /// sphere), or lon/lat data under a heatmap. Then the Projection choice applies.
+    pub(crate) fn display_source(&self, plot_type: PlotType) -> Option<(Arc<str>, bool)> {
+        if let Some(crs) = self.projected_crs(plot_type) {
+            return Some((Arc::clone(&crs.proj4), false));
+        }
+        if plot_type != PlotType::Heatmap || !self.plot_is_geographic() {
+            return None;
+        }
+        let crs = self.layer_variable_info(LayerId::BASE)?.crs.as_ref();
+        let proj4 = match crs.map(resolve) {
+            Some(Resolution::Ready(crs)) => Arc::clone(&crs.proj4),
+            _ => Arc::from(WGS84),
+        };
+        Some((proj4, true))
     }
 
     /// The base layer's CRS when it resolves as projected and a `plot_type` plot
@@ -117,6 +146,19 @@ impl OctantApp {
         renderers.detail = None;
         renderers.detail_sphere = None;
     }
+}
+
+/// Lon/lat of data without a CRS.
+const WGS84: &str = "+proj=longlat +datum=WGS84 +no_defs";
+
+/// Whether `edges` can be longitudes and latitudes in degrees (a cell's half
+/// width past the globe allowed).
+fn in_degrees(e: DataEdges) -> bool {
+    e.left >= -181.0
+        && e.right <= 361.0
+        && e.right - e.left <= 361.0
+        && e.bottom >= -91.0
+        && e.top <= 91.0
 }
 
 /// Moves `slot` towards `key`: takes its finished build, or starts one. Returns

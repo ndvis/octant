@@ -65,7 +65,9 @@ pub struct CoastlineUniforms {
     pub crop_to_domain: u32,
     pub aspect_scale: [f32; 2],
     pub line_width: f32,
-    pub _pad2: u32,
+    /// 1 when the vertices are display x/y (a projected heatmap's coastlines,
+    /// `app::reprojection::coast`): no longitude wrap, no 180° jump test.
+    pub projected: u32,
     pub line_color: [f32; 4],
     pub lon_min: f32,
     pub lon_max: f32,

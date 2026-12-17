@@ -1,5 +1,5 @@
-//! The Projection section, offered over a heatmap of projected data: what it
-//! is drawn in (`app::reprojection::DisplayProjection`).
+//! The Projection section, offered over a heatmap of projected or lon/lat
+//! data: what it is drawn in (`app::reprojection::DisplayProjection`).
 
 use crate::app::OctantApp;
 use crate::app::reprojection::DisplayProjection;
@@ -16,7 +16,10 @@ pub(crate) fn show_projection_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
             }
         })
         .response
-        .on_hover_text(tr(K::ProjectionHover));
+        .on_hover_ui(|ui| {
+            ui.label(tr(K::ProjectionHover));
+            ui.label(tr(K::ProjectionPresetNote));
+        });
     app.display_projection = chosen;
 }
 
@@ -25,5 +28,8 @@ fn name(p: DisplayProjection) -> &'static str {
     match p {
         DisplayProjection::Native => tr(K::ProjectionNative),
         DisplayProjection::LonLat => tr(K::ProjectionLonLat),
+        DisplayProjection::EqualEarth => tr(K::ProjectionEqualEarth),
+        DisplayProjection::Robinson => tr(K::ProjectionRobinson),
+        DisplayProjection::Mollweide => tr(K::ProjectionMollweide),
     }
 }

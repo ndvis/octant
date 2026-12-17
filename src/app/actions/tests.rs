@@ -256,13 +256,18 @@ fn set_projection_takes_the_selects_choices_only() {
     };
     assert_eq!(app.dispatch(native), Ok(Done::ProjectionSet));
     assert_eq!(app.display_projection, DisplayProjection::Native);
-    let bad = AppAction::SetProjection {
+    let robinson = AppAction::SetProjection {
         projection: "robinson".into(),
+    };
+    assert_eq!(app.dispatch(robinson), Ok(Done::ProjectionSet));
+    assert_eq!(app.display_projection, DisplayProjection::Robinson);
+    let bad = AppAction::SetProjection {
+        projection: "winkel".into(),
     };
     let refused = Failure::NoValue {
         dim: "proj".into(),
-        value: "robinson".into(),
+        value: "winkel".into(),
     };
     assert_eq!(app.dispatch(bad), Err(refused));
-    assert_eq!(app.display_projection, DisplayProjection::Native);
+    assert_eq!(app.display_projection, DisplayProjection::Robinson);
 }

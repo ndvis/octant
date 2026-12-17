@@ -111,6 +111,10 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionNative => "Natiivi (datan koordinaattijärjestelmä)",
         SettingsKey::ProjectionLonLat => "Pituus / leveys",
         SettingsKey::ProjectionHover => "Missä projisoidun datan lämpökartat piirretään. Rantaviivat osuvat kohdalleen pituus- ja leveysasteissa; pallo käyttää aina datan koordinaattijärjestelmää.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Robinson",
+        SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson ja Mollweide eivät vielä piirrä akseleita.",
         SettingsKey::Coastlines => "Rantaviivat",
         SettingsKey::CoastlinesHover => {
             "Näytä Natural Earth -rantaviivat maantieteellisten kuvaajien päällä."

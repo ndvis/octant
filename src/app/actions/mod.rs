@@ -205,8 +205,9 @@ pub enum AppAction {
         #[serde(flatten)]
         coastlines: CoastlineSetting,
     },
-    /// What heatmaps of projected data are drawn in: `native` (the data's
-    /// own CRS) or `lonlat` (longitude and latitude, under the coastlines).
+    /// What heatmaps of georeferenced data are drawn in: `native` (the data's
+    /// own CRS), `lonlat` (longitude and latitude, under the coastlines), or
+    /// the presets `equalearth`, `robinson`, `mollweide`.
     SetProjection {
         projection: String,
     },

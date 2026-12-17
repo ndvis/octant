@@ -85,6 +85,10 @@ crate::keys::define_keys! {
     ProjectionNative,
     ProjectionLonLat,
     ProjectionHover,
+    ProjectionEqualEarth,
+    ProjectionRobinson,
+    ProjectionMollweide,
+    ProjectionPresetNote,
     // Coastlines
     Coastlines,
     CoastlinesHover,

@@ -112,7 +112,7 @@ fn show_settings_body(app: &mut OctantApp, ui: &mut egui::Ui) {
     ui.separator();
     layers::show_layers_menu(app, ui);
     // The sphere always places projected data through its CRS: nothing to choose.
-    if plot_type == crate::plots::PlotType::Heatmap && app.projected_crs(plot_type).is_some() {
+    if plot_type == crate::plots::PlotType::Heatmap && app.display_source(plot_type).is_some() {
         section(ui, tr(K::SectionProjection));
         projection::show_projection_controls(app, ui);
     }

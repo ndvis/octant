@@ -1,7 +1,8 @@
 // Coastline 2D overlay shader.
 //
 // Vertex data layout: flat array<f32> of explicit line-list pairs [lon0, lat0, lon1, lat1, ...].
-// Coordinates are WGS-84 degrees (lon -180..180 / lat -90..90).
+// Coordinates are WGS-84 degrees (lon -180..180 / lat -90..90), or with
+// `projected` a display's x/y, cut at its seams on the CPU.
 
 struct CoastlineUniforms {
     pan:            vec2<f32>,
@@ -9,7 +10,7 @@ struct CoastlineUniforms {
     crop_to_domain: u32,
     aspect_scale:   vec2<f32>,
     line_width:     f32,
-    _pad2:          u32,
+    projected:      u32,
     line_color:     vec4<f32>,
     lon_min:        f32,
     lon_max:        f32,
@@ -68,7 +69,9 @@ fn vs_main(
 
     // Wrap longitude into [0, 360] ONLY if dataset domain genuinely extends beyond 180°
     let is_0_to_360 = (u.lon_max > 180.0);
-    if (is_0_to_360) {
+    if (u.projected != 0u) {
+        // Display x/y: already placed and cut.
+    } else if (is_0_to_360) {
         if (p0_lon < 0.0) {
             p0_lon = p0_lon + 360.0;
         }

@@ -16,6 +16,8 @@ fn utm_tile() -> Reprojection {
     let key = ReprojectionKey {
         proj4: UTM36N.into(),
         edges: TILE,
+        display: None,
+        geographic: false,
     };
     Reprojection::build(key, [64, 32]).unwrap_or_else(|| panic!("no reprojection"))
 }

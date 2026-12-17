@@ -75,6 +75,8 @@ pub struct OctantApp {
     pub coastline_color: Option<[f32; 4]>,
     /// GPU renderer — initialised lazily on first pipeline build.
     pub coastline_renderer: Option<Arc<CoastlineRenderer>>,
+    /// The 2D coastlines' display (`app::reprojection::coast`).
+    pub coastline_2d: crate::app::reprojection::DisplayCoastlines,
     /// GPU renderer for coastlines projected onto 3D surfaces and spheres.
     pub coastline_3d_renderer: Option<Arc<Coastline3DRenderer>>,
     /// Current LOD loaded in the GPU buffer.

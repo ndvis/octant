@@ -115,6 +115,10 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionNative => "Nativa (SRC de los datos)",
         SettingsKey::ProjectionLonLat => "Longitud / latitud",
         SettingsKey::ProjectionHover => "En qué se dibujan los mapas de calor de datos proyectados. Las líneas de costa encajan en longitud / latitud; la esfera usa siempre el SRC de los datos.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Robinson",
+        SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson y Mollweide aún no dibujan ejes.",
         SettingsKey::Coastlines => "Costas",
         SettingsKey::CoastlinesHover => {
             "Superponer las líneas de costa de Natural Earth en gráficos geográficos."

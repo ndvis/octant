@@ -105,6 +105,10 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionNative => "Ursprunglig (datans koordinatsystem)",
         SettingsKey::ProjectionLonLat => "Longitud / latitud",
         SettingsKey::ProjectionHover => "Vad värmekartor av projicerade data ritas i. Kustlinjerna stämmer i longitud / latitud; sfären använder alltid datans koordinatsystem.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Robinson",
+        SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson och Mollweide ritar ännu inga axlar.",
         SettingsKey::Coastlines => "Kustlinjer",
         SettingsKey::CoastlinesHover => {
             "Visa kustlinjer från Natural Earth över geografiska diagram."
