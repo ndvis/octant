@@ -183,6 +183,7 @@ mod tests {
             PlotType::Heatmap,
             PlotType::Surface,
             PlotType::Volume,
+            PlotType::PointCloud,
             PlotType::Sphere,
         ] {
             let source = app.display_source(plot).map(|(_, geographic)| geographic);

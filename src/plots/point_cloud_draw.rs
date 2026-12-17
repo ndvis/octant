@@ -62,7 +62,11 @@ impl PointCloudRenderer {
             scale_by_value: u32::from(params.scale_by_value),
             _pad1: 0,
             color: params.color,
+            display_box: [0.0; 4],
+            display_centre: [0.0; 4],
+            display_kind: [0; 4],
         };
+        let uniforms = self.with_display(uniforms);
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
         self.inputs.uniforms_written(bytemuck::bytes_of(&uniforms));
     }

@@ -104,10 +104,7 @@ pub(super) const SHADERS: [(&str, &str); 20] = [
         "line",
         crate::assemble_plot_shader!(include_str!("shaders/line.wgsl")),
     ),
-    (
-        "point_cloud",
-        crate::assemble_plot_shader!(include_str!("shaders/point_cloud.wgsl")),
-    ),
+    ("point_cloud", super::point_cloud_display::POINT_CLOUD_WGSL),
     ("points", super::points::POINTS_WGSL),
     ("points_cull", super::points_gpu::POINTS_CULL_WGSL),
     ("points_pick", super::points_pick::POINTS_PICK_WGSL),

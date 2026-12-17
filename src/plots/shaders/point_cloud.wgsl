@@ -14,6 +14,12 @@ struct Uniforms {
     scale_by_value: u32,
     _pad1: u32,
     color: ColorUniforms,
+    // Drawn in a display (`point_cloud_display.wgsl`, `display_kind.y` 1):
+    // the box (left, top, right, bottom), centre (radians, xy) and kind (x)
+    // of `surface_display.wgsl`.
+    display_box: vec4<f32>,
+    display_centre: vec4<f32>,
+    display_kind: vec4<u32>,
 };
 
 @group(0) @binding(0)
@@ -109,8 +115,13 @@ fn vs_main(
 
 
     // Map cell (z, y, x) to 3D world coordinates with North (+Y) at top and South (-Y) at bottom, and latest/newest slice at front (-Z)
-    let norm_x = (-0.5 + (f32(cell_x) + 0.5) / f32(grid_w)) * uniforms.aspect_x;
-    let norm_y = (0.5 - (f32(cell_y) + 0.5) / f32(grid_h)) * uniforms.aspect_y; // Inverted Y so Row 0 = North (+Y)
+    let q = point_box(vec2<f32>(f32(cell_x), f32(cell_y)), vec2<f32>(f32(grid_w), f32(grid_h)));
+    if (q.z < 0.5) {
+        out.position = vec4<f32>(0.0, 0.0, 0.0, 0.0);
+        return out;
+    }
+    let norm_x = (q.x - 0.5) * uniforms.aspect_x;
+    let norm_y = (0.5 - q.y) * uniforms.aspect_y; // Inverted Y so Row 0 = North (+Y)
     let norm_z = (0.5 - (f32(cell_z) + 0.5) / f32(grid_d)) * uniforms.aspect_z; // Inverted Z so newest slice is at Front (-Z)
 
     let center_3d = vec3<f32>(norm_x, norm_y, norm_z);

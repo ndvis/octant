@@ -12,10 +12,14 @@ use std::sync::Arc;
 pub(super) const SPHERE_WGSL: &str = crate::assemble_plot_with_coords_shader!(concat!(
     include_str!("shaders/common/mesh3d.wgsl"),
     "\n",
+    include_str!("shaders/common/globe.wgsl"),
+    "\n",
     include_str!("shaders/sphere.wgsl")
 ));
 pub(super) const SURFACE_WGSL: &str = crate::assemble_plot_with_coords_shader!(concat!(
     include_str!("shaders/common/mesh3d.wgsl"),
+    "\n",
+    include_str!("shaders/common/globe.wgsl"),
     "\n",
     include_str!("shaders/common/display.wgsl"),
     "\n",

@@ -116,13 +116,16 @@ impl<'a> VolumeSampler<'a> {
         }
     }
 
-    /// The reprojection the hovered volume is drawn through.
+    /// The reprojection the hovered volume or point cloud is drawn through.
     pub(super) fn display<'b>(
         &self,
         app: &'b OctantApp,
     ) -> Option<&'b crate::app::reprojection::Reprojection> {
-        let volume = app.effective_canvas_plot_type() == crate::plots::PlotType::Volume;
-        app.volume_reprojection().filter(|_| volume)
+        match app.effective_canvas_plot_type() {
+            PlotType::Volume => app.volume_reprojection(),
+            PlotType::PointCloud => app.point_cloud_reprojection(),
+            _ => None,
+        }
     }
 
     pub fn is_visible(&self, app: &OctantApp, val: f32) -> bool {

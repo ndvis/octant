@@ -37,6 +37,7 @@ impl OctantApp {
         self.poll_base_reprojection(ctx, plot_type);
         self.sync_overlay_reprojections();
         self.sync_volume_display();
+        self.sync_point_cloud_display();
     }
 
     /// Brings the base layer's reprojection in line with what it plots: starts
@@ -74,13 +75,13 @@ impl OctantApp {
     }
 
     /// The reprojection the base layer's plot needs: a heatmap, surface, sphere
-    /// or volume of one level on a regular grid, whose CRS resolved as
+    /// or volume (or point cloud) of one level on a regular grid, whose CRS resolved as
     /// projected or which is a lon/lat grid under a preset display, with known
     /// cell edges.
     pub(crate) fn wanted_reprojection(&self, plot_type: PlotType) -> Option<ReprojectionKey> {
         let base = &self.layers.base;
         let regular = match plot_type {
-            PlotType::Volume => self.volume_reprojectable(),
+            PlotType::Volume | PlotType::PointCloud => self.volume_reprojectable(),
             _ => base.data.matrix.as_ref()?.grid.render_coord_mode() <= 1,
         };
         let one_level = base.data.pyramid.is_none() && !self.is_ome_dataset();
@@ -114,9 +115,9 @@ impl OctantApp {
     }
 
     /// The base layer's proj string and whether it is lon/lat, when a
-    /// `plot_type` plot could be drawn through it: a projected CRS (heatmap,
-    /// surface, volume or sphere), or lon/lat data under a heatmap, surface or
-    /// volume. Then the Projection choice applies.
+    /// `plot_type` plot could be drawn through it: a projected CRS (a plot
+    /// following the choice, `follows_choice`, or the sphere), or lon/lat data
+    /// under one following the choice. Then the Projection choice applies.
     pub(crate) fn display_source(&self, plot_type: PlotType) -> Option<(Arc<str>, bool)> {
         if let Some(crs) = self.projected_crs(plot_type) {
             return Some((Arc::clone(&crs.proj4), false));
@@ -185,7 +186,7 @@ impl OctantApp {
 pub(crate) fn follows_choice(plot_type: PlotType) -> bool {
     matches!(
         plot_type,
-        PlotType::Heatmap | PlotType::Surface | PlotType::Volume
+        PlotType::Heatmap | PlotType::Surface | PlotType::Volume | PlotType::PointCloud
     )
 }
 

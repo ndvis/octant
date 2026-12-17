@@ -24,6 +24,7 @@ mod graticule;
 mod graticule_labels;
 mod mapping;
 mod ortho;
+mod point_cloud;
 mod poll;
 mod renderers;
 mod surface;

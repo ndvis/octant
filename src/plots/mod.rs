@@ -51,6 +51,9 @@ mod mesh_heights;
 mod mesh_heights_tests;
 pub mod oit;
 pub mod point_cloud;
+mod point_cloud_display;
+#[cfg(test)]
+mod point_cloud_display_tests;
 mod point_cloud_draw;
 mod point_cloud_types;
 pub mod points;

@@ -36,6 +36,11 @@ pub struct PointCloudUniforms {
     pub scale_by_value: u32,
     pub _pad1: u32,
     pub color: super::common::PlotColorParams,
+    /// Drawn in a display (`point_cloud_display.rs`): its box, centre and
+    /// kind (`display_kind[1]` 1), as `Mesh3DUniforms` holds the surface's.
+    pub display_box: [f32; 4],
+    pub display_centre: [f32; 4],
+    pub display_kind: [u32; 4],
 }
 
 #[derive(Copy, Clone, Debug)]

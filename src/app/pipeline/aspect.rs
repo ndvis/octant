@@ -17,8 +17,10 @@ impl OctantApp {
 
         if let Some(vdata) = &self.layers.base.data.volume {
             let h = vdata.height as f32 * scale_y;
-            // In a display the box spans the display's box (`reprojection/volume.rs`).
-            let w = match self.volume_reprojection() {
+            // In a display the box spans the display's box (`reprojection/volume.rs`,
+            // `point_cloud.rs`).
+            let shown = self.volume_reprojection();
+            let w = match shown.or_else(|| self.point_cloud_reprojection()) {
                 Some(r) => h * crate::app::reprojection::box_aspect(r),
                 None => vdata.width as f32 * scale_x,
             };

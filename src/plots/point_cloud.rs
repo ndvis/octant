@@ -19,6 +19,10 @@ pub struct PointCloudRenderer {
     /// How `data_buffer` thins the volume, for the channel bake.
     pub thinning: super::Thinning,
     pub bind_group: wgpu::BindGroup,
+    /// The globe table's longitudes and latitudes (or display x/y), and the
+    /// display it places points in (`point_cloud_display.rs`).
+    pub(super) globe: [wgpu::Buffer; 2],
+    pub(super) display: super::point_cloud_display::DisplaySlot,
     pub instance_count: AtomicU32,
     /// Kept to build the OIT pipelines on first use.
     pub(super) shader: wgpu::ShaderModule,
@@ -38,10 +42,9 @@ impl PointCloudRenderer {
         width: u32,
         height: u32,
     ) -> Self {
-        let shader_source = crate::assemble_plot_shader!(include_str!("shaders/point_cloud.wgsl"));
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Point Cloud Shader"),
-            source: wgpu::ShaderSource::Wgsl(shader_source.into()),
+            source: wgpu::ShaderSource::Wgsl(super::point_cloud_display::POINT_CLOUD_WGSL.into()),
         });
 
         let initial_data_safe: std::borrow::Cow<'_, [f32]> = if initial_data.is_empty() {
@@ -69,6 +72,9 @@ impl PointCloudRenderer {
             scale_by_value: 0,
             _pad1: 0,
             color: super::common::PlotColorParams::default(),
+            display_box: [0.0; 4],
+            display_centre: [0.0; 4],
+            display_kind: [0; 4],
         }; // Unit quad template for point billboard
         let vertices = [
             PointCloudVertex {
@@ -111,18 +117,22 @@ impl PointCloudRenderer {
             &initial_data_safe,
         );
 
-        let bind_group_layout = super::common::create_uniform_storage_bind_group_layout(
+        // Bindings 2 and 3: the globe table it is placed in a display through.
+        let bind_group_layout = super::common::create_plot_with_coords_bind_group_layout(
             device,
             "Point Cloud Bind Group Layout",
             wgpu::ShaderStages::VERTEX_FRAGMENT,
+            wgpu::ShaderStages::VERTEX,
         );
-
-        let bind_group = super::common::create_uniform_storage_bind_group(
+        let globe = super::point_cloud_display::globe_buffers(device);
+        let bind_group = super::common::create_plot_with_coords_bind_group(
             device,
             "Point Cloud Bind Group",
             &bind_group_layout,
             &uniform_buffer,
             &data_buffer,
+            &globe[0],
+            &globe[1],
         );
 
         let colormap_layout = super::colormap_atlas::bind_group_layout(device);
@@ -159,6 +169,8 @@ impl PointCloudRenderer {
             bake_id: super::BakeSlot::default(),
             thinning: super::Thinning::NONE,
             bind_group,
+            globe,
+            display: Default::default(),
             instance_count: AtomicU32::new(instance_count),
             shader,
             pipeline_layout,
