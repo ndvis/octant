@@ -35,6 +35,8 @@ pub mod line;
 pub mod mesh;
 mod mesh_detail_draw;
 mod mesh_draw;
+mod sphere_table;
+pub use sphere_table::SPHERE_TABLE_NODES;
 mod mesh_heights;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod mesh_heights_tests;

@@ -10,6 +10,52 @@ fn get_normalized_radial_dr(height_val: f32) -> f32 {
     return h * 0.4 * uniforms.displacement_strength;
 }
 
+// Coord mode 6 (reprojected, `app/reprojection/globe.rs`): the coordinate
+// buffers hold a GLOBE_NODES x GLOBE_NODES table over this mesh's cells' u/v
+// (the whole data, or a detail tile's window), rows from
+// the north: per node its longitude (x buffer) and latitude (y buffer) in
+// radians; a latitude past the poles (1000) where it has none.
+const GLOBE_NODES: u32 = 257u;
+
+fn globe_node(i: u32, j: u32) -> vec2<f32> {
+    let k = j * GLOBE_NODES + i;
+    return vec2<f32>(coord_x_buffer[k], coord_y_buffer[k]);
+}
+
+// `b`'s longitude taken to within half a turn of `a`'s, so blends never go
+// the long way round the antimeridian.
+fn near_lon(a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
+    let d = b.x - a.x;
+    return vec2<f32>(a.x + d - 6.2831853 * round(d / 6.2831853), b.y);
+}
+
+// The lon/lat under data `uv`, blended from the table's four nodes around it.
+fn globe_lon_lat(uv: vec2<f32>) -> vec2<f32> {
+    let g = clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)) * f32(GLOBE_NODES - 1u);
+    let i = min(u32(g.x), GLOBE_NODES - 2u);
+    let j = min(u32(g.y), GLOBE_NODES - 2u);
+    let f = g - vec2<f32>(f32(i), f32(j));
+    let a = globe_node(i, j);
+    let b = near_lon(a, globe_node(i + 1u, j));
+    let c = near_lon(a, globe_node(i, j + 1u));
+    let d = near_lon(a, globe_node(i + 1u, j + 1u));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// Coord mode 6: whether a corner of the cell has no lon/lat (it touches a gap).
+fn off_globe(cell_x: u32, cell_y: u32, grid_w: u32, grid_h: u32) -> bool {
+    let corners = array<vec2<f32>, 4>(
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 1.0),
+    );
+    for (var k = 0u; k < 4u; k++) {
+        let at = sphere_lon_lat(cell_x, cell_y, corners[k], grid_w, grid_h);
+        if (abs(at.y) > 2.0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 fn is_subtile() -> bool {
     let tb = uniforms.tile_bounds;
     return tb.x > 0.0 || tb.y > 0.0 || tb.z < 1.0 || tb.w < 1.0;
@@ -22,6 +68,11 @@ fn sphere_lon_lat(
     grid_w: u32,
     grid_h: u32,
 ) -> vec2<f32> {
+    if (uniforms.coord_mode == 6u) {
+        // The table spans this mesh's own cells (a detail tile has its own).
+        let local_uv = (vec2<f32>(f32(cell_x), f32(cell_y)) + model_xy) / vec2<f32>(f32(grid_w), f32(grid_h));
+        return globe_lon_lat(local_uv);
+    }
     if (is_subtile()) {
         // Edge fractions of the tile, as `tile_bounds` and the coarse `slice_at`.
         let local_uv = (vec2<f32>(f32(cell_x), f32(cell_y)) + model_xy) / vec2<f32>(f32(grid_w), f32(grid_h));
@@ -60,6 +111,10 @@ fn vs_main(
 
     var raw_val = data_buffer[safe_idx];
     var height_val = height_value(safe_idx);
+    if (uniforms.coord_mode == 6u && off_globe(cell_x, cell_y, grid_w, grid_h)) {
+        out.position = vec4<f32>(0.0, 0.0, 0.0, 0.0);
+        return out;
+    }
 
     let coords = sphere_lon_lat(cell_x, cell_y, model.position.xy, grid_w, grid_h);
     var lon = coords.x;

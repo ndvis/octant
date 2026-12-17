@@ -219,3 +219,67 @@ fn polar_detail_tile_reaches_the_pole_on_the_quad() {
         .unwrap_or_else(|| panic!("no igh polar tile table"));
     assert_eq!(quad[3], 1.0);
 }
+
+#[test]
+fn the_globe_table_holds_each_nodes_lon_lat_in_radians() {
+    use crate::plots::SPHERE_TABLE_NODES as N;
+    let r = utm_tile();
+    assert_eq!((r.globe.lon.len(), r.globe.lat.len()), (N * N, N * N));
+    for (i, j) in [(0, 0), (N / 2, N / 3), (N - 1, N - 1)] {
+        let uv = (i as f64 / (N - 1) as f64, j as f64 / (N - 1) as f64);
+        let (lon, lat) = r.lon_lat_at(uv).unwrap_or_else(|| panic!("no lon/lat"));
+        let k = j * N + i;
+        let node = (r.globe.lon[k], r.globe.lat[k]);
+        let want = (lon.to_radians() as f32, lat.to_radians() as f32);
+        assert!(
+            (node.0 - want.0).abs() < 1e-6 && (node.1 - want.1).abs() < 1e-6,
+            "node {i},{j}: {node:?} vs {want:?}"
+        );
+        // And back: the exact mapping returns the node's u/v.
+        let back = r
+            .data_uv_at((lon, lat))
+            .unwrap_or_else(|| panic!("no data uv"));
+        assert!((back.0 - uv.0).abs() < 1e-6 && (back.1 - uv.1).abs() < 1e-6);
+    }
+}
+
+#[test]
+fn the_globe_table_marks_gaps_past_the_poles() {
+    // Goode's gaps (the South Atlantic cut at 20°W, south of the equator).
+    let igh = "+proj=igh +lon_0=0 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs";
+    let edges = DataEdges {
+        left: -20_037_508.0,
+        right: 20_037_508.0,
+        top: 8_683_260.0,
+        bottom: -8_683_260.0,
+    };
+    let p = Projection::from_proj4(igh).unwrap_or_else(|| panic!("no igh"));
+    let globe = super::GlobeTable::new(&p, edges);
+    let gaps = globe.lat.iter().filter(|&&l| l > 2.0).count();
+    let total = globe.lat.len();
+    assert!(gaps > total / 20 && gaps < total / 2, "{gaps} of {total}");
+    assert!(
+        globe
+            .lat
+            .iter()
+            .all(|&l| l > 2.0 || l.abs() <= std::f32::consts::FRAC_PI_2 + 1e-6)
+    );
+}
+
+#[test]
+fn a_tile_globe_table_spans_its_window() {
+    use crate::plots::SPHERE_TABLE_NODES as N;
+    let r = utm_tile();
+    let window = [0.25_f32, 0.5, 0.75, 0.625];
+    let globe = r.tile_globe(window);
+    let corners = [(0, (0.25, 0.5)), (N * N - 1, (0.75, 0.625))];
+    for (k, uv) in corners {
+        let (lon, lat) = r.lon_lat_at(uv).unwrap_or_else(|| panic!("no lon/lat"));
+        let node = (globe.lon[k], globe.lat[k]);
+        let want = (lon.to_radians() as f32, lat.to_radians() as f32);
+        assert!(
+            (node.0 - want.0).abs() < 1e-6 && (node.1 - want.1).abs() < 1e-6,
+            "{k}: {node:?} vs {want:?}"
+        );
+    }
+}

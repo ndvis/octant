@@ -181,3 +181,28 @@ fn get_cell_normalized_bounds_y(cell_idx: u32, grid_h: u32, coord_mode: u32) -> 
     let v1 = (b1 - first_y) / span_y;
     return vec2<f32>(v0, v1);
 }
+
+// A reprojection table in the coordinate buffers (`app/reprojection`
+// `DisplayTable`): `nx` x `ny` nodes over a lon/lat box, rows from the north,
+// per node the data's u (x buffer) and v (y buffer, negative off the CRS),
+// then one flag per cell in the y buffer, 1 where its corners must not be
+// blended (they straddle an interruption or the CRS's edge), so the nearest
+// node is read. The data u/v at fractions `uv` of the box from its north-west
+// corner; outside [0, 1] off the data.
+fn table_lookup(uv: vec2<f32>, size: vec2<u32>) -> vec2<f32> {
+    let nx = max(size.x, 2u);
+    let ny = max(size.y, 2u);
+    let g = clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)) * vec2<f32>(f32(nx - 1u), f32(ny - 1u));
+    let i = min(u32(g.x), nx - 2u);
+    let j = min(u32(g.y), ny - 2u);
+    let f = g - vec2<f32>(f32(i), f32(j));
+    let k = j * nx + i;
+    let a = vec2<f32>(coord_x_buffer[k], coord_y_buffer[k]);
+    let b = vec2<f32>(coord_x_buffer[k + 1u], coord_y_buffer[k + 1u]);
+    let c = vec2<f32>(coord_x_buffer[k + nx], coord_y_buffer[k + nx]);
+    let d = vec2<f32>(coord_x_buffer[k + nx + 1u], coord_y_buffer[k + nx + 1u]);
+    if (coord_y_buffer[nx * ny + j * (nx - 1u) + i] > 0.5) {
+        return select(select(a, b, f.x >= 0.5), select(c, d, f.x >= 0.5), f.y >= 0.5);
+    }
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}

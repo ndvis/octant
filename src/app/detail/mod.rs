@@ -5,6 +5,7 @@
 //! and around it).
 //!
 //! - `geometry.rs`: plotted and visible windows on level 0's grid and quad.
+//! - `sphere_cap.rs`: the lon/lat cap a 3D sphere's camera shows.
 //! - `sphere_view.rs`: visible `[u, v]` footprint on the 3D sphere.
 //! - `visible.rs`: the part of the plotted quad a resting view shows.
 //! - `want.rs`: finer level the resting view asks for; stale tiles.
@@ -25,6 +26,7 @@ mod geometry;
 pub(crate) use geometry::Axis;
 #[cfg(test)]
 mod geometry_tests;
+mod sphere_cap;
 mod sphere_view;
 pub(crate) use sphere_view::{center_of_edge, edge_of_center};
 #[cfg(test)]

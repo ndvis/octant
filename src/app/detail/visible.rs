@@ -24,6 +24,13 @@ impl OctantApp {
         if plot_type == PlotType::Sphere {
             let aspect = crate::plots::common::compute_aspect_ratio(&view.plot_rect);
             let camera = self.nav.orbit_camera(PlotType::Sphere, aspect);
+            // Placed through the CRS: the data under the cap, its bounding box.
+            if let Some(r) = self.sphere_reprojection() {
+                let cap = super::sphere_cap::visible_cap(&camera)?;
+                let lon = (cap.center_lon - cap.poleward, cap.center_lon + cap.poleward);
+                let deg = |(a, b): (f64, f64)| (a.to_degrees(), b.to_degrees());
+                return Some((r.data_window_lon_lat(deg(lon), deg(cap.lat))?, [px_w, px_h]));
+            }
             let m = self.layers.base.data.matrix.as_ref()?;
             let w = super::sphere_view::visible_uv(&camera, &m.grid, (m.width, m.height))?;
             let px = [

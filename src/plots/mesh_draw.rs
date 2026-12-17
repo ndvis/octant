@@ -174,6 +174,7 @@ impl eframe::egui_wgpu::CallbackTrait for Mesh3DCallback {
 }
 
 pub type SphereRenderer = Mesh3DRenderer;
+
 pub type SphereCallback = Mesh3DCallback;
 pub type SurfaceRenderer = Mesh3DRenderer;
 pub type SurfaceCallback = Mesh3DCallback;

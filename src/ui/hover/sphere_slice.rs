@@ -51,6 +51,11 @@ impl SphereField<'_> {
     /// or regional regular sphere, with a regional grid's first and last
     /// cell centers at 0 and 1 (`get_lon_lat`), wrapped around its middle.
     pub(super) fn center_uv(&self, lon: f32, lat: f32) -> Option<(f32, f32)> {
+        if let Some(r) = self.reprojection {
+            let at = (f64::from(lon.to_degrees()), f64::from(lat.to_degrees()));
+            let (u, v) = r.data_uv_at(at)?;
+            return Some((u as f32, v as f32));
+        }
         let grid = &self.matrix.grid;
         match grid.sphere_coord_mode() {
             0 => Some(((lon + PI) / (2.0 * PI), 0.5 - lat / PI)),
@@ -78,7 +83,7 @@ impl SphereField<'_> {
     /// detail tiles' `uv` and the slicer read them.
     pub(super) fn uv(&self, lon: f32, lat: f32) -> Option<(f32, f32)> {
         let (u, v) = self.center_uv(lon, lat)?;
-        if self.matrix.grid.sphere_coord_mode() != 1 {
+        if self.reprojection.is_some() || self.matrix.grid.sphere_coord_mode() != 1 {
             return Some((u, v));
         }
         let (w, h) = self.plotted_size();
@@ -87,6 +92,12 @@ impl SphereField<'_> {
 
     /// Longitude and latitude (radians) at quad fractions `(u, v)` (`uv`).
     pub(super) fn lon_lat_of_uv(&self, u: f32, v: f32) -> (f32, f32) {
+        if let Some(r) = self.reprojection {
+            let at = r.lon_lat_at((f64::from(u), f64::from(v)));
+            return at.map_or((f32::NAN, f32::NAN), |(lon, lat)| {
+                (lon.to_radians() as f32, lat.to_radians() as f32)
+            });
+        }
         let grid = &self.matrix.grid;
         if grid.sphere_coord_mode() == 1 {
             let (w, h) = self.plotted_size();
@@ -189,9 +200,17 @@ pub fn sphere_target_pos(
     px: usize,
     py: usize,
 ) -> Option<Pos2> {
-    let (lon_c, lat_c) = matrix
-        .grid
-        .cell_center_lon_lat_rad(px, py, matrix.width, matrix.height);
-    let r = SphereField::new(app, matrix).span(px, py, lon_c, lat_c).1;
+    let field = SphereField::new(app, matrix);
+    let (lon_c, lat_c) = match field.reprojection {
+        Some(_) => {
+            let centre = |i: usize, n: usize| (i as f32 + 0.5) / n.max(1) as f32;
+            field.lon_lat_of_uv(centre(px, matrix.width), centre(py, matrix.height))
+        }
+        None => (matrix.grid).cell_center_lon_lat_rad(px, py, matrix.width, matrix.height),
+    };
+    if !(lon_c.is_finite() && lat_c.is_finite()) {
+        return None;
+    }
+    let r = field.span(px, py, lon_c, lat_c).1;
     project_lon_lat(camera, lon_c, lat_c, r)
 }

@@ -47,6 +47,11 @@ impl Reprojection {
         DisplayTable::new(&lut, edges)
     }
 
+    /// A detail tile's globe table, over the data's `[u0, v0, u1, v1]`.
+    pub fn tile_globe(&self, uv: [f32; 4]) -> super::GlobeTable {
+        super::GlobeTable::over(&self.projection, self.key.edges, uv.map(f64::from))
+    }
+
     /// The box on the quad around the data's `[u0, v0, u1, v1]`, from an interior
     /// sample grid plus any pole inside `edges`, padded and clamped to the quad.
     fn quad_window(&self, [u0, v0, u1, v1]: [f32; 4], edges: DataEdges) -> Option<[f32; 4]> {

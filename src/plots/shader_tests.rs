@@ -233,3 +233,10 @@ fn no_float_bitcast_of_literals() {
     );
     assert!(found.is_empty(), "float bitcasts of literals: {found:?}");
 }
+
+/// The sphere's table size is the same on both sides (`SPHERE_TABLE_NODES`).
+#[test]
+fn sphere_table_nodes_match_the_shader() {
+    let line = format!("const GLOBE_NODES: u32 = {}u;", super::SPHERE_TABLE_NODES);
+    assert!(super::mesh_draw::SPHERE_WGSL.contains(&line), "{line}");
+}

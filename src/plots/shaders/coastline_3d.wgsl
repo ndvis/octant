@@ -17,7 +17,8 @@ struct Coastline3DUniforms {
     color_range: vec2<f32>,
     flip_height: u32,
     composite: u32,
-    _pad_tail: vec2<u32>,
+    // Coord mode 6: the reprojection table's nodes along x and y.
+    table_size: vec2<u32>,
 };
 
 @group(0) @binding(0)
@@ -137,7 +138,7 @@ fn vs_main(
         uv_y = p1_uv_y;
     }
 
-    let in_bounds = (uv_x >= 0.0 && uv_x <= 1.0 && uv_y >= 0.0 && uv_y <= 1.0);
+    var in_bounds = (uv_x >= 0.0 && uv_x <= 1.0 && uv_y >= 0.0 && uv_y <= 1.0);
 
     // Height / displacement sampling from dataset buffer if within domain bounds
     var value = 0.0;
@@ -153,7 +154,17 @@ fn vs_main(
             var cell_x: u32;
             var cell_y: u32;
             let sample_lon_deg = select(cur_lon_deg, select(cur_lon_deg, cur_lon_deg + 360.0, cur_lon_deg < 0.0), is_0_to_360);
-            if (coastline_uniforms.coord_mode == 2u) {
+            if (coastline_uniforms.coord_mode == 6u) {
+                // Reprojected sphere (`plots/coastline/table_3d.rs`): the heatmap's
+                // table over the bounds (`coords.wgsl` `table_lookup`). Off the data (a gap of the CRS, or past its edge): no relief.
+                let norm_y = (coastline_uniforms.lat_bounds.y - cur_lat) / lat_span;
+                let d = table_lookup(vec2<f32>(uv_x, norm_y), coastline_uniforms.table_size);
+                in_bounds = all(d >= vec2<f32>(0.0)) && all(d <= vec2<f32>(1.0));
+                let w = max(coastline_uniforms.width, 1u);
+                let h = max(coastline_uniforms.height, 1u);
+                cell_x = min(u32(clamp(d.x, 0.0, 1.0) * f32(w)), w - 1u);
+                cell_y = min(u32(clamp(d.y, 0.0, 1.0) * f32(h)), h - 1u);
+            } else if (coastline_uniforms.coord_mode == 2u) {
                 cell_x = find_coord_cell_x(sample_lon_deg, coastline_uniforms.width);
                 cell_y = find_coord_cell_y(cur_lat_deg, coastline_uniforms.height);
             } else {

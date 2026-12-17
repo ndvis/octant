@@ -28,6 +28,9 @@ pub struct SphereField<'a> {
     pub(super) relief: bool,
     /// Whether the base layer's detail tile is drawn (`sphere_tiles_drawn`).
     pub(super) tiles: bool,
+    /// The CRS the sphere places the data through, when it is reprojected
+    /// (`app::reprojection`): the grid's own mapping does not apply then.
+    pub(super) reprojection: Option<&'a crate::app::reprojection::Reprojection>,
 }
 
 impl<'a> SphereField<'a> {
@@ -42,6 +45,7 @@ impl<'a> SphereField<'a> {
             slice: app.plot_configs.slice,
             relief: has_relief(&scale, true, mesh.sphere_mode, mesh.sphere_displacement),
             tiles: app.sphere_tiles_drawn(),
+            reprojection: app.sphere_reprojection(),
         }
     }
 
@@ -51,6 +55,9 @@ impl<'a> SphereField<'a> {
     fn cell_coords(&self, lon: f32, lat: f32) -> Option<(f32, f32, bool)> {
         let (u, v) = self.center_uv(lon, lat)?;
         let (w, h) = (self.matrix.width as f32, self.matrix.height as f32);
+        if self.reprojection.is_some() {
+            return Some((u * w, v * h, false));
+        }
         match self.matrix.grid.sphere_coord_mode() {
             0 => Some((u * w, v * h, true)),
             1 => Some((u * (w - 1.0) + 0.5, v * (h - 1.0) + 0.5, false)),
@@ -248,7 +255,10 @@ pub fn raycast_sphere(
     }
     let (w, h) = (matrix.width, matrix.height);
     let (nx, ny) = matrix.grid.cell_center_norm(px, py, w, h);
-    let (cell_lon_rad, cell_lat_rad) = matrix.grid.cell_center_lon_lat_rad(px, py, w, h);
+    let (cell_lon_rad, cell_lat_rad) = match field.reprojection {
+        Some(_) => field.lon_lat_of_uv(nx, ny),
+        None => matrix.grid.cell_center_lon_lat_rad(px, py, w, h),
+    };
 
     Some((
         nx,
