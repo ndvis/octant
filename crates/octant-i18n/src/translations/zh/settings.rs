@@ -86,6 +86,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "等地球投影",
         SettingsKey::ProjectionRobinson => "罗宾森投影",
         SettingsKey::ProjectionMollweide => "摩尔维德投影",
+        SettingsKey::ProjectionOrthographic => "正射投影（拖动旋转）",
         SettingsKey::ProjectionCustom => "自定义...",
         SettingsKey::ProjectionCustomHint => "输入 EPSG:8857、+proj=robin +lon_0=150 或 WKT，然后按 Enter",
         SettingsKey::ProjectionCustomUnknown => "不是 EPSG 代码、proj 字符串或 WKT",

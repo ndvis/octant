@@ -171,6 +171,7 @@ pub(super) fn quad_display(
         kind: gpu.kind(),
         display_box: corners(part),
         table_box: corners(geo),
+        centre: gpu.centre(),
     }
 }
 

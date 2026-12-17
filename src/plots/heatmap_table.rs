@@ -48,6 +48,14 @@ impl HeatmapRenderer {
         }
     }
 
+    /// Turns its display about another centre (radians): the orthographic
+    /// view following the pan, its table and box unchanged.
+    pub fn set_display_centre(&self, centre: [f32; 2]) {
+        if let Ok(mut d) = self.display.write() {
+            d.centre = centre;
+        }
+    }
+
     /// Whether it draws through a table (`new_reprojected`).
     pub fn is_reprojected(&self) -> bool {
         self.reprojected

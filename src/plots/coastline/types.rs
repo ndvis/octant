@@ -60,6 +60,30 @@ impl CoastlineBuffer {
 /// `CoastlineUniforms::display` for vertices already in a display's x/y.
 pub const COASTLINE_CPU_DISPLAY: u32 = 255;
 
+/// What 2D coastline vertices are placed in: `CoastlineUniforms::display`
+/// and the GPU display's centre (radians).
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct CoastlineDisplay {
+    pub kind: u32,
+    pub centre: [f32; 2],
+}
+
+impl CoastlineDisplay {
+    /// Display x/y projected on the CPU.
+    pub const CPU: Self = Self {
+        kind: COASTLINE_CPU_DISPLAY,
+        centre: [0.0; 2],
+    };
+
+    /// Lon/lat projected by `gpu` in the vertex shader.
+    pub fn gpu(gpu: crate::plots::display_projection::GpuDisplay) -> Self {
+        Self {
+            kind: gpu.kind(),
+            centre: gpu.centre(),
+        }
+    }
+}
+
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct CoastlineUniforms {
@@ -78,6 +102,8 @@ pub struct CoastlineUniforms {
     pub lon_max: f32,
     pub lat_min: f32,
     pub lat_max: f32,
+    /// The GPU display's centre (radians, `CoastlineDisplay::centre`), then padding.
+    pub display_centre: [f32; 4],
     /// The slicer's box when it cuts coastlines.
     pub slice: crate::plots::slice::SliceUniform,
 }

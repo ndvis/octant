@@ -110,6 +110,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Робінсон",
         SettingsKey::ProjectionMollweide => "Мольвейде",
+        SettingsKey::ProjectionOrthographic => "Ортографічна (перетягніть, щоб обертати)",
         SettingsKey::ProjectionCustom => "Власна...",
         SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 або WKT, потім Enter",
         SettingsKey::ProjectionCustomUnknown => "Це не код EPSG, не рядок proj і не WKT",

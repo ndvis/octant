@@ -7,6 +7,7 @@
 use std::sync::Arc;
 
 use crate::app::OctantApp;
+use crate::plots::coastline::CoastlineDisplay;
 use crate::plots::{CoastlineLod, PlotType, expand_coastline_line_list};
 
 /// Share of the display box's width past which a projected segment is cut: a
@@ -65,12 +66,12 @@ pub fn project_line_list(
 impl OctantApp {
     /// What the 2D coastlines' vertices are placed in
     /// (`plots::CoastlineUniforms::display`).
-    pub(crate) fn coastline_2d_display(&self) -> u32 {
+    pub(crate) fn coastline_2d_display(&self) -> CoastlineDisplay {
         if self.coastline_2d.projected() {
-            return crate::plots::coastline::COASTLINE_CPU_DISPLAY;
+            return CoastlineDisplay::CPU;
         }
         let gpu = self.base_reprojection().and_then(|r| r.mapping.gpu());
-        gpu.map_or(0, |g| g.kind())
+        gpu.map_or_else(CoastlineDisplay::default, CoastlineDisplay::gpu)
     }
 
     /// Puts the 2D coastline renderer's vertices in the display the base

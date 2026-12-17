@@ -3,14 +3,12 @@
 
 use std::sync::{Arc, mpsc};
 
-use eframe::egui_wgpu::RenderState;
-
-use super::{DataEdges, NODES, Reprojection, ReprojectionKey, ReprojectionSlot};
+use super::renderers::{coastline_for, heatmap_for, sphere_for};
+use super::{DataEdges, DisplayProjection, NODES, Reprojection, ReprojectionKey, ReprojectionSlot};
 use crate::app::OctantApp;
 use crate::app::layers::LayerId;
-use crate::data::MatrixData;
 use crate::data::crs::{Resolution, resolve};
-use crate::plots::{Coastline3DRenderer, CoastlineLod, HeatmapRenderer, PlotType, SphereRenderer};
+use crate::plots::PlotType;
 
 impl OctantApp {
     /// The reprojection the base layer's heatmap draws through.
@@ -41,8 +39,12 @@ impl OctantApp {
         // Another GPU display (or lon/lat) of the same data keeps the table.
         let moved = (slot.ready.as_deref()).zip(wanted.as_ref());
         if let Some(r) = moved.and_then(|(r, key)| r.with_display(key)) {
+            let turned = slot.ready.as_deref().and_then(|old| old.turned_to(&r));
             slot.ready = Some(Arc::new(r));
-            self.rebuild_base_heatmap();
+            match turned {
+                Some(centre) => self.turn_base_heatmap(centre),
+                None => self.rebuild_base_heatmap(),
+            }
             return;
         }
         let mut changed = slot.ready.take().is_some();
@@ -79,9 +81,11 @@ impl OctantApp {
         let spans = edges.right > edges.left && edges.top > edges.bottom;
         let finite = [x0, x1, y0, y1].iter().all(|v| v.is_finite());
         let degrees = !geographic || in_degrees(edges);
-        let display = (plot_type != PlotType::Sphere)
-            .then(|| self.display_projection.proj4())
-            .flatten();
+        let display = match &self.display_projection {
+            _ if plot_type == PlotType::Sphere => None,
+            DisplayProjection::Orthographic => Some(Arc::clone(&self.orthographic.proj4)),
+            other => other.proj4(),
+        };
         (spans && finite && degrees).then_some(ReprojectionKey {
             proj4,
             edges,
@@ -124,6 +128,18 @@ impl OctantApp {
         match resolve(crs) {
             Resolution::Ready(crs) if !crs.geographic => Some(crs),
             _ => None,
+        }
+    }
+
+    /// Turns the base layer's heatmaps (whole and detail) to another display
+    /// centre, nothing else of theirs changed.
+    fn turn_base_heatmap(&self, centre: [f32; 2]) {
+        let renderers = &self.layers.base.renderers;
+        for heatmap in [&renderers.heatmap, &renderers.detail]
+            .into_iter()
+            .flatten()
+        {
+            heatmap.set_display_centre(centre);
         }
     }
 
@@ -215,66 +231,4 @@ fn spawn(key: ReprojectionKey, ctx: &egui::Context) -> mpsc::Receiver<Option<Rep
         ctx.request_repaint();
     });
     rx
-}
-
-/// A sphere renderer of `mesh`, its cells placed through `reprojection` when given.
-pub(crate) fn sphere_for(
-    rs: &RenderState,
-    mesh: &MatrixData,
-    reprojection: Option<&Reprojection>,
-) -> SphereRenderer {
-    let (device, format) = (&rs.device, rs.target_format);
-    let (values, w, h) = (&mesh.values, mesh.width, mesh.height);
-    match reprojection {
-        Some(r) => {
-            let table = [r.globe.lon.as_slice(), r.globe.lat.as_slice()];
-            SphereRenderer::new_sphere_reprojected(device, format, values, [w, h], table)
-        }
-        None => {
-            let (cx, cy) = (mesh.grid.coords_x(), mesh.grid.coords_y());
-            SphereRenderer::new_sphere_with_coords(device, format, values, w, h, cx, cy)
-        }
-    }
-}
-
-/// 3D coastlines at `lod` with heights from `mesh`, read through
-/// `reprojection`'s table when given.
-pub(crate) fn coastline_for(
-    rs: &RenderState,
-    lod: CoastlineLod,
-    mesh: &MatrixData,
-    reprojection: Option<&Reprojection>,
-) -> Coastline3DRenderer {
-    let (device, format) = (&rs.device, rs.target_format);
-    let buf = crate::plots::load_coastline_sync(lod);
-    let (verts, values, w, h) = (buf.as_slice(), &mesh.values, mesh.width, mesh.height);
-    match reprojection {
-        Some(r) => {
-            let table = r.table.as_heatmap();
-            Coastline3DRenderer::new_reprojected(device, format, verts, values, [w, h], &table)
-        }
-        None => {
-            let (cx, cy) = (mesh.grid.coords_x(), mesh.grid.coords_y());
-            Coastline3DRenderer::new(device, format, verts, values, w, h, cx, cy)
-        }
-    }
-}
-
-/// A heatmap renderer of `matrix`, drawn through `reprojection` when given.
-pub(crate) fn heatmap_for(
-    rs: &RenderState,
-    matrix: &MatrixData,
-    reprojection: Option<&Reprojection>,
-) -> HeatmapRenderer {
-    let (device, format) = (&rs.device, rs.target_format);
-    let (values, w, h) = (&matrix.values, matrix.width, matrix.height);
-    match reprojection {
-        Some(r) => {
-            HeatmapRenderer::new_reprojected(device, format, values, [w, h], &r.table.as_heatmap())
-        }
-        None => {
-            let (cx, cy) = (matrix.grid.coords_x(), matrix.grid.coords_y());
-            HeatmapRenderer::new_with_coords(device, format, values, w, h, cx, cy)
-        }
-    }
 }

@@ -72,6 +72,8 @@ pub struct OctantApp {
     pub display_projection: crate::app::reprojection::DisplayProjection,
     /// The Projection setting's typed-in CRS field.
     pub projection_input: crate::app::reprojection::ProjectionInput,
+    /// The orthographic display's centre, turned by the heatmap's pan.
+    pub orthographic: crate::app::reprojection::OrthoCentre,
     /// RGBA line color for coastlines [0..1]. Theme-aware default applied at
     /// render time if this is `None`; set to `Some` when the user picks a color.
     pub coastline_color: Option<[f32; 4]>,

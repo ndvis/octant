@@ -23,7 +23,9 @@ mod globe;
 mod graticule;
 mod graticule_labels;
 mod mapping;
+mod ortho;
 mod poll;
+mod renderers;
 mod table;
 #[cfg(test)]
 mod table_tests;
@@ -42,7 +44,8 @@ pub use display::{CustomDisplay, DisplayProjection};
 pub use globe::GlobeTable;
 pub use graticule::Graticule;
 pub use mapping::Mapping;
-pub(crate) use poll::{coastline_for, heatmap_for, sphere_for};
+pub use ortho::OrthoCentre;
+pub(crate) use renderers::{coastline_for, heatmap_for, sphere_for};
 pub use table::{DataEdges, DisplayTable};
 pub(crate) use tile::sync_detail_heatmap;
 
@@ -133,6 +136,14 @@ impl Reprojection {
             },
             globe: self.globe.clone(),
         })
+    }
+
+    /// The centre (radians) `next` turns this reprojection's display to, when
+    /// that is all that differs for its heatmaps: same table, box and display.
+    pub fn turned_to(&self, next: &Self) -> Option<[f32; 2]> {
+        let (a, b) = (self.mapping.gpu()?, next.mapping.gpu()?);
+        let same = a.kind() == b.kind() && self.bounds == next.bounds;
+        (same && Arc::ptr_eq(&self.table.u, &next.table.u)).then(|| b.centre())
     }
 
     /// The display x/y under a point of the quad (its u/v, rows from the north).

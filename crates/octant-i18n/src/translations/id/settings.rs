@@ -100,6 +100,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionOrthographic => "Ortografis (seret untuk memutar)",
         SettingsKey::ProjectionCustom => "Kustom...",
         SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 atau WKT, lalu Enter",
         SettingsKey::ProjectionCustomUnknown => "Bukan kode EPSG, string proj, atau WKT",

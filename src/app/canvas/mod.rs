@@ -88,7 +88,11 @@ pub fn render_canvas(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
 
     app.apply_pending_view(canvas_rect, canvas_plot_type);
     // Compute screen-space transformed plot rect and GPU pan/zoom uniforms
-    let uniforms = compute_viewport_uniforms(app, canvas_rect, canvas_plot_type);
+    let mut uniforms = compute_viewport_uniforms(app, canvas_rect, canvas_plot_type);
+    // An orthographic globe turns where other displays pan.
+    if app.recentre_orthographic(canvas_rect, uniforms.plot_rect, canvas_plot_type) {
+        uniforms = compute_viewport_uniforms(app, canvas_rect, canvas_plot_type);
+    }
     if canvas_plot_type == crate::plots::PlotType::Heatmap {
         app.nav.visible_uv = crate::data::ViewportResampler::compute_visible_data_bounds(
             uniforms.gpu_pan,

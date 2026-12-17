@@ -104,6 +104,7 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionOrthographic => "Orthographic (drag to turn)",
         SettingsKey::ProjectionCustom => "Custom...",
         SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 or WKT, then Enter",
         SettingsKey::ProjectionCustomUnknown => "Not an EPSG code, proj string or WKT",

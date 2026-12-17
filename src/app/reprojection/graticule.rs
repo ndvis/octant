@@ -14,7 +14,7 @@ use super::coast::project_line_list;
 use crate::app::OctantApp;
 use crate::app::pipeline::paint_layer::CanvasView;
 use crate::data::crs::lut::GeoBounds;
-use crate::plots::coastline::COASTLINE_CPU_DISPLAY;
+use crate::plots::coastline::CoastlineDisplay;
 use crate::plots::{CoastlineCallback, CoastlineRenderer, PlotType, expand_coastline_line_list};
 
 /// Steps between lines, degrees, coarsest first.
@@ -134,8 +134,8 @@ impl OctantApp {
         };
         let composed = r.mapping.composed();
         let display = match r.mapping.gpu() {
-            Some(g) if !composed => g.kind(),
-            _ => COASTLINE_CPU_DISPLAY,
+            Some(g) if !composed => CoastlineDisplay::gpu(g),
+            _ => CoastlineDisplay::CPU,
         };
         let Some(renderer) = self.sync_graticule(key) else {
             return;

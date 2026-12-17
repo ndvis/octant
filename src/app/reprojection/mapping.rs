@@ -41,7 +41,7 @@ impl Mapping {
     pub fn new(key: &ReprojectionKey) -> Option<Self> {
         let display = match key.display.as_deref() {
             None => Display::LonLat,
-            Some(proj4) => match gpu_display(proj4) {
+            Some(proj4) => match gpu_display(proj4).or_else(|| super::ortho::gpu_display(proj4)) {
                 Some(gpu) => Display::Gpu(gpu),
                 None => Display::Cpu(Projection::from_proj4(proj4)?),
             },
@@ -78,6 +78,15 @@ impl Mapping {
     pub fn display_box(&self, geo: GeoBounds) -> Option<GeoBounds> {
         if self.lon_lat_display() {
             return Some(geo);
+        }
+        // The whole hemisphere, whatever the data covers: its centre is the
+        // quad's, so turning the globe keeps the box (and the table) as it is.
+        if let Some(GpuDisplay::Orthographic { .. }) = self.gpu() {
+            let disc = [-1.0, 1.0];
+            return Some(GeoBounds {
+                lon: disc,
+                lat: disc,
+            });
         }
         let n = BOX_SAMPLES as f64;
         let at = |r: [f64; 2], k: usize| r[0] + (r[1] - r[0]) * k as f64 / n;
@@ -142,6 +151,6 @@ fn gpu_display(proj4: &str) -> Option<GpuDisplay> {
         D::EqualEarth => Some(GpuDisplay::EqualEarth),
         D::Robinson => Some(GpuDisplay::Robinson),
         D::Mollweide => Some(GpuDisplay::Mollweide),
-        D::Native | D::LonLat | D::Custom(_) => None,
+        D::Native | D::LonLat | D::Orthographic | D::Custom(_) => None,
     }
 }

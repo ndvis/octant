@@ -182,6 +182,7 @@ impl HeatmapRenderer {
             _pad1: 0,
             display_box: display.display_box,
             table_box: display.table_box,
+            display_centre: [display.centre[0], display.centre[1], 0.0, 0.0],
             slice,
             color: *color,
         };

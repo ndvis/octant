@@ -191,3 +191,34 @@ fn mollweide_has_no_lon_lat_outside_its_ellipse() {
     assert_eq!(r.data_uv((0.02, 0.02)), None);
     assert!(r.lon_lat((0.5, 0.5)).is_some());
 }
+
+#[test]
+fn turning_the_orthographic_globe_changes_only_its_centre() {
+    use super::OrthoCentre;
+    let r = era5_in(&D::EqualEarth);
+    let at = |lon, lat| ReprojectionKey {
+        display: Some(OrthoCentre::new(lon, lat).proj4),
+        ..r.key.clone()
+    };
+    let europe = r
+        .with_display(&at(10.0, 50.0))
+        .unwrap_or_else(|| panic!("no ortho"));
+    let disc = crate::data::crs::lut::GeoBounds {
+        lon: [-1.0, 1.0],
+        lat: [-1.0, 1.0],
+    };
+    assert_eq!(europe.bounds, disc);
+    let pacific = europe
+        .with_display(&at(-150.0, 0.0))
+        .unwrap_or_else(|| panic!("no turn"));
+    let centre = [(-150f64).to_radians() as f32, 0.0];
+    assert_eq!(europe.turned_to(&pacific), Some(centre));
+    assert_eq!(pacific.table.display.centre, centre);
+    // From another display the heatmap is built again.
+    assert_eq!(r.turned_to(&europe), None);
+    let paris = europe.lon_lat((0.5, 0.5)).unwrap_or_default();
+    assert!(
+        (paris.0 - 10.0).abs() < 1e-6 && (paris.1 - 50.0).abs() < 1e-6,
+        "{paris:?}"
+    );
+}

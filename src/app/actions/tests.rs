@@ -280,3 +280,21 @@ fn set_projection_takes_presets_and_typed_crs() {
     assert_eq!(app.dispatch(bad), Err(refused));
     assert_eq!(app.display_projection, robin_150);
 }
+
+#[test]
+fn set_projection_takes_an_orthographic_centre() {
+    use crate::app::reprojection::{DisplayProjection, OrthoCentre};
+    let (mut app, _) = memory_app();
+    let ortho = AppAction::SetProjection {
+        projection: "orthographic,12.5,-33.25".into(),
+    };
+    assert_eq!(app.dispatch(ortho), Ok(Done::ProjectionSet));
+    assert_eq!(app.display_projection, DisplayProjection::Orthographic);
+    assert_eq!(app.orthographic, OrthoCentre::new(12.5, -33.25));
+    assert_eq!(app.orthographic_id(), "orthographic,12.500,-33.250");
+    let plain = AppAction::SetProjection {
+        projection: "Orthographic".into(),
+    };
+    assert_eq!(app.dispatch(plain), Ok(Done::ProjectionSet));
+    assert_eq!(app.orthographic, OrthoCentre::new(12.5, -33.25));
+}

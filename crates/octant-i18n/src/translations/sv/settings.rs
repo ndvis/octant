@@ -108,6 +108,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionOrthographic => "Ortografisk (dra för att vrida)",
         SettingsKey::ProjectionCustom => "Egen...",
         SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 eller WKT, sedan Enter",
         SettingsKey::ProjectionCustomUnknown => "Inte en EPSG-kod, proj-sträng eller WKT",

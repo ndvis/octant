@@ -60,6 +60,15 @@ impl OctantApp {
     }
 }
 
+/// The centre in `orthographic,<lon>,<lat>` (`OctantApp::orthographic_id`).
+fn orthographic_centre(id: &str) -> Option<(f64, f64)> {
+    let (name, centre) = id.trim().split_once(',')?;
+    let (lon, lat) = centre.split_once(',')?;
+    let number = |s: &str| s.trim().parse::<f64>().ok().filter(|v| v.is_finite());
+    let named = name.eq_ignore_ascii_case("orthographic");
+    named.then(|| Some((number(lon)?, number(lat)?))).flatten()
+}
+
 fn bad_coastline(value: &str) -> Failure {
     Failure::NoValue {
         dim: "coastlines".to_string(),
@@ -72,7 +81,13 @@ impl OctantApp {
     /// `equalearth`, `robinson`, `mollweide`, or an EPSG code, proj string or
     /// WKT), as the Settings panel's Projection select and field do.
     pub(super) fn set_projection(&mut self, id: &str) -> Outcome {
-        match crate::app::reprojection::DisplayProjection::from_id(id) {
+        use crate::app::reprojection::DisplayProjection as D;
+        if let Some(centre) = orthographic_centre(id) {
+            self.choose_orthographic(Some(centre));
+            return Ok(Done::ProjectionSet);
+        }
+        match D::from_id(id) {
+            Some(D::Orthographic) => self.choose_orthographic(None),
             Some(projection) => self.display_projection = projection,
             None => {
                 self.choose_custom_projection(id)

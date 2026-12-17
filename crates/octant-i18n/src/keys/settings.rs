@@ -88,6 +88,7 @@ crate::keys::define_keys! {
     ProjectionEqualEarth,
     ProjectionRobinson,
     ProjectionMollweide,
+    ProjectionOrthographic,
     ProjectionCustom,
     ProjectionCustomHint,
     ProjectionCustomUnknown,

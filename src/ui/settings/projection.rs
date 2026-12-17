@@ -35,7 +35,10 @@ pub(crate) fn show_projection_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
         input.open = matches!(p, DisplayProjection::Custom(_));
         input.pending = None;
         input.error = None;
-        app.display_projection = p;
+        match p {
+            DisplayProjection::Orthographic => app.choose_orthographic(None),
+            p => app.display_projection = p,
+        }
     }
     if submitted {
         let text = app.projection_input.text.clone();
@@ -67,6 +70,7 @@ fn name(p: &DisplayProjection) -> &str {
         DisplayProjection::EqualEarth => tr(K::ProjectionEqualEarth),
         DisplayProjection::Robinson => tr(K::ProjectionRobinson),
         DisplayProjection::Mollweide => tr(K::ProjectionMollweide),
+        DisplayProjection::Orthographic => tr(K::ProjectionOrthographic),
         DisplayProjection::Custom(c) => match c.input.char_indices().nth(SHOWN_CHARS) {
             Some((end, _)) => &c.input[..end],
             None => &c.input,

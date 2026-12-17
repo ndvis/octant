@@ -86,7 +86,12 @@ impl OctantApp {
         let lon_lat =
             self.display_projection == crate::app::reprojection::DisplayProjection::LonLat;
         if offered && !lon_lat && sel.plot_type == PlotType::Heatmap {
-            pair(&mut q, "proj", self.display_projection.id());
+            match self.display_projection {
+                crate::app::reprojection::DisplayProjection::Orthographic => {
+                    pair(&mut q, "proj", &self.orthographic_id());
+                }
+                ref other => pair(&mut q, "proj", other.id()),
+            }
         }
         self.points_pairs(sel.plot_type, &mut q);
         if let Some(view) = self.view_value(sel) {

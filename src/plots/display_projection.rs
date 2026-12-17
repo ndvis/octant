@@ -1,26 +1,47 @@
 //! The display projections drawn on the GPU (`shaders/common/display.wgsl`)
 //! and their CPU mirror, which the hover and table builders use so they agree
 //! with what the shaders draw: Equal Earth on the WGS 84 ellipsoid (EPSG:8857),
-//! Robinson and Mollweide spherical as PROJ defines them, all with the
-//! equatorial radius as 1 (display x/y in Earth radii), ported from PROJ
-//! through proj4rs.
+//! Robinson and Mollweide spherical as PROJ defines them, Orthographic on the
+//! sphere around a centre, all with the equatorial radius as 1 (display x/y
+//! in Earth radii), ported from PROJ through proj4rs.
 //! Each returns `None` off its world (the inverse refuses points outside the
 //! outline, so a box's corners draw nothing).
 
 use std::f64::consts::{FRAC_PI_2, PI, SQRT_2};
 
 /// A display projection with a WGSL implementation, numbered as `display.wgsl`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum GpuDisplay {
-    EqualEarth = 1,
-    Robinson = 2,
-    Mollweide = 3,
+    EqualEarth,
+    Robinson,
+    Mollweide,
+    /// The hemisphere around `lon0`, `lat0` (degrees); the far side has no x/y.
+    Orthographic {
+        lon0: f64,
+        lat0: f64,
+    },
 }
 
 impl GpuDisplay {
     /// Its number in `display.wgsl` (0 is lon/lat).
     pub fn kind(self) -> u32 {
-        self as u32
+        match self {
+            Self::EqualEarth => 1,
+            Self::Robinson => 2,
+            Self::Mollweide => 3,
+            Self::Orthographic { .. } => 4,
+        }
+    }
+
+    /// The centre the shaders take (`display_centre`, radians): the
+    /// orthographic view's, else none.
+    pub fn centre(self) -> [f32; 2] {
+        match self {
+            Self::Orthographic { lon0, lat0 } => {
+                [lon0.to_radians() as f32, lat0.to_radians() as f32]
+            }
+            _ => [0.0; 2],
+        }
     }
 
     /// Display x/y (Earth radii) of a lon/lat in degrees.
@@ -33,6 +54,9 @@ impl GpuDisplay {
             Self::EqualEarth => eqearth::forward(lam, phi),
             Self::Robinson => robin::forward(lam, phi),
             Self::Mollweide => moll::forward(lam, phi),
+            Self::Orthographic { lon0, lat0 } => {
+                ortho::forward(lam, phi, (lon0.to_radians(), lat0.to_radians()))?
+            }
         })
     }
 
@@ -42,10 +66,16 @@ impl GpuDisplay {
             Self::EqualEarth => eqearth::inverse(x, y)?,
             Self::Robinson => robin::inverse(x, y)?,
             Self::Mollweide => moll::inverse(x, y)?,
+            Self::Orthographic { lon0, lat0 } => {
+                ortho::inverse(x, y, (lon0.to_radians(), lat0.to_radians()))?
+            }
         };
         Some((lam.to_degrees(), phi.to_degrees()))
     }
 }
+
+#[path = "display_projection_ortho.rs"]
+mod ortho;
 
 /// Equal Earth (Šavrič, Patterson, Jenny 2018) on the WGS 84 ellipsoid:
 /// through the authalic latitude, scaled by the authalic radius.
@@ -117,103 +147,8 @@ pub(crate) mod eqearth {
     }
 }
 
-/// Robinson, PROJ's table (5° nodes, single-precision cubic coefficients).
-pub(crate) mod robin {
-    /// `X[i]`, `Y[i]`: the cubic in degrees past node `i` (`5i`°).
-    #[rustfmt::skip]
-    pub(crate) const X: [[f32; 4]; 19] = [
-        [1.0, 2.2199e-17, -7.15515e-05, 3.1103e-06],
-        [0.9986, -0.000482243, -2.4897e-05, -1.3309e-06],
-        [0.9954, -0.00083103, -4.48605e-05, -9.86701e-07],
-        [0.99, -0.00135364, -5.9661e-05, 3.6777e-06],
-        [0.9822, -0.00167442, -4.49547e-06, -5.72411e-06],
-        [0.973, -0.00214868, -9.03571e-05, 1.8736e-08],
-        [0.96, -0.00305085, -9.00761e-05, 1.64917e-06],
-        [0.9427, -0.00382792, -6.53386e-05, -2.6154e-06],
-        [0.9216, -0.00467746, -0.00010457, 4.81243e-06],
-        [0.8962, -0.00536223, -3.23831e-05, -5.43432e-06],
-        [0.8679, -0.00609363, -0.000113898, 3.32484e-06],
-        [0.835, -0.00698325, -6.40253e-05, 9.34959e-07],
-        [0.7986, -0.00755338, -5.00009e-05, 9.35324e-07],
-        [0.7597, -0.00798324, -3.5971e-05, -2.27626e-06],
-        [0.7186, -0.00851367, -7.01149e-05, -8.6303e-06],
-        [0.6732, -0.00986209, -0.000199569, 1.91974e-05],
-        [0.6213, -0.010418, 8.83923e-05, 6.24051e-06],
-        [0.5722, -0.00906601, 0.000182, 6.24051e-06],
-        [0.5322, -0.00677797, 0.000275608, 6.24051e-06],
-    ];
-    #[rustfmt::skip]
-    pub(crate) const Y: [[f32; 4]; 19] = [
-        [-5.20417e-18, 0.0124, 1.21431e-18, -8.45284e-11],
-        [0.062, 0.0124, -1.26793e-09, 4.22642e-10],
-        [0.124, 0.0124, 5.07171e-09, -1.60604e-09],
-        [0.186, 0.0123999, -1.90189e-08, 6.00152e-09],
-        [0.248, 0.0124002, 7.10039e-08, -2.24e-08],
-        [0.31, 0.0123992, -2.64997e-07, 8.35986e-08],
-        [0.372, 0.0124029, 9.88983e-07, -3.11994e-07],
-        [0.434, 0.0123893, -3.69093e-06, -4.35621e-07],
-        [0.4958, 0.0123198, -1.02252e-05, -3.45523e-07],
-        [0.5571, 0.0121916, -1.54081e-05, -5.82288e-07],
-        [0.6176, 0.0119938, -2.41424e-05, -5.25327e-07],
-        [0.6769, 0.011713, -3.20223e-05, -5.16405e-07],
-        [0.7346, 0.0113541, -3.97684e-05, -6.09052e-07],
-        [0.7903, 0.0109107, -4.89042e-05, -1.04739e-06],
-        [0.8435, 0.0103431, -6.4615e-05, -1.40374e-09],
-        [0.8936, 0.00969686, -6.4636e-05, -8.547e-06],
-        [0.9394, 0.00840947, -0.000192841, -4.2106e-06],
-        [0.9761, 0.00616527, -0.000256, -4.2106e-06],
-        [1.0, 0.00328947, -0.000319159, -4.2106e-06],
-    ];
-    const FXC: f64 = 0.8487;
-    const FYC: f64 = 1.3523;
-    const NODES: usize = 18;
-    const ITERATIONS: usize = 8;
-
-    fn v(c: [f32; 4], z: f64) -> f64 {
-        let [a, b, c2, d] = c.map(f64::from);
-        a + z * (b + z * (c2 + z * d))
-    }
-
-    fn dv(c: [f32; 4], z: f64) -> f64 {
-        let [_, b, c2, d] = c.map(f64::from);
-        b + 2.0 * z * c2 + 3.0 * z * z * d
-    }
-
-    fn row(table: &[[f32; 4]; 19], i: usize) -> [f32; 4] {
-        table.get(i).copied().unwrap_or([0.0; 4])
-    }
-
-    pub fn forward(lam: f64, phi: f64) -> (f64, f64) {
-        let deg = phi.abs().to_degrees();
-        let i = ((deg / 5.0 + 1e-15).floor() as usize).min(NODES);
-        let d = deg - 5.0 * i as f64;
-        let y = v(row(&Y, i), d) * FYC;
-        (v(row(&X, i), d) * FXC * lam, y.copysign(phi))
-    }
-
-    pub fn inverse(x: f64, y: f64) -> Option<(f64, f64)> {
-        let target = (y / FYC).abs();
-        if target > 1.0 {
-            return None;
-        }
-        // The interval holding `target`, then Newton from a linear guess.
-        let mut i = ((target * NODES as f64).floor() as usize).min(NODES - 1);
-        while i > 0 && f64::from(row(&Y, i)[0]) > target {
-            i -= 1;
-        }
-        while i < NODES - 1 && f64::from(row(&Y, i + 1)[0]) <= target {
-            i += 1;
-        }
-        let (c, next) = (row(&Y, i), f64::from(row(&Y, i + 1)[0]));
-        let mut t = 5.0 * (target - f64::from(c[0])) / (next - f64::from(c[0]));
-        for _ in 0..ITERATIONS {
-            t -= (v(c, t) - target) / dv(c, t);
-        }
-        let phi = (5.0 * i as f64 + t).to_radians().copysign(y);
-        let lam = x / FXC / v(row(&X, i), t);
-        (lam.abs() <= super::PI).then_some((lam, phi))
-    }
-}
+#[path = "display_projection_robin.rs"]
+pub(crate) mod robin;
 
 /// Mollweide, spherical.
 mod moll {

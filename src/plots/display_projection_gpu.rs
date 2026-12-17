@@ -7,12 +7,15 @@ pub(crate) fn run(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     kind: u32,
+    centre: [f32; 2],
     input: &[f32],
 ) -> Vec<f32> {
     use wgpu::util::DeviceExt;
     let source = format!(
-        "{}\nconst KIND: u32 = {kind}u;\n{}",
+        "{}\nconst KIND: u32 = {kind}u;\nconst CENTRE: vec2<f32> = vec2<f32>({:?}, {:?});\n{}",
         include_str!("shaders/common/display.wgsl"),
+        centre[0],
+        centre[1],
         r"
 @group(0) @binding(0) var<storage, read> points: array<vec4<f32>>;
 @group(0) @binding(1) var<storage, read_write> out: array<f32>;
@@ -24,8 +27,8 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let p = points[k];
-    let f = display_forward(KIND, p.xy);
-    let i = display_inverse(KIND, p.zw);
+    let f = display_forward(KIND, CENTRE, p.xy);
+    let i = display_inverse(KIND, CENTRE, p.zw);
     out[k * 6u] = f.x;
     out[k * 6u + 1u] = f.y;
     out[k * 6u + 2u] = f.z;

@@ -1,7 +1,9 @@
 // Display projections drawn on the GPU (`plots/display_projection.rs` is the
 // CPU mirror the hover and table builders use; keep the two in step): 0
 // lon/lat, 1 Equal Earth (WGS 84 ellipsoid, EPSG:8857), 2 Robinson and 3
-// Mollweide (spherical, as PROJ), with the equatorial radius as 1.
+// Mollweide (spherical, as PROJ), 4 Orthographic on the sphere around
+// `centre` (lon, lat in radians; ignored by the others), with the equatorial
+// radius as 1.
 // Display x/y in Earth radii, lon/lat in radians. Results carry `z` = 1 where
 // valid, 0 off the projection's world.
 
@@ -96,9 +98,16 @@ fn robin_dv(c: vec4<f32>, z: f32) -> f32 {
 }
 
 // Display x/y of lon/lat `ll` (radians).
-fn display_forward(kind: u32, ll: vec2<f32>) -> vec3<f32> {
+fn display_forward(kind: u32, centre: vec2<f32>, ll: vec2<f32>) -> vec3<f32> {
     let lam = ll.x;
     let phi = ll.y;
+    if (kind == 4u) {
+        let dl = lam - centre.x;
+        let cos_c = sin(centre.y) * sin(phi) + cos(centre.y) * cos(phi) * cos(dl);
+        let x = cos(phi) * sin(dl);
+        let y = cos(centre.y) * sin(phi) - sin(centre.y) * cos(phi) * cos(dl);
+        return vec3<f32>(x, y, select(0.0, 1.0, cos_c >= 0.0));
+    }
     if (kind == 1u) {
         let sbeta = clamp(eqe_q(sin(phi)) / EQE_QP, -1.0, 1.0);
         let t = asin(EQE_M * sbeta);
@@ -128,9 +137,24 @@ fn display_forward(kind: u32, ll: vec2<f32>) -> vec3<f32> {
 }
 
 // Lon/lat (radians) of display x/y `xy`; `z` = 0 off the projection's world.
-fn display_inverse(kind: u32, xy: vec2<f32>) -> vec3<f32> {
+fn display_inverse(kind: u32, centre: vec2<f32>, xy: vec2<f32>) -> vec3<f32> {
     let x = xy.x;
     let y = xy.y;
+    if (kind == 4u) {
+        let rho = length(xy);
+        if (rho > 1.0) {
+            return vec3<f32>(0.0);
+        }
+        if (rho < 1e-7) {
+            return vec3<f32>(centre, 1.0);
+        }
+        let c = asin(rho);
+        let phi = asin(clamp(cos(c) * sin(centre.y) + y * sin(c) * cos(centre.y) / rho, -1.0, 1.0));
+        let lam = centre.x + atan2(x * sin(c), rho * cos(centre.y) * cos(c) - y * sin(centre.y) * sin(c));
+        // Back within ±π, where the table's longitudes are.
+        let wrapped = lam - 2.0 * DP_PI * floor((lam + DP_PI) / (2.0 * DP_PI));
+        return vec3<f32>(wrapped, phi, 1.0);
+    }
     if (kind == 1u) {
         let ey = y / EQE_RQDA;
         if (abs(ey) > EQE_MAX_Y) {
