@@ -23,7 +23,7 @@ flate2 = "1.0"
 inventory = "0.3"
 futures = { version = "0.3", default-features = false, features = ["alloc"] }
 web-time = "1.1"
-blusc = "0.0.7"
+blusc = "0.0.8"
 ruzstd = "0.9"
 zarrs_metadata = "0.7"
 zarrs_codec = "0.2"
@@ -36,8 +36,8 @@ zstd = "0.14"
 ome_zarr_metadata = { version = "0.3.1", default-features = false }
 quick-xml = "0.41"
 percent-encoding = "2.3"
-icechunk-format = { version = "2.3", default-features = false }
-icechunk-types = { version = "2.3", default-features = false }
+icechunk-format = { version = "2.4.2", default-features = false }
+icechunk-types = { version = "2.4.2", default-features = false }
 proj4rs = { version = "0.2.1", default-features = false }
 hdf5-pure = "=0.48.0"
 gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png"] }
@@ -53,8 +53,8 @@ md-5 = "0.11"
 crc32fast = "1.5"
 zarrs = { version = "0.23", features = ["blosc", "zstd", "sharding", "gzip", "zlib", "crc32c", "async", "filesystem", "pcodec"] }
 zarrs_object_store = { version = "0.7", features = ["http"] }
-zarrs_icechunk = "0.6"
-icechunk = "2.3"
+zarrs_icechunk = "0.7.1"
+icechunk = "2.4.2"
 object_store = { version = "0.14", features = ["http", "aws", "azure", "gcp"] }
 async-tiff = { version = "0.4.0", features = ["object_store", "reqwest", "tokio"] }
 crs-definitions = { version = "0.6", default-features = false, features = ["proj4"] }
@@ -80,7 +80,7 @@ path = "src/bin/data_worker.rs"
 
 [dev-dependencies]
 octant-i18n = { workspace = true, features = ["test-support"] }
-blusc = "0.0.7"
+blusc = "0.0.8"
 bytemuck = "1.25"
 
 [lints]
