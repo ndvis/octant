@@ -248,8 +248,8 @@ fn every_family_s_key_names_its_colormap() {
 }
 
 #[test]
-fn set_projection_takes_the_selects_choices_only() {
-    use crate::app::reprojection::DisplayProjection;
+fn set_projection_takes_presets_and_typed_crs() {
+    use crate::app::reprojection::{CustomDisplay, DisplayProjection};
     let (mut app, _) = memory_app();
     let native = AppAction::SetProjection {
         projection: "Native".into(),
@@ -261,6 +261,15 @@ fn set_projection_takes_the_selects_choices_only() {
     };
     assert_eq!(app.dispatch(robinson), Ok(Done::ProjectionSet));
     assert_eq!(app.display_projection, DisplayProjection::Robinson);
+    let typed = AppAction::SetProjection {
+        projection: " +proj=robin +lon_0=150 ".into(),
+    };
+    assert_eq!(app.dispatch(typed), Ok(Done::ProjectionSet));
+    let robin_150 = DisplayProjection::Custom(CustomDisplay {
+        input: "+proj=robin +lon_0=150".into(),
+        proj4: "+proj=robin +lon_0=150".into(),
+    });
+    assert_eq!(app.display_projection, robin_150);
     let bad = AppAction::SetProjection {
         projection: "winkel".into(),
     };
@@ -269,5 +278,5 @@ fn set_projection_takes_the_selects_choices_only() {
         value: "winkel".into(),
     };
     assert_eq!(app.dispatch(bad), Err(refused));
-    assert_eq!(app.display_projection, DisplayProjection::Robinson);
+    assert_eq!(app.display_projection, robin_150);
 }

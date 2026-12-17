@@ -88,6 +88,11 @@ crate::keys::define_keys! {
     ProjectionEqualEarth,
     ProjectionRobinson,
     ProjectionMollweide,
+    ProjectionCustom,
+    ProjectionCustomHint,
+    ProjectionCustomUnknown,
+    ProjectionCustomPending,
+    ProjectionCustomFailed,
     // Coastlines
     Coastlines,
     CoastlinesHover,

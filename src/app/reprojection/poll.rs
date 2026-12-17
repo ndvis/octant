@@ -29,6 +29,7 @@ impl OctantApp {
     /// building a new one, takes one that arrived, or drops one no longer wanted,
     /// rebuilding the heatmap renderer when the one it draws through changes.
     pub(crate) fn poll_reprojection(&mut self, ctx: &egui::Context, plot_type: PlotType) {
+        self.poll_custom_projection();
         let wanted = self.wanted_reprojection(plot_type);
         let slot = &mut self.layers.base.data.reprojection;
         let current = slot.ready.as_ref().map(|r| &r.key);
@@ -193,6 +194,11 @@ pub(super) fn advance(
         Some(reprojection) => slot.ready = Some(Arc::new(reprojection)),
         None => {
             log::warn!("No lon/lat for the data in {}", key.proj4);
+            if let Some(display) = &key.display {
+                use crate::i18n::{SettingsKey as K, tr};
+                use crate::ui::toast::{Severity, report};
+                report(Severity::Warning, tr(K::ProjectionCustomFailed), &**display);
+            }
             slot.failed = Some(key);
         }
     }

@@ -10,7 +10,7 @@ const ERA5: DataEdges = DataEdges {
     bottom: -90.125,
 };
 
-fn era5_in(display: D) -> Reprojection {
+fn era5_in(display: &D) -> Reprojection {
     let key = ReprojectionKey {
         proj4: "+proj=longlat +datum=WGS84 +no_defs".into(),
         edges: ERA5,
@@ -35,7 +35,7 @@ fn close(a: (f32, f32), b: (f32, f32), tol: f32) -> bool {
 fn equal_earth_reaches_its_published_world_extent() {
     // EPSG:8857's bounds: ±17 243 959.06 m by ±8 392 927.6 m (x/y in Earth radii).
     let a = 6_378_137.0;
-    let r = era5_in(D::EqualEarth);
+    let r = era5_in(&D::EqualEarth);
     let east = a * r.mapping.from_lon_lat(180.0, 0.0).map_or(0.0, |p| p.0);
     let north = a * r.mapping.from_lon_lat(0.0, 90.0).map_or(0.0, |p| p.1);
     assert!((east - 17_243_959.06).abs() < 1.0, "{east}");
@@ -53,7 +53,7 @@ fn equal_earth_reaches_its_published_world_extent() {
 
 #[test]
 fn under_a_gpu_display_the_table_is_over_lon_lat() {
-    let r = era5_in(D::EqualEarth);
+    let r = era5_in(&D::EqualEarth);
     let d = r.table.display;
     assert_eq!(
         d.kind,
@@ -82,7 +82,7 @@ fn under_a_gpu_display_the_table_is_over_lon_lat() {
 
 #[test]
 fn switching_between_gpu_displays_builds_no_table() {
-    let r = era5_in(D::EqualEarth);
+    let r = era5_in(&D::EqualEarth);
     for display in [D::Robinson, D::Mollweide, D::LonLat] {
         let key = ReprojectionKey {
             display: display.proj4(),
@@ -95,7 +95,7 @@ fn switching_between_gpu_displays_builds_no_table() {
             std::sync::Arc::ptr_eq(&moved.table.u, &r.table.u),
             "{display:?}"
         );
-        assert_eq!(moved.bounds, era5_in(display).bounds, "{display:?}");
+        assert_eq!(moved.bounds, era5_in(&display).bounds, "{display:?}");
     }
     // Other data, or a display composed on the CPU, is built again.
     let other = ReprojectionKey {
@@ -104,7 +104,7 @@ fn switching_between_gpu_displays_builds_no_table() {
     };
     assert!(r.with_display(&other).is_none());
     let custom = ReprojectionKey {
-        display: Some(ROBINSON_150),
+        display: Some(ROBINSON_150.into()),
         ..r.key.clone()
     };
     assert!(r.with_display(&custom).is_none());
@@ -116,8 +116,8 @@ const ROBINSON_150: &str = "+proj=robin +lon_0=150 +datum=WGS84 +units=m +no_def
 #[test]
 fn a_display_without_a_shader_is_composed_on_the_cpu() {
     let key = ReprojectionKey {
-        display: Some(ROBINSON_150),
-        ..era5_in(D::LonLat).key
+        display: Some(ROBINSON_150.into()),
+        ..era5_in(&D::LonLat).key
     };
     let r = Reprojection::build(key, [128, 64]).unwrap_or_else(|| panic!("no reprojection"));
     assert!(r.mapping.composed() && r.mapping.gpu().is_none());
@@ -138,7 +138,7 @@ fn a_display_without_a_shader_is_composed_on_the_cpu() {
 
 #[test]
 fn a_lon_lat_grid_in_equal_earth_lands_where_its_lon_lat_says() {
-    let r = era5_in(D::EqualEarth);
+    let r = era5_in(&D::EqualEarth);
     // West of Greenwich reads the data's east end (0..360).
     for (lon, lat) in [(30.0, 45.0), (-30.0, 0.0), (179.0, -60.0), (-120.0, 80.0)] {
         let data = era5_uv(lon, lat);
@@ -164,7 +164,7 @@ fn a_lon_lat_grid_in_equal_earth_lands_where_its_lon_lat_says() {
 #[test]
 fn robinson_and_mollweide_round_trip_up_to_the_poles_and_seam() {
     for display in [D::Robinson, D::Mollweide, D::EqualEarth] {
-        let r = era5_in(display);
+        let r = era5_in(&display);
         for (lon, lat) in [
             (0.0, 0.0),
             (179.5, 10.0),
@@ -185,7 +185,7 @@ fn robinson_and_mollweide_round_trip_up_to_the_poles_and_seam() {
 
 #[test]
 fn mollweide_has_no_lon_lat_outside_its_ellipse() {
-    let r = era5_in(D::Mollweide);
+    let r = era5_in(&D::Mollweide);
     assert_eq!(r.lon_lat((0.0, 0.0)), None);
     assert_eq!(r.lon_lat((1.0, 1.0)), None);
     assert_eq!(r.data_uv((0.02, 0.02)), None);

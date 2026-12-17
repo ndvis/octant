@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use super::{CrsRef, Resolution, attach_grid_mappings, discover, named, resolve, wkt_name};
+use super::{CrsRef, Resolution, attach_grid_mappings, discover, named, parse, resolve, wkt_name};
 use crate::metadata::VariableInfo;
 
 /// WGS 84 / UTM zone 36N as rioxarray writes it (`spatial_ref`, WKT1).
@@ -166,4 +166,18 @@ fn proj_strings_name_projected_grids() {
     let crs = ready(&CrsRef::Proj4(lcc.into()));
     assert!(!crs.geographic);
     assert_eq!(crs.unit, "m");
+}
+
+#[test]
+fn typed_crs_are_codes_proj_strings_or_wkt() {
+    assert_eq!(parse(" EPSG:8857 "), Some(CrsRef::Epsg(8857)));
+    assert_eq!(parse("epsg:3857"), Some(CrsRef::Epsg(3857)));
+    assert_eq!(parse("8857"), Some(CrsRef::Epsg(8857)));
+    let robin = "+proj=robin +lon_0=150";
+    assert_eq!(parse(robin), Some(CrsRef::Proj4(robin.into())));
+    assert_eq!(parse(UTM36N_WKT2), Some(CrsRef::Epsg(32636)));
+    let no_code = UTM36N_WKT2.replace(",ID[\"EPSG\",32636]", "");
+    assert_eq!(parse(&no_code), Some(CrsRef::Wkt(no_code.as_str().into())));
+    assert_eq!(parse("robinson"), None);
+    assert_eq!(parse(""), None);
 }

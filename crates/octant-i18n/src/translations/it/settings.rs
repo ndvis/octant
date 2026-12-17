@@ -116,6 +116,11 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionCustom => "Personalizzata...",
+        SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 o WKT, poi Invio",
+        SettingsKey::ProjectionCustomUnknown => "Non è un codice EPSG, una stringa proj o WKT",
+        SettingsKey::ProjectionCustomPending => "Ricerca del codice EPSG...",
+        SettingsKey::ProjectionCustomFailed => "Impossibile disegnare i dati in questa proiezione",
         SettingsKey::Coastlines => "Linee di costa",
         SettingsKey::CoastlinesHover => {
             "Sovrappone le linee di costa di Natural Earth ai grafici geografici."

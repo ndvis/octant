@@ -69,16 +69,19 @@ fn bad_coastline(value: &str) -> Failure {
 
 impl OctantApp {
     /// Draws heatmaps of georeferenced data in `id` (`native`, `lonlat`,
-    /// `equalearth`, `robinson`, `mollweide`), as the Settings panel's Projection select does.
+    /// `equalearth`, `robinson`, `mollweide`, or an EPSG code, proj string or
+    /// WKT), as the Settings panel's Projection select and field do.
     pub(super) fn set_projection(&mut self, id: &str) -> Outcome {
-        let projection =
-            crate::app::reprojection::DisplayProjection::from_id(id).ok_or_else(|| {
-                Failure::NoValue {
-                    dim: "proj".to_string(),
-                    value: id.to_string(),
-                }
-            })?;
-        self.display_projection = projection;
+        match crate::app::reprojection::DisplayProjection::from_id(id) {
+            Some(projection) => self.display_projection = projection,
+            None => {
+                self.choose_custom_projection(id)
+                    .map_err(|_| Failure::NoValue {
+                        dim: "proj".to_string(),
+                        value: id.to_string(),
+                    })?;
+            }
+        }
         Ok(Done::ProjectionSet)
     }
 }

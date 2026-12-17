@@ -104,8 +104,9 @@ pub fn polylines(key: GraticuleKey) -> Vec<f32> {
 #[derive(Default)]
 pub struct Graticule {
     renderer: Option<Arc<CoastlineRenderer>>,
-    /// The lines the renderer holds, and whether they were projected on the CPU.
-    pub shown: Option<(GraticuleKey, bool)>,
+    /// The lines the renderer holds, and the display they were projected
+    /// into on the CPU (`None` when the shader projects them).
+    pub shown: Option<(GraticuleKey, Option<Arc<str>>)>,
 }
 
 impl OctantApp {
@@ -166,15 +167,16 @@ impl OctantApp {
     fn sync_graticule(&mut self, key: GraticuleKey) -> Option<Arc<CoastlineRenderer>> {
         let rs = self.wgpu_render_state.as_ref()?;
         let r = self.layers.base.data.reprojection.ready.as_deref()?;
-        let composed = r.mapping.composed();
+        let composed = r.key.display.as_ref().filter(|_| r.mapping.composed());
         let state = &mut self.graticule;
-        if state.shown == Some((key, composed))
+        let same = state.shown.as_ref();
+        if same.is_some_and(|(k, d)| *k == key && d.as_ref() == composed)
             && let Some(renderer) = &state.renderer
         {
             return Some(Arc::clone(renderer));
         }
         let stream = polylines(key);
-        let line = match composed {
+        let line = match composed.is_some() {
             true => {
                 let width = r.bounds.lon[1] - r.bounds.lon[0];
                 let degrees = expand_coastline_line_list(&stream);
@@ -186,7 +188,7 @@ impl OctantApp {
             Arc::new(CoastlineRenderer::new(&rs.device, rs.target_format, &[]))
         });
         renderer.swap_line_list(&rs.device, &rs.queue, &line);
-        state.shown = Some((key, composed));
+        state.shown = Some((key, composed.cloned()));
         Some(Arc::clone(renderer))
     }
 }

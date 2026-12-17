@@ -74,6 +74,19 @@ pub fn discover(attrs: &HashMap<String, String>, dims: &[String]) -> Option<CrsR
     (named("lon") && named("lat")).then_some(CrsRef::Geographic)
 }
 
+/// The CRS a person typed: a proj string, WKT, or an EPSG code (`EPSG:8857`,
+/// a bare `8857`); `None` for anything else.
+pub fn parse(text: &str) -> Option<CrsRef> {
+    let text = text.trim();
+    if text.starts_with("+proj=") {
+        return Some(CrsRef::Proj4(text.into()));
+    }
+    if is_wkt(text) {
+        return Some(wkt_epsg(text).map_or_else(|| CrsRef::Wkt(text.into()), CrsRef::Epsg));
+    }
+    epsg_code(text).map(CrsRef::Epsg)
+}
+
 /// The EPSG code in `text`: `EPSG:n`, a bare `n`, or an OGC URL ending in
 /// `/EPSG/0/n`.
 fn epsg_code(text: &str) -> Option<u32> {

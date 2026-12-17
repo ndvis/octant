@@ -20,9 +20,9 @@ pub struct DisplayCoastlines {
     /// browser does not keep finer levels to load them again).
     pub lon_lat: Option<Arc<[f32]>>,
     /// The display the renderer's vertices are in; `None` for lon/lat.
-    shown: Option<&'static str>,
+    shown: Option<Arc<str>>,
     /// The last projected line list and what it was projected for.
-    projected: Option<(&'static str, CoastlineLod, Arc<[f32]>)>,
+    projected: Option<(Arc<str>, CoastlineLod, Arc<[f32]>)>,
 }
 
 impl DisplayCoastlines {
@@ -86,7 +86,7 @@ impl OctantApp {
         // Only displays composed on the CPU need their vertices projected here.
         let wanted = reprojection
             .filter(|r| r.mapping.composed())
-            .and_then(|r| r.key.display);
+            .and_then(|r| r.key.display.clone());
         let state = &mut self.coastline_2d;
         if state.shown == wanted {
             return;
@@ -95,7 +95,7 @@ impl OctantApp {
         let lon_lat = state.lon_lat.clone();
         let source =
             || lon_lat.unwrap_or_else(|| crate::plots::load_coastline_sync(lod).as_slice().into());
-        match (wanted, reprojection) {
+        match (wanted.clone(), reprojection) {
             (Some(display), Some(r)) => {
                 let cached = state
                     .projected
