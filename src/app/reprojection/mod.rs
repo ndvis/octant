@@ -19,6 +19,9 @@ mod display_switch_tests;
 #[cfg(test)]
 mod display_tests;
 mod globe;
+mod graticule;
+mod graticule_labels;
+mod graticule_window;
 mod mapping;
 mod poll;
 mod table;
@@ -36,6 +39,7 @@ use crate::data::crs::lut::GeoBounds;
 pub use coast::DisplayCoastlines;
 pub use display::DisplayProjection;
 pub use globe::GlobeTable;
+pub use graticule::Graticule;
 pub use mapping::Mapping;
 pub(crate) use poll::{coastline_for, heatmap_for, sphere_for};
 pub use table::{DataEdges, DisplayTable};
@@ -229,7 +233,11 @@ impl Reprojection {
 
     /// The point of the quad over a data u/v; `None` where it has no lon/lat.
     pub fn quad_uv(&self, (u, v): (f32, f32)) -> Option<(f32, f32)> {
-        let (lon, lat) = self.lon_lat_at((f64::from(u), f64::from(v)))?;
+        self.quad_of(self.lon_lat_at((f64::from(u), f64::from(v)))?)
+    }
+
+    /// The point of the quad at a lon/lat (degrees); `None` off the display.
+    pub fn quad_of(&self, (lon, lat): (f64, f64)) -> Option<(f32, f32)> {
         let (x, y) = self.mapping.display_xy(lon, lat)?;
         let GeoBounds { lon: bx, lat: by } = self.bounds;
         let qu = (x - bx[0]) / (bx[1] - bx[0]);

@@ -8,7 +8,7 @@ use super::segments::{draw_tick_label, is_near_corner};
 #[allow(clippy::too_many_arguments)]
 pub(super) fn draw_x_title(
     painter: &egui::Painter,
-    visuals: &egui::Visuals,
+    backdrop: Option<&egui::Visuals>,
     title: &str,
     visible_left: f32,
     visible_right: f32,
@@ -40,7 +40,7 @@ pub(super) fn draw_x_title(
         let title_pos = Pos2::new(title_x, title_y);
         if !is_near_corner(title_pos, canvas_rect) {
             draw_tick_label(
-                visuals,
+                backdrop,
                 painter,
                 title_pos,
                 title,

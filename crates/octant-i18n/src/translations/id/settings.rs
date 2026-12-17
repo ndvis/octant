@@ -100,7 +100,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson, dan Mollweide belum menggambar sumbu.",
         SettingsKey::ProjectionFailed => "Data tidak dapat ditempatkan dalam proyeksi ini: data digambar seperti sebelumnya.",
         SettingsKey::Coastlines => "Garis Pantai",
         SettingsKey::CoastlinesHover => {
@@ -207,6 +206,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::AxisTicksHover => "Tanda skala pada sumbu",
         SettingsKey::AxisGrid => "Kisi",
         SettingsKey::AxisGridHover => "Garis kisi di atas plot",
+        SettingsKey::AxisGraticule => "Gratikul",
+        SettingsKey::AxisBackdrop => "Latar",
+        SettingsKey::AxisBackdropHover => "Latar di belakang label yang digambar di atas plot",
         SettingsKey::MinorRound => "Nilai bulat",
         SettingsKey::MinorRoundHover => "Pada nilai bulat di antara tanda berlabel",
         SettingsKey::MinorCells => "Sel",

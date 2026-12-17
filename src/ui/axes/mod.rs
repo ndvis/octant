@@ -14,7 +14,8 @@ mod ticks;
 mod title;
 mod visible;
 
-pub use draw::{PlotAxisOptions, draw_plot_axes};
+pub use draw::{PlotAxisOptions, draw_plot_axes, grid_stroke, tick_font};
 pub use minor::{CellTicks, Lattice};
+pub use segments::draw_label_pill;
 pub use style::{AxisStyle, MinorPlacement};
 pub use ticks::TickMark;

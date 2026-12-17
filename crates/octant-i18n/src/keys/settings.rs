@@ -88,7 +88,6 @@ crate::keys::define_keys! {
     ProjectionEqualEarth,
     ProjectionRobinson,
     ProjectionMollweide,
-    ProjectionPresetNote,
     ProjectionFailed,
     // Coastlines
     Coastlines,
@@ -180,6 +179,9 @@ crate::keys::define_keys! {
     AxisTicksHover,
     AxisGrid,
     AxisGridHover,
+    AxisGraticule,
+    AxisBackdrop,
+    AxisBackdropHover,
     MinorRound,
     MinorRoundHover,
     MinorCells,

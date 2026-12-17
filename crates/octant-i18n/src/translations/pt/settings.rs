@@ -112,7 +112,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson e Mollweide ainda não desenham eixos.",
         SettingsKey::ProjectionFailed => "Não foi possível colocar os dados nesta projeção: são desenhados como antes.",
         SettingsKey::Coastlines => "Litorais",
         SettingsKey::CoastlinesHover => {
@@ -222,6 +221,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::AxisTicksHover => "Marcas nos eixos",
         SettingsKey::AxisGrid => "Grade",
         SettingsKey::AxisGridHover => "Linhas de grade sobre o gráfico",
+        SettingsKey::AxisGraticule => "Retícula",
+        SettingsKey::AxisBackdrop => "Fundo",
+        SettingsKey::AxisBackdropHover => "Um fundo atrás dos rótulos desenhados sobre o gráfico",
         SettingsKey::MinorRound => "Valores redondos",
         SettingsKey::MinorRoundHover => "Em valores redondos entre as marcas rotuladas",
         SettingsKey::MinorCells => "Células",

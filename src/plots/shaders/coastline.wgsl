@@ -18,6 +18,9 @@ struct CoastlineUniforms {
     lon_max:        f32,
     lat_min:        f32,
     lat_max:        f32,
+    // Clip-space units per physical pixel, x and y (line width in pixels).
+    px_ndc:         vec2<f32>,
+    _pad:           vec2<f32>,
     // The slicer's box when it cuts coastlines (`common/slice.wgsl`).
     slice:          Slice,
 };
@@ -122,12 +125,13 @@ fn vs_main(
     let delta = p1_ndc - p0_ndc;
     let len = length(delta);
     if (len > 1e-6 && u.line_width > 1.0) {
-        let dir = delta / len;
+        // Copies half a physical pixel apart across the line, `line_width`
+        // pixels in all, perpendicular on screen.
+        let dir = normalize(delta / u.px_ndc);
         let normal = vec2<f32>(-dir.y, dir.x);
         let num_inst = u32(clamp(round(u.line_width * 2.0 - 1.0), 1.0, 7.0));
-        let step_offset = f32(instance_index) - f32(num_inst - 1u) * 0.5;
-        let pixel_scale = 0.0015;
-        cur_ndc = cur_ndc + normal * (step_offset * pixel_scale);
+        let step_offset = 0.5 * (f32(instance_index) - f32(num_inst - 1u) * 0.5);
+        cur_ndc = cur_ndc + normal * step_offset * u.px_ndc;
     }
 
     var out: VertexOutput;

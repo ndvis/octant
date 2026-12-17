@@ -18,6 +18,11 @@ pub struct AxisStyle {
     pub minor_ticks: bool,
     pub minor_grid: bool,
     pub minor_placement: MinorPlacement,
+    /// The graticule's lines, in place of all the above in a display other
+    /// than lon/lat.
+    pub graticule_grid: bool,
+    /// A backdrop behind labels drawn over the plot (axes and graticule).
+    pub label_backdrop: bool,
 }
 
 impl Default for AxisStyle {
@@ -28,6 +33,8 @@ impl Default for AxisStyle {
             minor_ticks: true,
             minor_grid: false,
             minor_placement: MinorPlacement::Cells,
+            graticule_grid: true,
+            label_backdrop: true,
         }
     }
 }

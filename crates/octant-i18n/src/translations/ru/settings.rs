@@ -112,7 +112,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Робинсон",
         SettingsKey::ProjectionMollweide => "Мольвейде",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Робинсон и Мольвейде пока не рисуют оси.",
         SettingsKey::ProjectionFailed => "Данные не удалось разместить в этой проекции: они рисуются как раньше.",
         SettingsKey::Coastlines => "Береговые линии",
         SettingsKey::CoastlinesHover => {
@@ -214,6 +213,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::AxisTicksHover => "Деления на осях",
         SettingsKey::AxisGrid => "Сетка",
         SettingsKey::AxisGridHover => "Линии сетки поверх графика",
+        SettingsKey::AxisGraticule => "Градусная сетка",
+        SettingsKey::AxisBackdrop => "Фон",
+        SettingsKey::AxisBackdropHover => "Фон под подписями поверх графика",
         SettingsKey::MinorRound => "Круглые значения",
         SettingsKey::MinorRoundHover => "На круглых значениях между подписанными делениями",
         SettingsKey::MinorCells => "Ячейки",

@@ -16,10 +16,7 @@ pub(crate) fn show_projection_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
             }
         })
         .response
-        .on_hover_ui(|ui| {
-            ui.label(tr(K::ProjectionHover));
-            ui.label(tr(K::ProjectionPresetNote));
-        });
+        .on_hover_text(tr(K::ProjectionHover));
     app.display_projection = chosen;
 }
 
