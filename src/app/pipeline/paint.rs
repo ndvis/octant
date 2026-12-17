@@ -198,7 +198,12 @@ impl OctantApp {
                                 r.swap_vertices(&wgpu_state.device, &wgpu_state.queue, &verts);
                             }
                             if let Some(r3d) = &self.coastline_3d_renderer {
-                                r3d.swap_vertices(&wgpu_state.device, &wgpu_state.queue, &verts);
+                                let (device, queue) = (&wgpu_state.device, &wgpu_state.queue);
+                                let base = self.base_reprojection();
+                                match base.and_then(|r| r.surface_coastlines(&verts)) {
+                                    Some(line) => r3d.swap_line_list(device, queue, &line),
+                                    None => r3d.swap_vertices(device, queue, &verts),
+                                }
                             }
                         }
                         self.coastline_2d.arrived(&verts);

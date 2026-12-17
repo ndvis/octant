@@ -83,6 +83,8 @@ impl OctantApp {
             color_range: [mesh_params.color.cmin, mesh_params.color.cmax],
             flip_height: mesh_params.flip_height,
             composite: mesh_params.color.colormap == crate::utils::colormap::COLORMAP_RGB_COMPOSITE,
+            display: (self.surface_reprojection().filter(|_| !sphere))
+                .map_or_else(Default::default, |r| r.surface_display()),
         }
     }
 }

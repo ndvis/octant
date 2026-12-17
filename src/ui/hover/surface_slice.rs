@@ -1,11 +1,49 @@
 //! The surface under the slicer: where fractions of its cells lie on it
-//! (`ui::slice_gizmo` places its box through this), its drawn heights, and
-//! which cells the box keeps.
+//! (`ui::slice_gizmo` places its box through this), its drawn heights, which
+//! cells the box keeps, and where its u/v lie in the world (through the
+//! display when reprojected).
 
 use super::raycast_surface::SurfaceField;
 use super::smooth::value_at;
 
+use crate::app::reprojection::Reprojection;
+
+/// Half the world width of a surface in `r`'s display: its box's aspect
+/// (`surface_display.wgsl` `display_aspect`).
+pub(super) fn box_aspect(r: &Reprojection) -> f32 {
+    let b = r.bounds;
+    (((b.lon[1] - b.lon[0]) / (b.lat[1] - b.lat[0])).abs() as f32).max(0.1)
+}
+
 impl SurfaceField<'_> {
+    /// World x/z of surface point `(u, v)`: through the display when
+    /// reprojected (off it, where it would be unprojected).
+    pub fn uv_to_world(&self, u: f32, v: f32) -> (f32, f32) {
+        let q = self.reprojection.and_then(|r| r.quad_uv((u, v)));
+        let (qu, qv) = q.unwrap_or((u, v));
+        ((2.0 * qu - 1.0) * self.aspect, 2.0 * qv - 1.0)
+    }
+
+    /// The surface point under world x/z; out of `[0, 1]` off the display.
+    pub(super) fn world_to_uv(&self, x: f32, z: f32) -> (f32, f32) {
+        let q = ((x / self.aspect + 1.0) * 0.5, (z + 1.0) * 0.5);
+        match self.reprojection {
+            Some(r) => r.data_uv(q).unwrap_or((-1.0, -1.0)),
+            None => q,
+        }
+    }
+
+    /// World x/z corners of the box the surface spans over `us` × `vs`.
+    pub(super) fn world_box(&self, us: [f32; 2], vs: [f32; 2]) -> ((f32, f32), (f32, f32)) {
+        if self.reprojection.is_some() {
+            return ((-self.aspect, -1.0), (self.aspect, 1.0));
+        }
+        (
+            self.uv_to_world(us[0], vs[0]),
+            self.uv_to_world(us[1], vs[1]),
+        )
+    }
+
     /// Surface coordinate along x or y of `f`, a fraction of the grid's
     /// cells (cell `k` of `n` spans `[k/n, (k+1)/n)`): within cell `k`
     /// between its edges, midway between neighbouring centers (the outer

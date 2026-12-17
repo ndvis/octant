@@ -37,8 +37,10 @@ pub struct Mesh3DRenderer {
     pub(crate) inputs: super::oit::FrameInputs,
     pub(crate) cull_mode: Option<wgpu::Face>,
     /// A sphere placing its cells through a table in its coordinate buffers
-    /// (coord mode 6, `new_sphere_reprojected`).
+    /// (coord mode 6, `new_sphere_reprojected`, `new_surface_reprojected`).
     pub reprojected: bool,
+    /// A reprojected surface's display (`new_surface_reprojected`).
+    pub(super) display: std::sync::RwLock<super::sphere_table::SurfaceDisplay>,
 }
 
 impl Mesh3DRenderer {
@@ -101,6 +103,9 @@ impl Mesh3DRenderer {
             tile_bounds: super::quad::FULL_TILE,
             hole_bounds: [0.0; 4],
             color: super::common::PlotColorParams::default(),
+            display_box: [0.0; 4],
+            display_centre: [0.0; 4],
+            display_kind: [0; 4],
         };
 
         let uniform_buffer = super::common::create_uniform_buffer(
@@ -216,10 +221,13 @@ impl Mesh3DRenderer {
             inputs: Default::default(),
             cull_mode,
             reprojected: false,
+            display: Default::default(),
         }
     }
 
     pub fn update_uniforms(&self, queue: &wgpu::Queue, params: &Mesh3DUniformParams) {
+        let display = self.display.read().map_or_else(|p| *p.into_inner(), |d| *d);
+        let [cx, cy] = display.centre;
         let uniforms = Mesh3DUniforms {
             camera: params.camera,
             slice: params.slice,
@@ -238,6 +246,9 @@ impl Mesh3DRenderer {
             tile_bounds: params.tile_bounds,
             hole_bounds: params.hole_bounds,
             color: params.color,
+            display_box: display.display_box,
+            display_centre: [cx, cy, 0.0, 0.0],
+            display_kind: [display.kind, 0, 0, 0],
         };
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
         self.inputs.uniforms_written(bytemuck::bytes_of(&uniforms));

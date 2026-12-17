@@ -132,6 +132,11 @@ pub struct Coastline3DUniforms {
     pub composite: u32,
     /// Coord mode 6: the reprojection table's nodes along x and y (else 0).
     pub table_size: [u32; 2],
+    /// Coord mode 6 on the surface: its display (`plots::SurfaceDisplay`):
+    /// box (left, top, right, bottom), centre (radians, xy), kind (x).
+    pub display_box: [f32; 4],
+    pub display_centre: [f32; 4],
+    pub display_kind: [u32; 4],
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -151,6 +156,8 @@ pub struct Coastline3DParams {
     pub color_range: [f32; 2],
     pub flip_height: bool,
     pub composite: bool,
+    /// The reprojected surface's display, read in coord mode 6 under the surface.
+    pub display: crate::plots::SurfaceDisplay,
 }
 
 // ---------------------------------------------------------------------------

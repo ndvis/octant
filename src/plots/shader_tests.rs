@@ -114,23 +114,7 @@ pub(super) const SHADERS: [(&str, &str); 20] = [
     ("coastline", super::coastline::renderer_2d::COASTLINE_WGSL),
     (
         "coastline_3d",
-        concat!(
-            include_str!("shaders/common/coords.wgsl"),
-            "\n",
-            include_str!("shaders/common/camera3d.wgsl"),
-            "\n",
-            include_str!("shaders/common/slice.wgsl"),
-            "\n",
-            include_str!("shaders/common/healpix_scheme.wgsl"),
-            "\n",
-            include_str!("shaders/common/healpix_math.wgsl"),
-            "\n",
-            include_str!("shaders/common/projections.wgsl"),
-            "\n",
-            include_str!("shaders/common/height.wgsl"),
-            "\n",
-            include_str!("shaders/coastline_3d.wgsl"),
-        ),
+        super::coastline::renderer_3d::COASTLINE_3D_WGSL,
     ),
 ];
 

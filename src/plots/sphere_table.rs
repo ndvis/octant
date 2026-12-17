@@ -1,6 +1,7 @@
-//! A sphere drawn from projected data (`app/reprojection/globe.rs`): its cells
-//! placed through a table over the data's u/v in its coordinate buffers
-//! (coord mode 6, `sphere.wgsl` `globe_lon_lat`).
+//! A sphere or surface drawn from projected data (`app/reprojection/globe.rs`):
+//! its cells placed through a table over the data's u/v in its coordinate
+//! buffers (coord mode 6, `mesh3d.wgsl` `globe_lon_lat`); the surface's then
+//! through the display (`surface_display.wgsl`).
 
 use super::mesh::Mesh3DRenderer;
 
@@ -8,6 +9,22 @@ use super::mesh::Mesh3DRenderer;
 pub(super) const COORD_MODE_REPROJECTED: u32 = 6;
 /// Nodes per side of a reprojected sphere's table (`sphere.wgsl` `GLOBE_NODES`).
 pub const SPHERE_TABLE_NODES: usize = 257;
+
+/// The display a reprojected surface is drawn in (`surface_display.wgsl`):
+/// `kind` numbered as `display.wgsl` over a lon/lat table, or [`Self::PLANE`]
+/// over a table of the display's x/y; the box it spans (left, top, right,
+/// bottom in display x/y) and the display's centre (radians, orthographic).
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct SurfaceDisplay {
+    pub kind: u32,
+    pub display_box: [f32; 4],
+    pub centre: [f32; 2],
+}
+
+impl SurfaceDisplay {
+    /// The kind whose table holds the display's x/y (`PLANE_KIND`).
+    pub const PLANE: u32 = 255;
+}
 
 impl Mesh3DRenderer {
     /// A sphere of `matrix_data` placing its cells through a table of
@@ -31,6 +48,40 @@ impl Mesh3DRenderer {
                 Some(lon),
                 Some(lat),
             )
+        }
+    }
+
+    /// A surface of `matrix_data` placing its cells through a table of
+    /// `SPHERE_TABLE_NODES`² nodes over the data's u/v (`table`, as for
+    /// `new_sphere_reprojected`, or display x/y under [`SurfaceDisplay::PLANE`]),
+    /// then in `display`.
+    pub fn new_surface_reprojected(
+        device: &wgpu::Device,
+        target_format: wgpu::TextureFormat,
+        matrix_data: &[f32],
+        [width, height]: [usize; 2],
+        [x, y]: [&[f32]; 2],
+        display: SurfaceDisplay,
+    ) -> Self {
+        Self {
+            reprojected: true,
+            display: std::sync::RwLock::new(display),
+            ..Self::new_surface_with_coords(
+                device,
+                target_format,
+                matrix_data,
+                width,
+                height,
+                Some(x),
+                Some(y),
+            )
+        }
+    }
+
+    /// Turns a reprojected surface's display about another centre (radians).
+    pub fn set_display_centre(&self, centre: [f32; 2]) {
+        if let Ok(mut d) = self.display.write() {
+            d.centre = centre;
         }
     }
 

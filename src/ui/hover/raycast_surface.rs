@@ -31,7 +31,10 @@ pub struct SurfaceField<'a> {
     pub(super) mode: u32,
     pub(super) disp: f32,
     /// Half the world width, as surface.wgsl computes it.
-    aspect: f32,
+    pub(super) aspect: f32,
+    /// The display the surface is placed in (`surface_display.wgsl`), when
+    /// reprojected: `u`, `v` stay the data's, world x/z the display's box.
+    pub(super) reprojection: Option<&'a crate::app::reprojection::Reprojection>,
     /// The slicer: cells its box cuts away are not drawn.
     pub(super) slice: crate::app::Slicer,
     /// Whether the surface draws relief (`slice::has_relief`), for the cut.
@@ -44,13 +47,20 @@ impl<'a> SurfaceField<'a> {
         let healpix = matrix.grid.is_healpix();
         let (scale, mesh) = (height_scale(app, false), &app.plot_configs.mesh);
         let (mode, disp) = (mesh.surface_mode, mesh.surface_displacement);
+        let reprojection = app.surface_reprojection();
+        let aspect = match reprojection {
+            Some(r) => super::surface_slice::box_aspect(r),
+            None if healpix => 2.0,
+            None => (w / h).max(0.1),
+        };
         Self {
             layer: &app.layers.base,
             matrix,
             scale,
             mode,
             disp,
-            aspect: if healpix { 2.0 } else { (w / h).max(0.1) },
+            aspect,
+            reprojection,
             slice: app.plot_configs.slice,
             relief: crate::plots::slice::has_relief(&scale, false, mode, disp),
         }
@@ -144,15 +154,12 @@ impl<'a> SurfaceField<'a> {
         }
     }
 
-    pub fn uv_to_world(&self, u: f32, v: f32) -> (f32, f32) {
-        ((2.0 * u - 1.0) * self.aspect, 2.0 * v - 1.0)
-    }
-
     fn point(&self, ray: &Ray3D, t: f32) -> (f32, f32, f32) {
         let x = ray.origin[0] + t * ray.dir[0];
         let z = ray.origin[2] + t * ray.dir[2];
         let y = ray.origin[1] + t * ray.dir[1];
-        ((x / self.aspect + 1.0) * 0.5, (z + 1.0) * 0.5, y)
+        let (u, v) = self.world_to_uv(x, z);
+        (u, v, y)
     }
 
     fn probe(&self, ray: &Ray3D, t: f32, [u0, u1]: [f32; 2], [v0, v1]: [f32; 2]) -> Probe {
@@ -179,8 +186,7 @@ impl<'a> SurfaceField<'a> {
         let (us, vs) = ([u0 - margin, u1 + margin], [v0 - margin, v1 + margin]);
         let (y0, y1) = self.height_span();
         let (y0, y1) = (y0 - margin, y1 + margin);
-        let (x0, z0) = self.uv_to_world(us[0], vs[0]);
-        let (x1, z1) = self.uv_to_world(us[1], vs[1]);
+        let ((x0, z0), (x1, z1)) = self.world_box(us, vs);
         let (w, h) = (self.matrix.width.max(1), self.matrix.height.max(1));
         let marched = intersect_aabb(ray, [x0, y0, z0], [x1, y1, z1]).and_then(|(t_in, t_out)| {
             let cell = ((x1 - x0) / w as f32).min((z1 - z0) / h as f32);
@@ -246,8 +252,9 @@ pub fn surface_target_pos(
     let field = SurfaceField::new(app, matrix);
     let (w, h) = (matrix.width, matrix.height);
     let (u, v) = matrix.grid.cell_center_norm(px, py, w, h);
-    let (world_x, world_z) = matrix
-        .grid
-        .cell_center_surface_xz(px, py, w, h, field.aspect);
+    let (world_x, world_z) = match field.reprojection {
+        Some(_) => field.uv_to_world(u, v),
+        None => (matrix.grid).cell_center_surface_xz(px, py, w, h, field.aspect),
+    };
     camera.project_point([world_x, field.span(px, py, u, v).1, world_z])
 }

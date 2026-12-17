@@ -23,6 +23,13 @@ impl OctantApp {
             .filter(|_| sphere.is_some_and(|s| s.reprojected))
     }
 
+    /// The reprojection the base layer's surface is placed in the display through.
+    pub(crate) fn surface_reprojection(&self) -> Option<&Reprojection> {
+        let surface = self.layers.base.renderers.surface.as_ref();
+        self.base_reprojection()
+            .filter(|_| surface.is_some_and(|s| s.reprojected))
+    }
+
     /// Brings the layers' reprojections in line with what they plot: the
     /// base layer's (`poll_base_reprojection`), shared by the overlays on its grid.
     pub(crate) fn poll_reprojection(&mut self, ctx: &egui::Context, plot_type: PlotType) {
@@ -65,7 +72,7 @@ impl OctantApp {
         }
     }
 
-    /// The reprojection the base layer's plot needs: a heatmap or sphere of one
+    /// The reprojection the base layer's plot needs: a heatmap, surface or sphere of one
     /// level on a regular grid, whose CRS resolved as projected or which is a
     /// lon/lat grid under a preset display, with known cell edges.
     pub(crate) fn wanted_reprojection(&self, plot_type: PlotType) -> Option<ReprojectionKey> {
@@ -102,13 +109,15 @@ impl OctantApp {
     }
 
     /// The base layer's proj string and whether it is lon/lat, when a
-    /// `plot_type` plot could be drawn through it: a projected CRS (heatmap or
-    /// sphere), or lon/lat data under a heatmap. Then the Projection choice applies.
+    /// `plot_type` plot could be drawn through it: a projected CRS (heatmap,
+    /// surface or sphere), or lon/lat data under a heatmap or surface. Then the
+    /// Projection choice applies.
     pub(crate) fn display_source(&self, plot_type: PlotType) -> Option<(Arc<str>, bool)> {
         if let Some(crs) = self.projected_crs(plot_type) {
             return Some((Arc::clone(&crs.proj4), false));
         }
-        if plot_type != PlotType::Heatmap || !self.plot_is_geographic() {
+        let flat = matches!(plot_type, PlotType::Heatmap | PlotType::Surface);
+        if !flat || !self.plot_is_geographic() {
             return None;
         }
         let crs = self.layer_variable_info(LayerId::BASE)?.crs.as_ref();
@@ -120,13 +129,16 @@ impl OctantApp {
     }
 
     /// The base layer's CRS when it resolves as projected and a `plot_type` plot
-    /// can be drawn in lon/lat (one-level regular heatmap or sphere): then reprojection is offered.
+    /// can be drawn in lon/lat (one-level regular heatmap, surface, or sphere):
+    /// then reprojection is offered.
     pub(crate) fn projected_crs(&self, plot_type: PlotType) -> Option<Arc<crate::data::crs::Crs>> {
         let base = &self.layers.base;
         let grid = &base.data.matrix.as_ref()?.grid;
         let one_level = base.data.pyramid.is_none() && !self.is_ome_dataset();
-        if !matches!(plot_type, PlotType::Heatmap | PlotType::Sphere)
-            || !one_level
+        if !matches!(
+            plot_type,
+            PlotType::Heatmap | PlotType::Surface | PlotType::Sphere
+        ) || !one_level
             || grid.render_coord_mode() > 1
         {
             return None;

@@ -1,5 +1,6 @@
 // The flat heightfield; `common/mesh3d.wgsl` holds what it shares with
-// sphere.wgsl. Modes: 0 bumpy terrain, 1 flat steps, 2 blocks.
+// sphere.wgsl. Modes: 0 bumpy terrain, 1 flat steps, 2 blocks. Coord mode 6
+// places it in a display (`surface_display.wgsl`).
 const SCREEN_NORMAL_MODE: u32 = 0u;
 const LIGHT_DIR = vec3<f32>(0.4, 0.8, 0.6);
 
@@ -22,6 +23,11 @@ fn vs_main(
     var height_val = height_value(safe_idx);
     let grid = vec2<f32>(f32(grid_w), f32(grid_h));
     var slice_xy = (vec2<f32>(f32(cell_x), f32(cell_y)) + model.position.xy) / grid;
+    let reprojected = uniforms.coord_mode == 6u;
+    if (reprojected && display_culls(cell_x, cell_y, grid)) {
+        out.position = vec4<f32>(0.0, 0.0, 0.0, 0.0);
+        return out;
+    }
 
     var world_x: f32;
     var world_z: f32;
@@ -114,6 +120,12 @@ fn vs_main(
 
         pos_3d = vec3<f32>(world_x, world_y, world_z);
         normal_3d = model.raw_normal;
+    }
+
+    if (reprojected) {
+        // Placed through the display at its data u/v (culled cells have a point).
+        let w = display_world(display_quad(slice_xy).xy);
+        pos_3d = vec3<f32>(w.x, pos_3d.y, w.y);
     }
 
     let pos_rot = camera_view(uniforms.camera, pos_3d);

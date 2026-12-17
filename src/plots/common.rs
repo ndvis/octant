@@ -112,6 +112,11 @@ pub struct Mesh3DUniforms {
     /// Sub-region `[u0, v0, u1, v1]` discarded from this mesh for a finer detail tile.
     pub hole_bounds: [f32; 4],
     pub color: PlotColorParams,
+    /// A reprojected surface's display (`plots/sphere_table.rs` `SurfaceDisplay`):
+    /// its box (left, top, right, bottom), centre (radians, xy) and kind (x).
+    pub display_box: [f32; 4],
+    pub display_centre: [f32; 4],
+    pub display_kind: [u32; 4],
 }
 
 /// Parameter bundle for configuring 3D heightfield mesh renderers (zero-allocation Copy struct).

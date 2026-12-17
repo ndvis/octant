@@ -8,6 +8,30 @@ use super::expansion::{expand_coastline_line_list, line_list_or_placeholder, wri
 use super::types::{Coastline3DParams, Coastline3DUniforms};
 use crate::plots::common::bgl_entry;
 
+/// The 3D coastline shader, around `coastline_3d.wgsl` (and its surface
+/// display placement, `coastline_3d_display.wgsl`).
+pub(crate) const COASTLINE_3D_WGSL: &str = concat!(
+    include_str!("../shaders/common/coords.wgsl"),
+    "\n",
+    include_str!("../shaders/common/camera3d.wgsl"),
+    "\n",
+    include_str!("../shaders/common/slice.wgsl"),
+    "\n",
+    include_str!("../shaders/common/healpix_scheme.wgsl"),
+    "\n",
+    include_str!("../shaders/common/healpix_math.wgsl"),
+    "\n",
+    include_str!("../shaders/common/projections.wgsl"),
+    "\n",
+    include_str!("../shaders/common/height.wgsl"),
+    "\n",
+    include_str!("../shaders/common/display.wgsl"),
+    "\n",
+    include_str!("../shaders/coastline_3d.wgsl"),
+    "\n",
+    include_str!("../shaders/coastline_3d_display.wgsl"),
+);
+
 struct Coastline3DGpuResources {
     coastline_buffer: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
@@ -45,26 +69,7 @@ impl Coastline3DRenderer {
     ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("3D Coastline Shader"),
-            source: wgpu::ShaderSource::Wgsl(
-                concat!(
-                    include_str!("../shaders/common/coords.wgsl"),
-                    "\n",
-                    include_str!("../shaders/common/camera3d.wgsl"),
-                    "\n",
-                    include_str!("../shaders/common/slice.wgsl"),
-                    "\n",
-                    include_str!("../shaders/common/healpix_scheme.wgsl"),
-                    "\n",
-                    include_str!("../shaders/common/healpix_math.wgsl"),
-                    "\n",
-                    include_str!("../shaders/common/projections.wgsl"),
-                    "\n",
-                    include_str!("../shaders/common/height.wgsl"),
-                    "\n",
-                    include_str!("../shaders/coastline_3d.wgsl"),
-                )
-                .into(),
-            ),
+            source: wgpu::ShaderSource::Wgsl(COASTLINE_3D_WGSL.into()),
         });
 
         let uniforms = Coastline3DUniforms {
@@ -86,6 +91,9 @@ impl Coastline3DRenderer {
             flip_height: 0,
             composite: 0,
             table_size: [0; 2],
+            display_box: [0.0; 4],
+            display_centre: [0.0; 4],
+            display_kind: [0; 4],
         };
         let uniform_buffer = crate::plots::common::create_uniform_buffer(
             device,
@@ -249,7 +257,16 @@ impl Coastline3DRenderer {
     }
 
     pub fn swap_vertices(&self, device: &wgpu::Device, queue: &wgpu::Queue, vertices: &[f32]) {
-        let line_vertices = expand_coastline_line_list(vertices);
+        self.swap_line_list(device, queue, &expand_coastline_line_list(vertices));
+    }
+
+    /// Draws line list `line_vertices` (`[x0, y0, x1, y1, ...]`) from now on.
+    pub fn swap_line_list(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        line_vertices: &[f32],
+    ) {
         if line_vertices.is_empty() {
             return;
         }
@@ -261,7 +278,7 @@ impl Coastline3DRenderer {
                 .read()
                 .unwrap_or_else(|p| p.into_inner())
                 .coastline_buffer,
-            &line_vertices,
+            line_vertices,
             "3D Coastline Vertex Buffer (Resized)",
         );
         if let Some(coastline_buffer) = grown {
@@ -326,6 +343,9 @@ impl eframe::egui_wgpu::CallbackTrait for Coastline3DCallback {
             flip_height: u32::from(p.flip_height),
             composite: u32::from(p.composite),
             table_size: self.renderer.table.unwrap_or([0; 2]),
+            display_box: p.display.display_box,
+            display_centre: [p.display.centre[0], p.display.centre[1], 0.0, 0.0],
+            display_kind: [p.display.kind, 0, 0, 0],
         };
         queue.write_buffer(
             &self.renderer.uniform_buffer,

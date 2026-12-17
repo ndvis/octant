@@ -19,6 +19,10 @@ struct Coastline3DUniforms {
     composite: u32,
     // Coord mode 6: the reprojection table's nodes along x and y.
     table_size: vec2<u32>,
+    // Coord mode 6 on the surface: its display (`coastline_3d_display.wgsl`).
+    display_box: vec4<f32>,
+    display_centre: vec4<f32>,
+    display_kind: vec4<u32>,
 };
 
 @group(0) @binding(0)
@@ -71,6 +75,9 @@ fn vs_main(
     @builtin(vertex_index) vertex_index: u32,
     @builtin(instance_index) instance_index: u32,
 ) -> VertexOutput {
+    if (coastline_uniforms.coord_mode == 6u && coastline_uniforms.plot_kind != 1u) {
+        return display_coast_vertex(vertex_index, instance_index);
+    }
     let pair_base = (vertex_index / 2u) * 4u;
     if (pair_base + 3u >= arrayLength(&coastline_verts)) {
         return invalid_vertex();
@@ -234,22 +241,7 @@ fn vs_main(
             let other_z = -1.0 + other_norm_y * 2.0;
             other_world_pos = vec3<f32>(other_x, 0.003, other_z);
         }
-        let other_proj = camera_project(coastline_uniforms.camera, camera_view(coastline_uniforms.camera, other_world_pos));
-
-        let delta = (other_proj.xy / max(other_proj.w, 1e-4)) - (proj.xy / max(proj.w, 1e-4));
-        let len = length(delta);
-        if (len > 1e-6) {
-            let dir = delta / len;
-            let normal = vec2<f32>(-dir.y, dir.x);
-            let num_inst = u32(clamp(round(coastline_uniforms.line_width * 2.0 - 1.0), 1.0, 7.0));
-            let step_offset = f32(instance_index) - f32(num_inst - 1u) * 0.5;
-            let pixel_scale = 0.0015;
-            proj = vec4<f32>(
-                proj.xy + normal * (step_offset * pixel_scale * proj.w),
-                proj.z,
-                proj.w
-            );
-        }
+        proj = coast_widen(proj, other_world_pos, instance_index);
     }
 
     var out: VertexOutput;
@@ -257,6 +249,27 @@ fn vs_main(
     out.valid = 1.0;
     out.uv = vec2<f32>(uv_x, uv_y);
     return out;
+}
+
+// `proj` widened to the line width: offset across the line towards
+// `other_world` (the segment's other end), one offset per instance.
+fn coast_widen(proj: vec4<f32>, other_world: vec3<f32>, instance_index: u32) -> vec4<f32> {
+    if (coastline_uniforms.line_width <= 1.0) {
+        return proj;
+    }
+    let cam = coastline_uniforms.camera;
+    let other_proj = camera_project(cam, camera_view(cam, other_world));
+    let delta = (other_proj.xy / max(other_proj.w, 1e-4)) - (proj.xy / max(proj.w, 1e-4));
+    let len = length(delta);
+    if (len <= 1e-6) {
+        return proj;
+    }
+    let dir = delta / len;
+    let normal = vec2<f32>(-dir.y, dir.x);
+    let num_inst = u32(clamp(round(coastline_uniforms.line_width * 2.0 - 1.0), 1.0, 7.0));
+    let step_offset = f32(instance_index) - f32(num_inst - 1u) * 0.5;
+    let pixel_scale = 0.0015;
+    return vec4<f32>(proj.xy + normal * (step_offset * pixel_scale * proj.w), proj.z, proj.w);
 }
 
 @fragment

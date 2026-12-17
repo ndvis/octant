@@ -29,7 +29,13 @@ impl OctantApp {
         sphere: bool,
         mesh: &crate::plots::Mesh3DUniformParams,
     ) -> ([f32; 2], [f32; 2]) {
-        // Over the reprojected sphere: the bounds its heights' table spans.
+        // Over the reprojected sphere: the bounds its heights' table spans; over
+        // the reprojected surface the data's lon/lat box (the table's, unless
+        // composed on the CPU, where the shader reads the box instead).
+        if let Some(r) = self.surface_reprojection().filter(|_| !sphere) {
+            let [lon, lat] = [r.geo.lon, r.geo.lat].map(|b| b.map(|v| v.to_radians() as f32));
+            return (lon, lat);
+        }
         if let Some(r) = self.sphere_reprojection().filter(|_| sphere) {
             let [lon, lat] = [r.bounds.lon, r.bounds.lat].map(|b| b.map(|v| v.to_radians() as f32));
             return (lon, lat);

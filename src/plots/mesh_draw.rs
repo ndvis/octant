@@ -17,6 +17,10 @@ pub(super) const SPHERE_WGSL: &str = crate::assemble_plot_with_coords_shader!(co
 pub(super) const SURFACE_WGSL: &str = crate::assemble_plot_with_coords_shader!(concat!(
     include_str!("shaders/common/mesh3d.wgsl"),
     "\n",
+    include_str!("shaders/common/display.wgsl"),
+    "\n",
+    include_str!("shaders/surface_display.wgsl"),
+    "\n",
     include_str!("shaders/surface.wgsl")
 ));
 

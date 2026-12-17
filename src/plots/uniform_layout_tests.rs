@@ -57,6 +57,9 @@ fn mesh3d_uniform_offsets_match_wgsl() {
         ("tile_bounds", offset_of!(U, tile_bounds)),
         ("hole_bounds", offset_of!(U, hole_bounds)),
         ("color", offset_of!(U, color)),
+        ("display_box", offset_of!(U, display_box)),
+        ("display_centre", offset_of!(U, display_centre)),
+        ("display_kind", offset_of!(U, display_kind)),
     ]
     .map(|(n, o)| (n.to_string(), o));
     for shader in ["surface", "sphere"] {

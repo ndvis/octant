@@ -26,6 +26,9 @@ mod mapping;
 mod ortho;
 mod poll;
 mod renderers;
+mod surface;
+#[cfg(test)]
+mod surface_tests;
 mod table;
 #[cfg(test)]
 mod table_tests;
@@ -45,7 +48,7 @@ pub use globe::GlobeTable;
 pub use graticule::Graticule;
 pub use mapping::Mapping;
 pub use ortho::OrthoCentre;
-pub(crate) use renderers::{coastline_for, heatmap_for, sphere_for};
+pub(crate) use renderers::{coastline_for, heatmap_for, sphere_for, surface_for};
 pub use table::{DataEdges, DisplayTable};
 pub(crate) use tile::sync_detail_heatmap;
 
@@ -84,6 +87,9 @@ pub struct Reprojection {
     pub table: DisplayTable,
     /// The sphere's table, from the data's u/v to lon/lat.
     pub globe: GlobeTable,
+    /// The surface's table in the display's x/y, when only the CPU projects
+    /// the display (`surface.rs`).
+    pub plane: Option<GlobeTable>,
 }
 
 impl Reprojection {
@@ -97,6 +103,7 @@ impl Reprojection {
         let bounds = mapping.display_box(geo)?;
         let table = tile::table_in(&mapping, bounds, geo, nodes, e)?;
         let globe = GlobeTable::new(&mapping.source, e);
+        let plane = (mapping.composed()).then(|| surface::plane_table(&mapping, &globe));
         Some(Self {
             key,
             mapping,
@@ -104,6 +111,7 @@ impl Reprojection {
             geo,
             table,
             globe,
+            plane,
         })
     }
 
@@ -135,6 +143,7 @@ impl Reprojection {
                 ..self.table.clone()
             },
             globe: self.globe.clone(),
+            plane: None,
         })
     }
 

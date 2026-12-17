@@ -205,12 +205,9 @@ pub(super) fn build_meshes(
     rs: &RenderState,
     mesh: &MatrixData,
 ) {
-    let (device, format) = (&rs.device, rs.target_format);
-    let (values, w, h) = (&mesh.values, mesh.width, mesh.height);
-    let (cx, cy) = (mesh.grid.coords_x(), mesh.grid.coords_y());
     let reprojection = layer.data.reprojection.ready.as_deref();
     let sphere = crate::app::reprojection::sphere_for(rs, mesh, reprojection);
-    let surface = SurfaceRenderer::new_surface_with_coords(device, format, values, w, h, cx, cy);
+    let surface = crate::app::reprojection::surface_for(rs, mesh, reprojection);
     layer.renderers.sphere = Some(Arc::new(sphere));
     layer.renderers.surface = Some(Arc::new(surface));
     if let Some((slot, lod)) = base {
