@@ -2,10 +2,11 @@
 //! as normalized quad fractions `(u, v)` (`u` West to East, `v` North to
 //! South, matching `sphere.wgsl` and the 2D heatmap quad).
 
-use std::f64::consts::{FRAC_PI_2, PI};
+use std::f64::consts::PI;
 
+use super::sphere_cap::visible_cap;
 use crate::data::CoordinateGrid;
-use crate::plots::camera::{DEFAULT_DISTANCE, FOV_SCALE, OrbitCamera};
+use crate::plots::camera::OrbitCamera;
 
 /// What a 3D sphere view shows of its plotted grid, as quad fractions.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -28,41 +29,14 @@ pub(super) fn visible_uv(
     grid: &CoordinateGrid,
     size: (usize, usize),
 ) -> Option<SphereWindow> {
-    if camera.distance >= DEFAULT_DISTANCE - 1e-4 {
-        return None;
-    }
-    let eye = camera.eye();
-    let r = (eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2])
-        .sqrt()
-        .max(1e-6);
-    let center_lon = f64::from(eye[0].atan2(eye[2]));
-    let center_lat = f64::from((eye[1] / r).clamp(-1.0, 1.0).asin());
-
-    let d = f64::from(camera.distance);
-    let fov = f64::from(FOV_SCALE);
-    let gamma_y = cap_angle(d, 1.0 / fov);
-    let gamma_x = cap_angle(d, f64::from(camera.aspect) / fov);
-
-    let lat_lo = (center_lat - gamma_y).max(-FRAC_PI_2);
-    let lat_hi = (center_lat + gamma_y).min(FRAC_PI_2);
-    let polar = lat_hi >= FRAC_PI_2 - 1e-6 || lat_lo <= -FRAC_PI_2 + 1e-6;
-    let dlon_at = |lat: f64| (gamma_x / lat.cos().max(1e-6)).min(PI);
-    let crosses_equator = lat_lo <= 0.0 && lat_hi >= 0.0;
-    let equatorward = match crosses_equator {
-        true => 0.0,
-        false => lat_lo.abs().min(lat_hi.abs()),
-    };
-    let poleward = match polar {
-        true => PI,
-        false => dlon_at(lat_lo.abs().max(lat_hi.abs())),
-    };
-
-    let (center_u, per_rad, wraps, v) = lon_frame(grid, center_lon, (lat_lo, lat_hi), size)?;
+    let cap = visible_cap(camera)?;
+    let (lat_lo, lat_hi) = cap.lat;
+    let (center_u, per_rad, wraps, v) = lon_frame(grid, cap.center_lon, (lat_lo, lat_hi), size)?;
     let span = |dlon: f64| (center_u - per_rad * dlon, center_u + per_rad * dlon);
-    let read_u = wrapped(span(poleward), wraps);
+    let read_u = wrapped(span(cap.poleward), wraps);
     let overlaps = |a: (f64, f64)| a.1 > 0.0 && a.0 < 1.0 && a.1 > a.0;
     (overlaps(read_u) && overlaps(v)).then_some(SphereWindow {
-        u: span(dlon_at(equatorward)),
+        u: span(cap.equatorward),
         v,
         read_u,
     })
@@ -131,19 +105,6 @@ pub(crate) fn center_of_edge(p: f32, n: usize) -> f32 {
     }
     let n = n as f32;
     (p * n - 0.5) / (n - 1.0)
-}
-
-/// Central angle on the unit sphere from the sub-camera point to the ray at
-/// `tan_fov` from the view axis, clamped to the horizon when the ray misses
-/// the globe.
-fn cap_angle(d: f64, tan_fov: f64) -> f64 {
-    let theta = tan_fov.atan();
-    let d_sin = d * theta.sin();
-    if d_sin < 1.0 {
-        d_sin.asin() - theta
-    } else {
-        (1.0 / d.max(1.0)).acos()
-    }
 }
 
 #[cfg(test)]

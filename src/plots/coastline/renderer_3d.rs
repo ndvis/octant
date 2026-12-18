@@ -26,6 +26,9 @@ pub struct Coastline3DRenderer {
     vertex_count: AtomicU32,
     width: u32,
     height: u32,
+    /// The reprojection table's node counts when its coordinate buffers hold
+    /// one (`new_reprojected`, coord mode 6).
+    pub(super) table: Option<[u32; 2]>,
 }
 
 impl Coastline3DRenderer {
@@ -82,7 +85,7 @@ impl Coastline3DRenderer {
             color_range: [-1.0, 1.0],
             flip_height: 0,
             composite: 0,
-            _pad_tail: [0; 2],
+            table_size: [0; 2],
         };
         let uniform_buffer = crate::plots::common::create_uniform_buffer(
             device,
@@ -208,6 +211,7 @@ impl Coastline3DRenderer {
             vertex_count: AtomicU32::new((safe_vertices.len() / 2) as u32),
             width: width as u32,
             height: height as u32,
+            table: None,
         }
     }
 
@@ -222,6 +226,10 @@ impl Coastline3DRenderer {
     }
 
     pub fn update_coords(&self, queue: &wgpu::Queue, coords_x: &[f32], coords_y: &[f32]) {
+        // Its buffers hold the reprojection's table, not the grid's coordinates.
+        if self.table.is_some() {
+            return;
+        }
         if !coords_x.is_empty() {
             crate::plots::common::safe_write_buffer(
                 queue,
@@ -305,7 +313,10 @@ impl eframe::egui_wgpu::CallbackTrait for Coastline3DCallback {
             line_width: p.line_width,
             width: self.renderer.width,
             height: self.renderer.height,
-            coord_mode: p.coord_mode,
+            coord_mode: match self.renderer.table {
+                Some(_) => crate::plots::quad::COORD_MODE_REPROJECTED,
+                None => p.coord_mode,
+            },
             crop_to_domain: p.crop_to_domain,
             lon_bounds: p.lon_bounds,
             lat_bounds: p.lat_bounds,
@@ -314,7 +325,7 @@ impl eframe::egui_wgpu::CallbackTrait for Coastline3DCallback {
             color_range: p.color_range,
             flip_height: u32::from(p.flip_height),
             composite: u32::from(p.composite),
-            _pad_tail: [0; 2],
+            table_size: self.renderer.table.unwrap_or([0; 2]),
         };
         queue.write_buffer(
             &self.renderer.uniform_buffer,

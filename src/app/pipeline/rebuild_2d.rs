@@ -10,7 +10,7 @@ use crate::data::MatrixData;
 use crate::plots::common::MAX_GPU_STORAGE_BUFFER_ELEMENTS;
 use crate::plots::{
     Coastline3DRenderer, CoastlineLod, CoastlineRenderer, LabelRenderer, LineRenderer, PlotType,
-    SphereRenderer, SurfaceRenderer,
+    SurfaceRenderer,
 };
 use eframe::egui_wgpu::RenderState;
 use std::sync::Arc;
@@ -208,13 +208,15 @@ pub(super) fn build_meshes(
     let (device, format) = (&rs.device, rs.target_format);
     let (values, w, h) = (&mesh.values, mesh.width, mesh.height);
     let (cx, cy) = (mesh.grid.coords_x(), mesh.grid.coords_y());
-    let sphere = SphereRenderer::new_sphere_with_coords(device, format, values, w, h, cx, cy);
+    // A pyramid is never reprojected (`projected_crs`); the reprojection may not be dropped yet.
+    let reprojection =
+        (layer.data.reprojection.ready.as_deref()).filter(|_| layer.data.pyramid.is_none());
+    let sphere = crate::app::reprojection::sphere_for(rs, mesh, reprojection);
     let surface = SurfaceRenderer::new_surface_with_coords(device, format, values, w, h, cx, cy);
     layer.renderers.sphere = Some(Arc::new(sphere));
     layer.renderers.surface = Some(Arc::new(surface));
     if let Some((slot, lod)) = base {
-        let buf = crate::plots::load_coastline_sync(lod);
-        let coast = Coastline3DRenderer::new(device, format, buf.as_slice(), values, w, h, cx, cy);
+        let coast = crate::app::reprojection::coastline_for(rs, lod, mesh, reprojection);
         *slot = Some(Arc::new(coast));
     }
 }

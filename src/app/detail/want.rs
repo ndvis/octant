@@ -120,7 +120,9 @@ impl OctantApp {
         let grid = &base.data.matrix.as_ref()?.grid;
         let regular = match plot_type {
             PlotType::Heatmap => matches!(grid.render_coord_mode(), 0 | 1),
-            PlotType::Sphere => matches!(grid.sphere_coord_mode(), 0 | 1),
+            PlotType::Sphere => {
+                matches!(grid.sphere_coord_mode(), 0 | 1) || self.sphere_reprojection().is_some()
+            }
             _ => false,
         };
         let spinning = plot_type == PlotType::Sphere && self.nav.sphere_auto_rotate;
@@ -142,7 +144,7 @@ impl OctantApp {
             // A tile drawn through a table is not one drawn on the data's grid.
             let reprojected = u64::from(self.base_reprojection().is_some()) << 1;
             match plot_type {
-                PlotType::Sphere => h ^ 1,
+                PlotType::Sphere => h ^ 1 ^ reprojected,
                 _ => h ^ reprojected,
             }
         })

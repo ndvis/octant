@@ -25,6 +25,11 @@ impl OctantApp {
         sphere: bool,
         mesh: &crate::plots::Mesh3DUniformParams,
     ) -> ([f32; 2], [f32; 2]) {
+        // Over the reprojected sphere: the bounds its heights' table spans.
+        if let Some(r) = self.sphere_reprojection().filter(|_| sphere) {
+            let [lon, lat] = [r.bounds.lon, r.bounds.lat].map(|b| b.map(|v| v.to_radians() as f32));
+            return (lon, lat);
+        }
         match self.coastline_cell_edges(sphere) {
             Some([lon_min, lon_max, lat_min, lat_max]) => (
                 [lon_min.to_radians(), lon_max.to_radians()],

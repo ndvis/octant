@@ -97,7 +97,8 @@ pub struct Coastline3DUniforms {
     pub flip_height: u32,
     /// 1 when heights come from RGB composite colors.
     pub composite: u32,
-    pub _pad_tail: [u32; 2],
+    /// Coord mode 6: the reprojection table's nodes along x and y (else 0).
+    pub table_size: [u32; 2],
 }
 
 #[derive(Copy, Clone, Debug)]

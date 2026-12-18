@@ -4,6 +4,7 @@ pub mod expansion;
 pub mod loader;
 pub mod renderer_2d;
 pub mod renderer_3d;
+mod table_3d;
 pub mod types;
 
 pub use expansion::expand_coastline_line_list;
