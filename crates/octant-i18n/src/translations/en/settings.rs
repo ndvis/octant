@@ -98,8 +98,14 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::LightingHover => {
             "Shade samples by their gradient so fronts and edges gain shape"
         }
-        SettingsKey::Reproject => "Reproject to lon/lat",
-        SettingsKey::ReprojectHover => "Draw projected data in longitude and latitude, where the coastlines are.",
+        SettingsKey::ProjectionNative => "Native (the data's CRS)",
+        SettingsKey::ProjectionLonLat => "Longitude / latitude",
+        SettingsKey::ProjectionHover => "What heatmaps of map data are drawn in: the data's own CRS, longitude / latitude, or a world projection. Coastlines follow the choice; the sphere always uses the data's CRS.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Robinson",
+        SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson and Mollweide draw no axes yet.",
+        SettingsKey::ProjectionFailed => "The data could not be placed in this projection: it is drawn as before.",
         SettingsKey::Coastlines => "Coastlines",
         SettingsKey::CoastlinesHover => "Overlay Natural Earth coastlines on geographic plots.",
         SettingsKey::ResetCoastlineColor => "reset",

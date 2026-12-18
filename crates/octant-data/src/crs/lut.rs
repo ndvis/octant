@@ -32,18 +32,7 @@ impl GeoBounds {
         // shortcut: one lon/lat box, so data across the antimeridian spans the
         // whole -180..180 (correct, coarser); split it in two when such data shows up.
         let n = BOUNDS_SAMPLES;
-        let mut lon = [f64::INFINITY, f64::NEG_INFINITY];
-        let mut lat = lon;
-        for j in 0..=n {
-            let yj = lerp(y, j, n);
-            for i in 0..=n {
-                let Some((lo, la)) = projection.inverse(lerp(x, i, n), yj) else {
-                    continue;
-                };
-                lon = [lon[0].min(lo), lon[1].max(lo)];
-                lat = [lat[0].min(la), lat[1].max(la)];
-            }
-        }
+        let (lon, mut lat) = sampled_box(x, y, n, |x, y| projection.inverse(x, y))?;
         let (x_lo, x_hi) = (x[0].min(x[1]), x[0].max(x[1]));
         let (y_lo, y_hi) = (y[0].min(y[1]), y[0].max(y[1]));
         for pole in [-90.0, 90.0] {
@@ -57,9 +46,6 @@ impl GeoBounds {
                     break;
                 }
             }
-        }
-        if lon[0] > lon[1] || lat[0] > lat[1] {
-            return None;
         }
         let pad = |r: [f64; 2], limit: f64| {
             let step = (r[1] - r[0]) / n as f64;
@@ -100,6 +86,17 @@ impl SourceLut {
     /// The table of `projection` over `bounds`, `nx` × `ny` nodes (at least 2 × 2).
     /// Geographic projections store longitudes in `[-180, 180]`.
     pub fn build(projection: &Projection, bounds: GeoBounds, nx: usize, ny: usize) -> Option<Self> {
+        Self::build_with(|lon, lat| projection.forward(lon, lat), bounds, nx, ny)
+    }
+
+    /// The table of any mapping to source x/y over `bounds` (in what `source`
+    /// takes: a display's x/y as `lon` and `lat`), `nx` × `ny` nodes.
+    pub fn build_with(
+        source: impl Fn(f64, f64) -> Option<(f64, f64)>,
+        bounds: GeoBounds,
+        nx: usize,
+        ny: usize,
+    ) -> Option<Self> {
         if nx < 2 || ny < 2 {
             return None;
         }
@@ -110,13 +107,11 @@ impl SourceLut {
             let lat = lerp(lat_range, j, ny - 1);
             for i in 0..nx {
                 let lon = lerp(bounds.lon, i, nx - 1);
-                let pt = projection
-                    .forward(lon, lat)
-                    .map_or([f64::NAN; 2], |(x, y)| [x, y]);
+                let pt = source(lon, lat).map_or([f64::NAN; 2], |(x, y)| [x, y]);
                 xy.push(pt);
             }
         }
-        let (nearest, max_error) = check_cells(projection, bounds, &xy, nx, ny);
+        let (nearest, max_error) = check_cells(&source, bounds, &xy, nx, ny);
         Some(Self {
             bounds,
             nx,
@@ -133,6 +128,32 @@ fn lerp_t(r: [f64; 2], t: f64) -> f64 {
     r[0] + (r[1] - r[0]) * t
 }
 
+/// The ranges of `f`'s results over an `(n + 1)`² grid of `x` × `y`, edges
+/// included; `None` when it has none.
+pub fn sampled_box(
+    x: [f64; 2],
+    y: [f64; 2],
+    n: usize,
+    f: impl Fn(f64, f64) -> Option<(f64, f64)>,
+) -> Option<([f64; 2], [f64; 2])> {
+    if n == 0 {
+        return None;
+    }
+    let mut a = [f64::INFINITY, f64::NEG_INFINITY];
+    let mut b = a;
+    for j in 0..=n {
+        let yj = lerp(y, j, n);
+        for i in 0..=n {
+            let Some((p, q)) = f(lerp(x, i, n), yj) else {
+                continue;
+            };
+            a = [a[0].min(p), a[1].max(p)];
+            b = [b[0].min(q), b[1].max(q)];
+        }
+    }
+    (a[0] <= a[1] && b[0] <= b[1]).then_some((a, b))
+}
+
 /// The value `i/n` of the way through `r`.
 fn lerp(r: [f64; 2], i: usize, n: usize) -> f64 {
     lerp_t(r, i as f64 / n as f64)
@@ -140,7 +161,7 @@ fn lerp(r: [f64; 2], i: usize, n: usize) -> f64 {
 
 /// Each cell's nearest flag, and the largest error over the blended ones.
 fn check_cells(
-    projection: &Projection,
+    source: &impl Fn(f64, f64) -> Option<(f64, f64)>,
     bounds: GeoBounds,
     xy: &[[f64; 2]],
     nx: usize,
@@ -163,9 +184,7 @@ fn check_cells(
                 continue;
             }
             let lon = lerp_t(bounds.lon, (i as f64 + 0.5) / cx as f64);
-            let error = projection
-                .forward(lon, lat)
-                .and_then(|centre| blend_error(centre, corners));
+            let error = source(lon, lat).and_then(|centre| blend_error(centre, corners));
             nearest.push(error.map_or(1, |e| {
                 max_error = max_error.max(e);
                 0

@@ -108,8 +108,14 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Ombrer les échantillons selon leur gradient pour donner du relief aux fronts et aux bords"
         }
-        SettingsKey::Reproject => "Reprojeter en lon/lat",
-        SettingsKey::ReprojectHover => "Dessine les données projetées en longitude et latitude, comme les côtes.",
+        SettingsKey::ProjectionNative => "Natif (SCR des données)",
+        SettingsKey::ProjectionLonLat => "Longitude / latitude",
+        SettingsKey::ProjectionHover => "Dans quoi les cartes de chaleur de données géographiques sont dessinées : le SCR propre aux données, la longitude / latitude ou une projection mondiale. Les côtes suivent ce choix ; la sphère utilise toujours le SCR des données.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Robinson",
+        SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson et Mollweide ne dessinent pas encore d'axes.",
+        SettingsKey::ProjectionFailed => "Les données n'ont pas pu être placées dans cette projection : elles sont dessinées comme avant.",
         SettingsKey::Coastlines => "Côtes",
         SettingsKey::CoastlinesHover => {
             "Superposer les côtes Natural Earth sur les graphiques géographiques."

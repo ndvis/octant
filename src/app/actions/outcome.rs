@@ -99,6 +99,8 @@ pub enum Done {
     CompositeSet,
     ColorStyleSet,
     CoastlinesSet,
+    /// What heatmaps of projected data are drawn in (`SetProjection`).
+    ProjectionSet,
     ViewReset,
 }
 

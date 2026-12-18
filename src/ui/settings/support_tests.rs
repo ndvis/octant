@@ -343,6 +343,8 @@ fn reprojected_heatmap_offers_coastlines_setting() {
             top: 5_600_040.0,
             bottom: 5_490_240.0,
         },
+        display: None,
+        geographic: false,
     };
     let reproj = Reprojection::build(key, [16, 16]).unwrap_or_else(|| panic!("no reprojection"));
     app.layers.base.data.reprojection.ready = Some(Arc::new(reproj));

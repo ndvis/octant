@@ -104,8 +104,14 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Затінювати вибірки за градієнтом, щоб фронти й краї набували форми"
         }
-        SettingsKey::Reproject => "Перепроєктувати в довготу/широту",
-        SettingsKey::ReprojectHover => "Малювати проєктовані дані в довготі й широті, як берегові лінії.",
+        SettingsKey::ProjectionNative => "Вихідна (СК даних)",
+        SettingsKey::ProjectionLonLat => "Довгота / широта",
+        SettingsKey::ProjectionHover => "У чому малюються теплові карти географічних даних: у власній СК даних, у довготі / широті або в проєкції світу. Берегові лінії слідують вибору; сфера завжди використовує СК даних.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Робінсон",
+        SettingsKey::ProjectionMollweide => "Мольвейде",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Робінсон і Мольвейде поки не малюють осей.",
+        SettingsKey::ProjectionFailed => "Дані не вдалося розмістити в цій проєкції: вони малюються як раніше.",
         SettingsKey::Coastlines => "Берегові лінії",
         SettingsKey::CoastlinesHover => {
             "Накладати берегові лінії Natural Earth на географічні графіки."

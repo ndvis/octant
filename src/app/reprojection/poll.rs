@@ -7,9 +7,7 @@ use eframe::egui_wgpu::RenderState;
 
 use super::{DataEdges, NODES, Reprojection, ReprojectionKey, ReprojectionSlot};
 use crate::app::OctantApp;
-use crate::app::layers::LayerId;
 use crate::data::MatrixData;
-use crate::data::crs::{Resolution, resolve};
 use crate::plots::{Coastline3DRenderer, CoastlineLod, HeatmapRenderer, PlotType, SphereRenderer};
 
 impl OctantApp {
@@ -48,13 +46,14 @@ impl OctantApp {
         }
     }
 
-    /// The reprojection the base layer's plot needs: a heatmap of one level on a
-    /// regular grid, whose CRS resolved as projected, with known cell edges.
+    /// The reprojection the base layer's plot needs: a heatmap or sphere of one
+    /// level on a regular grid, whose CRS resolved as projected or which is a
+    /// lon/lat grid under a preset display, with known cell edges.
     pub(crate) fn wanted_reprojection(&self, plot_type: PlotType) -> Option<ReprojectionKey> {
-        if !self.reproject {
+        let (proj4, geographic) = self.display_source(plot_type)?;
+        if !self.display_projection.reprojects(plot_type, geographic) {
             return None;
         }
-        let crs = self.projected_crs(plot_type)?;
         let (x0, x1) = self.plotted_cell_edges(self.get_spatial_dim_index(0))?;
         let (y0, y1) = self.plotted_cell_edges(self.get_spatial_dim_index(1))?;
         let edges = DataEdges {
@@ -65,29 +64,16 @@ impl OctantApp {
         };
         let spans = edges.right > edges.left && edges.top > edges.bottom;
         let finite = [x0, x1, y0, y1].iter().all(|v| v.is_finite());
-        (spans && finite).then(|| ReprojectionKey {
-            proj4: Arc::clone(&crs.proj4),
+        let degrees = !geographic || super::display::in_degrees(edges);
+        let display = (plot_type != PlotType::Sphere)
+            .then(|| self.display_projection.proj4())
+            .flatten();
+        (spans && finite && degrees).then_some(ReprojectionKey {
+            proj4,
             edges,
+            display,
+            geographic,
         })
-    }
-
-    /// The base layer's CRS when it resolves as projected and a `plot_type` plot
-    /// can be drawn in lon/lat (one-level regular heatmap or sphere): then reprojection is offered.
-    pub(crate) fn projected_crs(&self, plot_type: PlotType) -> Option<Arc<crate::data::crs::Crs>> {
-        let base = &self.layers.base;
-        let grid = &base.data.matrix.as_ref()?.grid;
-        let one_level = base.data.pyramid.is_none() && !self.is_ome_dataset();
-        if !matches!(plot_type, PlotType::Heatmap | PlotType::Sphere)
-            || !one_level
-            || grid.render_coord_mode() > 1
-        {
-            return None;
-        }
-        let crs = self.layer_variable_info(LayerId::BASE)?.crs.as_ref()?;
-        match resolve(crs) {
-            Resolution::Ready(crs) if !crs.geographic => Some(crs),
-            _ => None,
-        }
     }
 
     /// Builds the base layer's heatmap and sphere again, through its
@@ -143,7 +129,11 @@ pub(super) fn advance(
     match answer {
         Some(reprojection) => slot.ready = Some(Arc::new(reprojection)),
         None => {
-            log::warn!("No lon/lat for the data in {}", key.proj4);
+            // Once per key: a failed key is never built again.
+            use crate::i18n::{SettingsKey as K, tr};
+            log::debug!("No lon/lat for the data in {}", key.proj4);
+            let severity = crate::ui::toast::Severity::Warning;
+            crate::ui::toast::report(severity, tr(K::SectionProjection), tr(K::ProjectionFailed));
             slot.failed = Some(key);
         }
     }
@@ -170,9 +160,9 @@ pub(crate) fn sphere_for(
 ) -> SphereRenderer {
     let (device, format) = (&rs.device, rs.target_format);
     let (values, w, h) = (&mesh.values, mesh.width, mesh.height);
-    match reprojection {
-        Some(r) => {
-            let table = [r.globe.lon.as_slice(), r.globe.lat.as_slice()];
+    match reprojection.and_then(|r| r.globe.as_ref()) {
+        Some(globe) => {
+            let table = [globe.lon.as_slice(), globe.lat.as_slice()];
             SphereRenderer::new_sphere_reprojected(device, format, values, [w, h], table)
         }
         None => {
@@ -193,7 +183,8 @@ pub(crate) fn coastline_for(
     let (device, format) = (&rs.device, rs.target_format);
     let buf = crate::plots::load_coastline_sync(lod);
     let (verts, values, w, h) = (buf.as_slice(), &mesh.values, mesh.width, mesh.height);
-    match reprojection {
+    // Through the heatmap's table only over a sphere placed through it.
+    match reprojection.filter(|r| r.globe.is_some()) {
         Some(r) => {
             let table = r.table.as_heatmap();
             Coastline3DRenderer::new_reprojected(device, format, verts, values, [w, h], &table)

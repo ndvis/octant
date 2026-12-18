@@ -110,8 +110,14 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Ombreggia i campioni in base al gradiente, così fronti e bordi acquistano forma"
         }
-        SettingsKey::Reproject => "Riproietta in lon/lat",
-        SettingsKey::ReprojectHover => "Disegna i dati proiettati in longitudine e latitudine, come le linee di costa.",
+        SettingsKey::ProjectionNative => "Nativo (SR dei dati)",
+        SettingsKey::ProjectionLonLat => "Longitudine / latitudine",
+        SettingsKey::ProjectionHover => "In cosa si disegnano le mappe di calore di dati geografici: il SR proprio dei dati, longitudine / latitudine o una proiezione del mondo. Le linee di costa seguono la scelta; la sfera usa sempre il SR dei dati.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Robinson",
+        SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson e Mollweide non disegnano ancora gli assi.",
+        SettingsKey::ProjectionFailed => "Non è stato possibile collocare i dati in questa proiezione: sono disegnati come prima.",
         SettingsKey::Coastlines => "Linee di costa",
         SettingsKey::CoastlinesHover => {
             "Sovrappone le linee di costa di Natural Earth ai grafici geografici."

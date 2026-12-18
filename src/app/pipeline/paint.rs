@@ -201,6 +201,7 @@ impl OctantApp {
                                 r3d.swap_vertices(&wgpu_state.device, &wgpu_state.queue, &verts);
                             }
                         }
+                        self.coastline_2d.arrived(&verts);
                         self.coastline_current_lod = lod;
                         log::info!("Coastline hot-swapped to {:?}", lod);
                     }
@@ -234,6 +235,7 @@ impl OctantApp {
         let canvas_plot_type = self.effective_canvas_plot_type();
         self.release_idle_oit_frames(canvas_plot_type);
         self.poll_reprojection(ui.ctx(), canvas_plot_type);
+        self.sync_display_coastlines(canvas_plot_type);
 
         let view = super::paint_layer::CanvasView {
             canvas_rect,
@@ -288,6 +290,7 @@ impl OctantApp {
                             aspect_scale: gpu_aspect_scale,
                             line_color,
                             line_width: self.coastline_line_width,
+                            projected: self.coastline_2d.projected(),
                             rect: canvas_rect,
                             lon_min,
                             lon_max,

@@ -111,7 +111,8 @@ fn show_settings_body(app: &mut OctantApp, ui: &mut egui::Ui) {
     let support = PlotState::of(app).support();
     ui.separator();
     layers::show_layers_menu(app, ui);
-    if app.projected_crs(plot_type).is_some() {
+    // The sphere always places projected data through its CRS: nothing to choose.
+    if app.projection_offered(plot_type) {
         section(ui, tr(K::SectionProjection));
         projection::show_projection_controls(app, ui);
     }

@@ -104,8 +104,14 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Abtastwerte nach ihrem Gradienten schattieren, damit Fronten und Kanten Form erhalten"
         }
-        SettingsKey::Reproject => "In Länge/Breite umprojizieren",
-        SettingsKey::ReprojectHover => "Projizierte Daten in geografischer Länge und Breite zeichnen, wie die Küstenlinien.",
+        SettingsKey::ProjectionNative => "Nativ (KBS der Daten)",
+        SettingsKey::ProjectionLonLat => "Länge / Breite",
+        SettingsKey::ProjectionHover => "Worin Heatmaps von Kartendaten gezeichnet werden: im eigenen KBS der Daten, in Länge / Breite oder in einer Weltprojektion. Küstenlinien folgen der Wahl; die Kugel nutzt immer das KBS der Daten.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Robinson",
+        SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson und Mollweide zeichnen noch keine Achsen.",
+        SettingsKey::ProjectionFailed => "Die Daten ließen sich in dieser Projektion nicht platzieren: Sie werden wie zuvor gezeichnet.",
         SettingsKey::Coastlines => "Küstenlinien",
         SettingsKey::CoastlinesHover => "Natural-Earth-Küstenlinien über geografische Plots legen.",
         SettingsKey::ResetCoastlineColor => "zurücksetzen",

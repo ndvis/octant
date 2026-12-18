@@ -40,7 +40,7 @@ impl CoastlineRenderer {
             crop_to_domain: 1,
             aspect_scale: [1.0; 2],
             line_width: 1.0,
-            _pad2: 0,
+            projected: 0,
             line_color: [1.0, 1.0, 1.0, 0.8],
             lon_min: -180.0,
             lon_max: 180.0,
@@ -138,6 +138,7 @@ impl CoastlineRenderer {
         aspect_scale: [f32; 2],
         line_color: [f32; 4],
         line_width: f32,
+        projected: bool,
         lon_min: f32,
         lon_max: f32,
         lat_min: f32,
@@ -150,7 +151,7 @@ impl CoastlineRenderer {
             crop_to_domain: if crop_to_domain { 1 } else { 0 },
             aspect_scale,
             line_width,
-            _pad2: 0,
+            projected: u32::from(projected),
             line_color,
             lon_min,
             lon_max,
@@ -161,9 +162,21 @@ impl CoastlineRenderer {
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
     }
 
+    /// Draws the NaN-separated lon/lat polylines `verts` from now on.
     pub fn swap_vertices(&self, device: &wgpu::Device, queue: &wgpu::Queue, verts: &[f32]) {
-        let line_vertices = expand_coastline_line_list(verts);
+        self.swap_line_list(device, queue, &expand_coastline_line_list(verts));
+    }
+
+    /// Draws the line list `line_vertices` (`[x0, y0, x1, y1, ...]`) from now on.
+    pub fn swap_line_list(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        line_vertices: &[f32],
+    ) {
         if line_vertices.is_empty() {
+            // Nothing to draw, rather than the last list in another display.
+            self.vertex_count.store(0, Ordering::Relaxed);
             return;
         }
         let grown = write_or_grow(
@@ -174,7 +187,7 @@ impl CoastlineRenderer {
                 .read()
                 .unwrap_or_else(|p| p.into_inner())
                 .vertex_buffer,
-            &line_vertices,
+            line_vertices,
             "Coastline 2D Vertex Buffer (Resized)",
         );
         if let Some(new_buf) = grown {
@@ -203,6 +216,8 @@ pub struct CoastlineCallback {
     pub aspect_scale: [f32; 2],
     pub line_color: [f32; 4],
     pub line_width: f32,
+    /// The vertices are display x/y (`CoastlineUniforms::projected`).
+    pub projected: bool,
     pub rect: egui::Rect,
     pub lon_min: f32,
     pub lon_max: f32,
@@ -229,6 +244,7 @@ impl eframe::egui_wgpu::CallbackTrait for CoastlineCallback {
             self.aspect_scale,
             self.line_color,
             self.line_width,
+            self.projected,
             self.lon_min,
             self.lon_max,
             self.lat_min,
