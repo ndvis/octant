@@ -72,6 +72,34 @@ fn the_commands_after_a_gallery_entry_wait_for_its_store() {
     assert_eq!(app.selected.store_target, "procedural://matrix2d");
 }
 
+/// Opening the same gallery entry again, with it open, plots again. Named
+/// by its address (as a GeoTIFF is), the open dataset made that address a
+/// name of the entry, whose view (opening the address) then ran forever.
+#[test]
+fn a_gallery_entry_opened_again_plots_again() {
+    crate::gallery::remote::install_fixture();
+    let mut app = OctantApp::default();
+    for _ in 0..2 {
+        let mut ran = app.run_utterance("open fixture matrix, then plot");
+        ran.extend(settle(&mut app));
+        assert!(
+            ran.iter().any(|o| matches!(o, Ok(Done::Plotted { .. }))),
+            "{ran:?}"
+        );
+        let id = app.selected_source_id();
+        let Some(meta) = app
+            .dataset_manager
+            .get_mut(&id)
+            .and_then(|d| d.metadata.as_mut())
+        else {
+            panic!("the entry's dataset is open");
+        };
+        meta.name = "procedural://matrix2d".into();
+        app.commands.vocab = None;
+    }
+    assert_eq!(app.selected.store_target, "procedural://matrix2d");
+}
+
 #[test]
 fn a_dataset_that_fails_to_load_drops_the_commands_after_it() {
     let (mut app, _) = memory_app();

@@ -6,6 +6,7 @@
 //!
 //! - `geometry.rs`: plotted and visible windows on level 0's grid and quad.
 //! - `sphere_view.rs`: visible `[u, v]` footprint on the 3D sphere.
+//! - `visible.rs`: the part of the plotted quad a resting view shows.
 //! - `want.rs`: finer level the resting view asks for; stale tiles.
 //! - `tile.rs`: requesting, slicing and uploading a tile to its layer.
 //! - `follow.rs`: overlays' tiles, which follow the base layer's.
@@ -29,6 +30,7 @@ pub(crate) use sphere_view::{center_of_edge, edge_of_center};
 #[cfg(test)]
 mod tests;
 mod tile;
+mod visible;
 mod want;
 pub(crate) use tile::LevelRead;
 pub(crate) use want::plot_hash;
@@ -49,6 +51,24 @@ const MARGIN: f64 = 0.25;
 /// Seconds a view stays unchanged before it counts as resting: longer than
 /// the frames between mouse wheel ticks.
 pub(crate) const SETTLE: f64 = 0.15;
+
+/// Waits until `value` has stayed unchanged for [`SETTLE`] seconds; returns
+/// `None` once settled, else `Some(remaining_wait)`.
+pub(crate) fn settled<T: PartialEq>(
+    seen: &mut Option<(T, f64)>,
+    value: T,
+    now: f64,
+) -> Option<f64> {
+    match seen {
+        Some((prev, since)) if *prev == value && now - *since >= SETTLE => None,
+        Some((prev, since)) if *prev == value => Some(SETTLE - (now - *since)),
+        _ => {
+            // Wheel ticks arrive frames apart: wait until the value stays.
+            *seen = Some((value, now));
+            Some(SETTLE)
+        }
+    }
+}
 
 /// The base layer's detail tile, the one being fetched, and the view the
 /// last decision was made for.
@@ -208,14 +228,8 @@ impl OctantApp {
             context,
         };
         let state = &mut self.layers.base.data.detail;
-        match state.seen {
-            Some((seen, since)) if seen == key && now - since >= SETTLE => {}
-            Some((seen, since)) if seen == key => return Some(SETTLE - (now - since)),
-            _ => {
-                // Wheel ticks arrive frames apart: wait until the view stays.
-                state.seen = Some((key, now));
-                return Some(SETTLE);
-            }
+        if let Some(wait) = settled(&mut state.seen, key, now) {
+            return Some(wait);
         }
         if state.view == Some(key) && !pending_lost {
             return None;

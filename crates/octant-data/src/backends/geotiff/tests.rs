@@ -241,3 +241,37 @@ fn geo_keys_name_the_crs_by_epsg_code() {
         .expect("band_1");
     assert_eq!(band.crs, Some(crate::crs::CrsRef::Epsg(32636)));
 }
+
+/// A GeoTIFF with an ESRI PE WKT in `PCSCitationGeoKey` and `GeographicTypeGeoKey = 4326`
+/// uses the embedded projected WKT instead of falling back to `EPSG:4326`.
+#[test]
+fn esri_pe_string_in_pcs_citation_beats_geographic_fallback() {
+    let raw: Vec<u8> = (0..100).map(|i| i as u8).collect();
+    let wkt = r#"PROJCS["Homolosine",GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],PROJECTION["Goode_Homolosine"],PARAMETER["False_Easting",0.0],PARAMETER["False_Northing",0.0],PARAMETER["Central_Meridian",0.0],PARAMETER["Option",1.0],UNIT["Meter",1.0]]"#;
+    let ascii = format!("ESRI PE String = {wkt}|");
+    let len = u16::try_from(ascii.len()).expect("ascii len");
+    let tiff_bytes = SyntheticTiffBuilder::new(10, 10)
+        .striped_data(&raw, 10)
+        .geo_keys(
+            [5000.0, 5000.0, 0.0],
+            [0.0, 0.0, 0.0, -19_947_250.0, 8_358_500.0, 0.0],
+            &[
+                1, 1, 0, 3, // header: 3 keys
+                1024, 0, 1, 32767, // GTModelTypeGeoKey = UserDefined
+                2048, 0, 1, 4326, // GeographicTypeGeoKey = WGS84
+                3073, 34737, len, 0, // PCSCitationGeoKey -> GeoAsciiParamsTag
+            ],
+            Some(&ascii),
+        )
+        .build();
+    let mut meta = open_store_from_bytes("soilgrids.tif", tiff_bytes)
+        .inspect()
+        .expect("inspect");
+    crate::crs::assign(&mut meta);
+    let band = meta
+        .variables
+        .iter()
+        .find(|v| v.name == "band_1")
+        .expect("band_1");
+    assert_eq!(band.crs, Some(crate::crs::CrsRef::Wkt(wkt.into())));
+}

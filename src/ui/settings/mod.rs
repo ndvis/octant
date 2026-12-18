@@ -16,6 +16,7 @@ mod plot_2d;
 mod plot_3d;
 mod plot_options;
 mod plot_points;
+mod projection;
 mod resampling;
 mod scale;
 mod slicer;
@@ -110,6 +111,10 @@ fn show_settings_body(app: &mut OctantApp, ui: &mut egui::Ui) {
     let support = PlotState::of(app).support();
     ui.separator();
     layers::show_layers_menu(app, ui);
+    if app.projected_crs(plot_type).is_some() {
+        section(ui, tr(K::SectionProjection));
+        projection::show_projection_controls(app, ui);
+    }
     if support.coastlines != Support::No {
         section(ui, tr(K::SectionOverlays));
         coastline::show_coastline_controls(app, ui);

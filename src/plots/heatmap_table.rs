@@ -1,6 +1,8 @@
 //! A heatmap drawn in lon/lat (`app/reprojection`): the quad spans a lon/lat box
 //! and reads the data through a table in its coordinate buffers (coord mode 6).
 
+use std::sync::atomic::Ordering;
+
 use super::heatmap::HeatmapRenderer;
 use super::quad::{COORD_MODE_REPROJECTED, storage_buffer_at_least};
 
@@ -34,5 +36,36 @@ impl HeatmapRenderer {
             lookups,
             mode,
         )
+    }
+
+    /// Whether it draws through a table (`new_reprojected`).
+    pub fn is_reprojected(&self) -> bool {
+        self.reprojected
+    }
+
+    /// Where its quad sits on the plot (`[u0, v0, u1, v1]`; the whole plot for
+    /// a plot's renderer until a view table places it, `app::reprojection`).
+    pub fn tile_bounds(&self) -> [f32; 4] {
+        *self.tile_bounds.read().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// Places its quad at `bounds` of the plot.
+    pub fn set_tile_bounds(&self, bounds: [f32; 4]) {
+        *self.tile_bounds.write().unwrap_or_else(|p| p.into_inner()) = bounds;
+    }
+
+    /// Draws through `table` from now on, rewritten in place; `false` when it
+    /// draws through none or `table` outgrows its buffers.
+    pub fn update_table(&self, queue: &wgpu::Queue, table: &Table<'_>) -> bool {
+        let fits = |b: &wgpu::Buffer, v: &[f32]| std::mem::size_of_val(v) as u64 <= b.size();
+        let (x, y) = (&self.coord_x_buffer, &self.coord_y_buffer);
+        if !self.reprojected || !fits(x, table.u) || !fits(y, table.v) {
+            return false;
+        }
+        super::common::safe_write_buffer(queue, x, table.u, "HeatmapRenderer::update_table");
+        super::common::safe_write_buffer(queue, y, table.v, "HeatmapRenderer::update_table");
+        self.lut_size_x.store(table.nx, Ordering::Relaxed);
+        self.lut_size_y.store(table.ny, Ordering::Relaxed);
+        true
     }
 }

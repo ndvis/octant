@@ -219,9 +219,15 @@ fn detail_overrides(
     if let Some(level) = detail::level_field(app, tile_cell.as_ref()) {
         fields.push(level);
     }
-    tile_cell.map_or(target, |c| {
-        Some(transform.norm_to_screen(c.center.0, c.center.1))
-    })
+    let Some(c) = tile_cell else {
+        return target;
+    };
+    // Drawn in lon/lat, the cell's centre sits where its data u/v projects.
+    let (u, v) = match app.base_reprojection() {
+        Some(r) => r.quad_uv(c.center)?,
+        None => c.center,
+    };
+    Some(transform.norm_to_screen(u, v))
 }
 
 fn resolve_hover_target_info(

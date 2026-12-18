@@ -2,7 +2,6 @@
 //! make (`app::sources`); the commands after it wait for it to load, and a
 //! gallery entry's view.
 
-use super::resolve::Resolution;
 use super::source_names::SourceRef;
 use super::text::is_address;
 use super::{Done, Failure, NameKind, Outcome, resolved};
@@ -10,9 +9,12 @@ use crate::app::OctantApp;
 
 impl OctantApp {
     pub(super) fn open_by_name(&mut self, name: &str) -> Outcome {
-        let source = match self.vocabulary().source(name) {
-            Resolution::NotFound(_) if is_address(name) => SourceRef::Store(name.trim().into()),
-            resolution => resolved(resolution, NameKind::Source, name)?,
+        // An address is its store: once open, its gallery entry also goes by
+        // it, and the entry's view (opening that address) would open itself forever.
+        let source = if is_address(name) {
+            SourceRef::Store(name.trim().into())
+        } else {
+            resolved(self.vocabulary().source(name), NameKind::Source, name)?
         };
         let shown = match &source {
             SourceRef::Sample(uri) => {

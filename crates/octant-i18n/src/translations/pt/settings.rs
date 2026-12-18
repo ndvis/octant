@@ -19,6 +19,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ReasonAlwaysBlends => "Este algoritmo sempre mistura ao longo do raio.",
         SettingsKey::CloseSettingsHover => "Fechar configurações",
         SettingsKey::CloseColorHover => "Fechar configurações de cor",
+        SettingsKey::SectionProjection => "Projeção",
         SettingsKey::SectionOverlays => "Sobreposições",
         SettingsKey::SectionResolution => "Resolução",
         SettingsKey::SectionView => "Visualização",
@@ -105,6 +106,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Sombreia as amostras pelo gradiente para dar forma a frentes e bordas"
         }
+        SettingsKey::Reproject => "Reprojetar para lon/lat",
+        SettingsKey::ReprojectHover => "Desenha os dados projetados em longitude e latitude, como as linhas costeiras.",
         SettingsKey::Coastlines => "Litorais",
         SettingsKey::CoastlinesHover => {
             "Sobrepõe os litorais do Natural Earth em gráficos geográficos."

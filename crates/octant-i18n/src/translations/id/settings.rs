@@ -15,6 +15,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ReasonAlwaysBlends => "Algoritma ini selalu memadukan sepanjang sinar.",
         SettingsKey::CloseSettingsHover => "Tutup Pengaturan",
         SettingsKey::CloseColorHover => "Tutup Pengaturan Warna",
+        SettingsKey::SectionProjection => "Proyeksi",
         SettingsKey::SectionOverlays => "Overlay",
         SettingsKey::SectionResolution => "Resolusi",
         SettingsKey::SectionView => "Tampilan",
@@ -93,6 +94,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Beri bayangan pada sampel menurut gradiennya agar tepi dan muka tampak berbentuk"
         }
+        SettingsKey::Reproject => "Proyeksikan ulang ke lon/lat",
+        SettingsKey::ReprojectHover => "Gambar data terproyeksi dalam bujur dan lintang, seperti garis pantai.",
         SettingsKey::Coastlines => "Garis Pantai",
         SettingsKey::CoastlinesHover => {
             "Tampilkan garis pantai Natural Earth di atas plot geografis."

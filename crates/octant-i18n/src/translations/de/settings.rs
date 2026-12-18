@@ -15,6 +15,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ReasonAlwaysBlends => "Dieser Algorithmus mischt immer entlang des Strahls.",
         SettingsKey::CloseSettingsHover => "Einstellungen schließen",
         SettingsKey::CloseColorHover => "Farbeinstellungen schließen",
+        SettingsKey::SectionProjection => "Projektion",
         SettingsKey::SectionOverlays => "Überlagerungen",
         SettingsKey::SectionResolution => "Auflösung",
         SettingsKey::SectionView => "Ansicht",
@@ -103,6 +104,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Abtastwerte nach ihrem Gradienten schattieren, damit Fronten und Kanten Form erhalten"
         }
+        SettingsKey::Reproject => "In Länge/Breite umprojizieren",
+        SettingsKey::ReprojectHover => "Projizierte Daten in geografischer Länge und Breite zeichnen, wie die Küstenlinien.",
         SettingsKey::Coastlines => "Küstenlinien",
         SettingsKey::CoastlinesHover => "Natural-Earth-Küstenlinien über geografische Plots legen.",
         SettingsKey::ResetCoastlineColor => "zurücksetzen",

@@ -154,18 +154,18 @@ impl OctantApp {
             && self.layers.base.composite.channel_configs.is_empty()
     }
 
-    /// Whether `plot_type` offers coastlines: a plot type that draws them on
-    /// geographic data, or a heatmap drawn in lon/lat through a reprojection.
-    pub(crate) fn plot_offers_coastlines(&self, plot_type: crate::plots::PlotType) -> bool {
-        let reprojected =
-            plot_type == crate::plots::PlotType::Heatmap && self.base_reprojection().is_some();
-        plot_type.draws_coastlines() && (self.plot_is_geographic() || reprojected)
-    }
-
     /// Whether coastlines are drawn over a `plot_type` plot: switched on, a
     /// plot type that draws them, and geographic data.
     pub fn draws_coastlines(&self, plot_type: crate::plots::PlotType) -> bool {
-        self.show_coastlines && self.plot_offers_coastlines(plot_type)
+        self.show_coastlines && plot_type.draws_coastlines() && self.plot_shows_lon_lat(plot_type)
+    }
+
+    /// Whether a `plot_type` plot shows lon/lat: geographic data, or a heatmap
+    /// of projected data drawn in lon/lat. Decides whether coastlines are offered.
+    pub fn plot_shows_lon_lat(&self, plot_type: crate::plots::PlotType) -> bool {
+        let reprojected =
+            plot_type == crate::plots::PlotType::Heatmap && self.base_reprojection().is_some();
+        self.plot_is_geographic() || reprojected
     }
 
     /// Returns true if the active dataset represents a GeoTIFF.
