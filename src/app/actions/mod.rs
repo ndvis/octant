@@ -205,6 +205,12 @@ pub enum AppAction {
         #[serde(flatten)]
         coastlines: CoastlineSetting,
     },
+    /// What heatmaps of georeferenced data are drawn in: `native` (the data's
+    /// own CRS), `lonlat` (longitude and latitude, under the coastlines), or
+    /// the presets `equalearth`, `robinson`, `mollweide`.
+    SetProjection {
+        projection: String,
+    },
     ResetView,
     /// Zooms the heatmap to show dimension x from `x_from` to `x_to` and y
     /// from `y_from` to `y_to` (values as in `SetRange`); the plot then

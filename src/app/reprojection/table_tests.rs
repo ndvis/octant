@@ -16,6 +16,8 @@ fn utm_tile() -> Reprojection {
     let key = ReprojectionKey {
         proj4: UTM36N.into(),
         edges: TILE,
+        display: None,
+        geographic: false,
     };
     Reprojection::build(key, [64, 32]).unwrap_or_else(|| panic!("no reprojection"))
 }
@@ -105,6 +107,8 @@ fn advance_builds_caches_ready_and_remembers_failures() {
     let ok_key = ReprojectionKey {
         proj4: UTM36N.into(),
         edges: TILE,
+        display: None,
+        geographic: false,
     };
     // First call spawns a background build.
     assert!(!advance(&mut slot, ok_key.clone(), &ctx));
@@ -123,6 +127,8 @@ fn advance_builds_caches_ready_and_remembers_failures() {
     let bad_key = ReprojectionKey {
         proj4: "+proj=not_a_real_projection".into(),
         edges: TILE,
+        display: None,
+        geographic: false,
     };
     slot.ready = None;
     assert!(!advance(&mut slot, bad_key.clone(), &ctx));
@@ -211,6 +217,8 @@ fn polar_detail_tile_reaches_the_pole_on_the_quad() {
             top: py + 500_000.0,
             bottom: py - 310_000.0,
         },
+        display: None,
+        geographic: false,
     };
     let r = Reprojection::build(key, [32, 32]).unwrap_or_else(|| panic!("no igh reprojection"));
     assert_eq!(r.bounds.lat[0], -90.0);
@@ -224,19 +232,22 @@ fn polar_detail_tile_reaches_the_pole_on_the_quad() {
 fn the_globe_table_holds_each_nodes_lon_lat_in_radians() {
     use super::globe::NODES as N;
     let r = utm_tile();
+    let Some(globe) = r.globe.as_ref() else {
+        panic!("no globe table for projected data in lon/lat");
+    };
     let cells = (N - 1) * (N - 1);
     assert_eq!(
-        (r.globe.lon.len(), r.globe.lat.len()),
+        (globe.lon.len(), globe.lat.len()),
         (1 + N * N, N * N + cells)
     );
-    assert_eq!(r.globe.lon[0], N as f32);
+    assert_eq!(globe.lon[0], N as f32);
     // UTM has no gaps: every cell is blended.
-    assert!(r.globe.lat[N * N..].iter().all(|&f| f == 0.0));
+    assert!(globe.lat[N * N..].iter().all(|&f| f == 0.0));
     for (i, j) in [(0, 0), (N / 2, N / 3), (N - 1, N - 1)] {
         let uv = (i as f64 / (N - 1) as f64, j as f64 / (N - 1) as f64);
         let (lon, lat) = r.lon_lat_at(uv).unwrap_or_else(|| panic!("no lon/lat"));
         let k = j * N + i;
-        let node = (r.globe.lon[k + 1], r.globe.lat[k]);
+        let node = (globe.lon[k + 1], globe.lat[k]);
         let want = (lon.to_radians() as f32, lat.to_radians() as f32);
         assert!(
             (node.0 - want.0).abs() < 1e-6 && (node.1 - want.1).abs() < 1e-6,

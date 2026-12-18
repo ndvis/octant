@@ -94,8 +94,14 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Beri bayangan pada sampel menurut gradiennya agar tepi dan muka tampak berbentuk"
         }
-        SettingsKey::Reproject => "Proyeksikan ulang ke lon/lat",
-        SettingsKey::ReprojectHover => "Gambar data terproyeksi dalam bujur dan lintang, seperti garis pantai.",
+        SettingsKey::ProjectionNative => "Asli (SRK data)",
+        SettingsKey::ProjectionLonLat => "Bujur / lintang",
+        SettingsKey::ProjectionHover => "Tempat peta panas data peta digambar: SRK milik data, bujur / lintang, atau proyeksi dunia. Garis pantai mengikuti pilihan ini; bola selalu memakai SRK data.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Robinson",
+        SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson, dan Mollweide belum menggambar sumbu.",
+        SettingsKey::ProjectionFailed => "Data tidak dapat ditempatkan dalam proyeksi ini: data digambar seperti sebelumnya.",
         SettingsKey::Coastlines => "Garis Pantai",
         SettingsKey::CoastlinesHover => {
             "Tampilkan garis pantai Natural Earth di atas plot geografis."

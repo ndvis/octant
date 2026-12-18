@@ -155,17 +155,20 @@ fn hit_2d_grid(
     HitResult::norm_2d(nx, ny, is_inside, geo_coords)
 }
 
-/// The cell under a point of a heatmap drawn in lon/lat: the data's u/v there,
-/// exactly through its CRS, and the pointer's lon/lat.
+/// The cell under a point of a heatmap drawn in lon/lat or another display: the
+/// data's u/v there, exactly through the display and its CRS, and the pointer's lon/lat.
 fn hit_reprojected(
     r: &crate::app::reprojection::Reprojection,
     quad: (f32, f32),
     is_inside: bool,
 ) -> HitResult {
-    let (lon, lat) = r.lon_lat(quad);
-    let Some((u, v)) = r.data_uv(quad) else {
+    let Some((lon, lat)) = r.lon_lat(quad) else {
         return HitResult::invalid();
     };
+    let Some((u, v)) = r.data_uv_at((lon, lat)) else {
+        return HitResult::invalid();
+    };
+    let (u, v) = (u as f32, v as f32);
     let on_data = (0.0..=1.0).contains(&u) && (0.0..=1.0).contains(&v);
     let geo = Some((lat as f32, lon as f32));
     HitResult::norm_2d(u, v, is_inside && on_data, geo)

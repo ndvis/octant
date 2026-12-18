@@ -1,5 +1,6 @@
 //! Geographic coastline overlay settings, set as the Settings panel's
-//! Coastlines controls set them (share links' `coastlines=...`).
+//! Coastlines controls set them (share links' `coastlines=...`), and the
+//! display projection, as its Projection select sets it (`proj=...`).
 
 use serde::{Deserialize, Serialize};
 
@@ -63,5 +64,21 @@ fn bad_coastline(value: &str) -> Failure {
     Failure::NoValue {
         dim: "coastlines".to_string(),
         value: value.to_string(),
+    }
+}
+
+impl OctantApp {
+    /// Draws heatmaps of georeferenced data in `id` (`native`, `lonlat`,
+    /// `equalearth`, `robinson`, `mollweide`), as the Settings panel's Projection select does.
+    pub(super) fn set_projection(&mut self, id: &str) -> Outcome {
+        let projection =
+            crate::app::reprojection::DisplayProjection::from_id(id).ok_or_else(|| {
+                Failure::NoValue {
+                    dim: "proj".to_string(),
+                    value: id.to_string(),
+                }
+            })?;
+        self.display_projection = projection;
+        Ok(Done::ProjectionSet)
     }
 }

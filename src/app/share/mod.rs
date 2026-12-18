@@ -9,7 +9,8 @@
 //! dimensions (any other key, `dim.<name>` for one named like a key; `a..b`
 //! a range, since ISO times hold `:`), `step`, `plot`, then how it looks
 //! (`look_actions`):
-//! `cmap`, the composite (`style.rs`), `range` and the colors, `view`,
+//! `cmap`, the composite (`style.rs`), `range` and the colors, `coastlines`,
+//! `proj` (`native`; lon/lat when absent), `view`,
 //! `camera` and `overlay` (repeatable). A Points plot's settings (`points.rs`) apply just
 //! before `plot`. Values are what the actions take:
 //! ISO dates, numbers in the coordinate's units, labels, `#n` positions.
@@ -22,6 +23,7 @@ use percent_encoding::percent_decode_str;
 use values::{camera_action, level_action, numbers, view_action};
 
 use super::actions::{AppAction, DimRole};
+use super::reprojection::DisplayProjection;
 
 mod build;
 pub(crate) use build::pair;
@@ -50,7 +52,7 @@ mod values;
 mod view_tests;
 
 /// Keys that are no dimension; `dim.<key>` names a dimension called so.
-const KEYS: [&str; 27] = [
+const KEYS: [&str; 28] = [
     "src",
     "var",
     "multiscale_level",
@@ -70,6 +72,7 @@ const KEYS: [&str; 27] = [
     "low",
     "high",
     "coastlines",
+    "proj",
     "view",
     "camera",
     "overlay",
@@ -152,6 +155,11 @@ pub fn parse_share(text: &str) -> Option<Vec<AppAction>> {
         let (dim, value) = (Some(dim.clone()), value.clone());
         actions.push(AppAction::SetDim { dim, value });
     }
+    // Before the plot, so its first table is built in the link's display; lon/lat
+    // when absent (links leave out the default).
+    actions.push(AppAction::SetProjection {
+        projection: projection(&pairs).to_string(),
+    });
     // Before the plot, so its first load reads the link's attributes.
     actions.extend(points::points_action(|key| last(key).cloned()));
     let plot_type = last("plot").cloned();
@@ -182,7 +190,13 @@ fn look_actions(pairs: &[(String, String)]) -> Vec<AppAction> {
     }
     actions.extend(style::style_action(|key| last(key).cloned()));
     actions.extend(coastlines::coastlines_action(text("coastlines")));
-    if let Some(view) = last("view").and_then(|v| view_action(v)) {
+    // Links carry a view only where nothing is reprojected (`view_value`); a
+    // preset's table is built after the view would apply.
+    let preset = DisplayProjection::from_id(projection(pairs)).is_some_and(|p| p.proj4().is_some());
+    if let Some(view) = last("view")
+        .filter(|_| !preset)
+        .and_then(|v| view_action(v))
+    {
         actions.push(view);
     }
     if let Some(camera) = last("camera").and_then(|c| camera_action(c)) {
@@ -193,6 +207,11 @@ fn look_actions(pairs: &[(String, String)]) -> Vec<AppAction> {
         actions.push(AppAction::AddOverlay);
     }
     actions
+}
+
+/// The display a link names (`proj`), lon/lat when it names none.
+fn projection(pairs: &[(String, String)]) -> &str {
+    last_value(pairs, "proj").map_or("lonlat", String::as_str)
 }
 
 /// The value of the last `key` in `pairs`.

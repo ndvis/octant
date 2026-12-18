@@ -1,4 +1,4 @@
-//! A detail tile drawn in lon/lat: its own small table over the part of the
+//! A detail tile drawn in lon/lat or another display: its own small table over the part of the
 //! quad it covers, so it lands where the hover's exact mapping says even when
 //! zoomed far past the plot's table nodes.
 
@@ -37,25 +37,22 @@ impl Reprojection {
     /// A `TILE_NODES`² table over `quad` (`[u0, v0, u1, v1]` of the quad) of the
     /// cells within `edges`.
     pub(super) fn table_over(&self, quad: [f32; 4], edges: DataEdges) -> Option<DisplayTable> {
-        let (west, north) = self.lon_lat((quad[0], quad[1]));
-        let (east, south) = self.lon_lat((quad[2], quad[3]));
+        let (west, north) = self.box_point((quad[0], quad[1]));
+        let (east, south) = self.box_point((quad[2], quad[3]));
         let bounds = GeoBounds {
             lon: [west, east],
             lat: [south, north],
         };
-        let lut = SourceLut::build(&self.projection, bounds, TILE_NODES, TILE_NODES)?;
+        let to_source = |x, y| self.mapping.display_to_source(x, y);
+        let lut = SourceLut::build_with(to_source, bounds, TILE_NODES, TILE_NODES)?;
         DisplayTable::new(&lut, edges)
     }
 
     /// A detail tile's globe table, over the data's `[u0, v0, u1, v1]`.
     pub fn tile_globe(&self, uv: [f32; 4]) -> super::GlobeTable {
         let window = uv.map(f64::from);
-        super::GlobeTable::over(
-            &self.projection,
-            self.key.edges,
-            window,
-            super::globe::TILE_NODES,
-        )
+        let source = &self.mapping.source;
+        super::GlobeTable::over(source, self.key.edges, window, super::globe::TILE_NODES)
     }
 
     /// The box on the quad around the data's `[u0, v0, u1, v1]`, from an interior
@@ -76,14 +73,16 @@ impl Reprojection {
         }
         let (x_lo, x_hi) = (edges.left.min(edges.right), edges.left.max(edges.right));
         let (y_lo, y_hi) = (edges.bottom.min(edges.top), edges.bottom.max(edges.top));
-        let la = self.bounds.lat;
+        // `bounds.lat` holds the display's y (latitude under lon/lat).
+        let by = self.bounds.lat;
         for pole in [-90.0, 90.0] {
             for pole_lon in [-160.0, -100.0, -60.0, 20.0, 30.0, 140.0] {
-                if let Some((px, py)) = self.projection.forward(pole_lon, pole)
+                if let Some((px, py)) = self.mapping.source_xy(pole_lon, pole)
                     && (x_lo..=x_hi).contains(&px)
                     && (y_lo..=y_hi).contains(&py)
                 {
-                    let qv = ((la[1] - pole) / (la[1] - la[0])) as f32;
+                    let y = self.mapping.display_xy(pole_lon, pole).map(|p| p.1);
+                    let qv = y.map_or(f32::NAN, |y| ((by[1] - y) / (by[1] - by[0])) as f32);
                     if qv.is_finite() {
                         lo[1] = lo[1].min(qv);
                         hi[1] = hi[1].max(qv);

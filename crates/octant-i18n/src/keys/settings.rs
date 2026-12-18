@@ -82,8 +82,14 @@ crate::keys::define_keys! {
     Lighting,
     LightingHover,
     // Projection
-    Reproject,
-    ReprojectHover,
+    ProjectionNative,
+    ProjectionLonLat,
+    ProjectionHover,
+    ProjectionEqualEarth,
+    ProjectionRobinson,
+    ProjectionMollweide,
+    ProjectionPresetNote,
+    ProjectionFailed,
     // Coastlines
     Coastlines,
     CoastlinesHover,

@@ -52,9 +52,10 @@ impl Default for OctantApp {
             snapshot: None,
 
             show_coastlines: false,
-            reproject: true,
+            display_projection: Default::default(),
             coastline_color: None,
             coastline_renderer: None,
+            coastline_2d: Default::default(),
             coastline_3d_renderer: None,
             coastline_current_lod: crate::plots::CoastlineLod::Lod110m,
             coastline_rx: None,

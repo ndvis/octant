@@ -63,6 +63,7 @@ pub(super) fn done_text(done: &Done) -> String {
         Done::CompositeSet => tr(PlaybackKey::VoiceDidComposite).to_string(),
         Done::ColorStyleSet => tr(PlaybackKey::VoiceDidColors).to_string(),
         Done::CoastlinesSet => tr(SettingsKey::Coastlines).to_string(),
+        Done::ProjectionSet => tr(SettingsKey::SectionProjection).to_string(),
     }
 }
 

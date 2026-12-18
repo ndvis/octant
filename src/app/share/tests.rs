@@ -41,6 +41,9 @@ fn a_link_reads_into_actions_in_a_fixed_order() {
                 dim: dim("time"),
                 value: "2020-01-15T06:00".into()
             },
+            AppAction::SetProjection {
+                projection: "lonlat".into()
+            },
             AppAction::Plot {
                 plot_type: Some("heatmap".into())
             },
@@ -107,6 +110,9 @@ fn escaped_values_and_presigned_sources_decode() {
             AppAction::SetDim {
                 dim: Some("plot".into()),
                 value: "2".into()
+            },
+            AppAction::SetProjection {
+                projection: "lonlat".into()
             },
             AppAction::Plot { plot_type: None },
         ])
@@ -273,4 +279,46 @@ fn a_multiscale_plot_s_link_names_level_0() {
         link.contains("lat=%231..%2364"),
         "level 0's whole extent: {link}"
     );
+}
+
+#[test]
+fn the_projection_applies_before_the_plot_and_the_view() {
+    let link = "?src=https://x.org/soil.icechunk&var=ocs&view=0..1,0..1&proj=native\
+                &coastlines=on&plot=heatmap";
+    let actions = parse_share(link).unwrap_or_default();
+    let at = |f: fn(&AppAction) -> bool| actions.iter().position(f);
+    let projection = at(|a| matches!(a, AppAction::SetProjection { .. }));
+    let plot = at(|a| matches!(a, AppAction::Plot { .. }));
+    let view = at(|a| matches!(a, AppAction::SetView { .. }));
+    assert!(
+        projection.is_some() && projection < plot && plot < view,
+        "{actions:?}"
+    );
+    let set = actions.get(projection.unwrap_or(0));
+    assert_eq!(
+        set,
+        Some(&AppAction::SetProjection {
+            projection: "native".into()
+        })
+    );
+    // `proj` is no dimension.
+    assert!(
+        !actions
+            .iter()
+            .any(|a| matches!(a, AppAction::SetDim { .. }))
+    );
+}
+
+#[test]
+fn a_preset_link_leaves_out_its_view() {
+    let actions =
+        parse_share("?src=https://x.org/a&var=t&proj=robinson&view=1..2,3..4").unwrap_or_default();
+    let robinson = AppAction::SetProjection {
+        projection: "robinson".into(),
+    };
+    assert!(actions.contains(&robinson), "{actions:?}");
+    let view = actions
+        .iter()
+        .find(|a| matches!(a, AppAction::SetView { .. }));
+    assert_eq!(view, None);
 }

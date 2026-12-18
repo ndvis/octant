@@ -126,6 +126,8 @@ mod tests {
                 top: 5_600_040.0,
                 bottom: 5_490_240.0,
             },
+            display: None,
+            geographic: false,
         };
         Reprojection::build(key, [64, 32]).unwrap_or_else(|| panic!("no reprojection"))
     }

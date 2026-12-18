@@ -102,8 +102,14 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Skyggelegg prøvene etter gradienten slik at fronter og kanter får form"
         }
-        SettingsKey::Reproject => "Reprojiser til lengde/bredde",
-        SettingsKey::ReprojectHover => "Tegn projiserte data i lengde- og breddegrad, som kystlinjene.",
+        SettingsKey::ProjectionNative => "Opprinnelig (dataenes KRS)",
+        SettingsKey::ProjectionLonLat => "Lengde / bredde",
+        SettingsKey::ProjectionHover => "Hva varmekart av kartdata tegnes i: dataenes egen KRS, lengde / bredde eller en verdensprojeksjon. Kystlinjene følger valget; kulen bruker alltid dataenes KRS.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Robinson",
+        SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson og Mollweide tegner ennå ikke akser.",
+        SettingsKey::ProjectionFailed => "Dataene kunne ikke plasseres i denne projeksjonen: de tegnes som før.",
         SettingsKey::Coastlines => "Kystlinjer",
         SettingsKey::CoastlinesHover => "Legg Natural Earth-kystlinjer over geografiske plott.",
         SettingsKey::ResetCoastlineColor => "tilbakestill",

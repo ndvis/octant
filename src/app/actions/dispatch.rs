@@ -41,6 +41,7 @@ impl OctantApp {
             AppAction::SetColorStyle { style } => self.set_color_style(&style),
             AppAction::SetPointsStyle { points } => self.set_points_style(&points),
             AppAction::SetCoastlines { coastlines } => self.set_coastlines(&coastlines),
+            AppAction::SetProjection { projection } => self.set_projection(&projection),
             AppAction::SetView {
                 x_from,
                 x_to,

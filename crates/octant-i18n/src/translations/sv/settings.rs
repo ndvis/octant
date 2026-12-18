@@ -102,8 +102,14 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LightingHover => {
             "Skugga sampel efter deras gradient så att fronter och kanter får form"
         }
-        SettingsKey::Reproject => "Projicera om till longitud/latitud",
-        SettingsKey::ReprojectHover => "Rita projicerade data i longitud och latitud, som kustlinjerna.",
+        SettingsKey::ProjectionNative => "Ursprunglig (datans koordinatsystem)",
+        SettingsKey::ProjectionLonLat => "Longitud / latitud",
+        SettingsKey::ProjectionHover => "Vad värmekartor av kartdata ritas i: datans eget koordinatsystem, longitud / latitud eller en världsprojektion. Kustlinjerna följer valet; sfären använder alltid datans koordinatsystem.",
+        SettingsKey::ProjectionEqualEarth => "Equal Earth",
+        SettingsKey::ProjectionRobinson => "Robinson",
+        SettingsKey::ProjectionMollweide => "Mollweide",
+        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson och Mollweide ritar ännu inga axlar.",
+        SettingsKey::ProjectionFailed => "Datan kunde inte placeras i den här projektionen: den ritas som förut.",
         SettingsKey::Coastlines => "Kustlinjer",
         SettingsKey::CoastlinesHover => {
             "Visa kustlinjer från Natural Earth över geografiska diagram."
