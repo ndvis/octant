@@ -14,6 +14,10 @@ pub(super) fn heatmap_cells<'a>(
     (x_dom, y_dom): ((f64, f64), (f64, f64)),
     y_down: bool,
 ) -> (CellTicks<'a>, CellTicks<'a>) {
+    // Drawn in lon/lat: cells are no longer aligned with the axes.
+    if app.base_reprojection().is_some() {
+        return (CellTicks::None, CellTicks::None);
+    }
     match &matrix.grid {
         CoordinateGrid::GlobalRegular | CoordinateGrid::RegionalRegular { .. } => {
             let (w, h) = app.active_data_dimensions_2d();

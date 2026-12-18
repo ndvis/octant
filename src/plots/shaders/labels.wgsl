@@ -33,10 +33,11 @@ var<storage, read> palette: array<vec2<u32>>;
 
 // The label id under `uv`; 0 (background) outside the image.
 fn label_at(uv: vec2<f32>) -> u32 {
-    if (outside_quad(uv)) {
+    let sample_uv = quad_sample_uv(uv);
+    if (sample_uv.x < 0.0) {
         return 0u;
     }
-    return label_buffer[quad_cell(uv, arrayLength(&label_buffer))];
+    return label_buffer[quad_cell(sample_uv, arrayLength(&label_buffer))];
 }
 
 // PCG hash, mirrored by `label_hash` in `labels.rs`.

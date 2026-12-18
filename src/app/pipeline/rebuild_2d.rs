@@ -9,8 +9,8 @@ use crate::app::layers::{Layer, LayerId};
 use crate::data::MatrixData;
 use crate::plots::common::MAX_GPU_STORAGE_BUFFER_ELEMENTS;
 use crate::plots::{
-    Coastline3DRenderer, CoastlineLod, CoastlineRenderer, HeatmapRenderer, LabelRenderer,
-    LineRenderer, PlotType, SphereRenderer, SurfaceRenderer,
+    Coastline3DRenderer, CoastlineLod, CoastlineRenderer, LabelRenderer, LineRenderer, PlotType,
+    SphereRenderer, SurfaceRenderer,
 };
 use eframe::egui_wgpu::RenderState;
 use std::sync::Arc;
@@ -178,10 +178,13 @@ fn build_renderers(
     (shown, mesh): (&MatrixData, &MatrixData),
     has_3d: bool,
 ) {
-    let (device, format) = (&rs.device, rs.target_format);
-    let (values, w, h) = (&shown.values, shown.width, shown.height);
-    let (cx, cy) = (shown.grid.coords_x(), shown.grid.coords_y());
-    let heatmap = HeatmapRenderer::new_with_coords(device, format, values, w, h, cx, cy);
+    let reprojection = layer
+        .data
+        .reprojection
+        .ready
+        .as_deref()
+        .filter(|_| layer.data.pyramid.is_none());
+    let heatmap = crate::app::reprojection::heatmap_for(rs, shown, reprojection);
     layer.renderers.heatmap = Some(Arc::new(heatmap));
     if has_3d {
         build_meshes(layer, base, rs, mesh);

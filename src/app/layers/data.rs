@@ -51,6 +51,8 @@ pub struct LayerData {
     pub volume_lod: crate::app::volume_lod::VolumeLodState,
     /// Scattered 3D point cloud batches (`PlotType::Points`).
     pub scattered: Option<super::points_state::PointsState>,
+    /// The heatmap drawn in lon/lat when the data is in a projected CRS (base layer).
+    pub reprojection: crate::app::reprojection::ReprojectionSlot,
 }
 
 /// A 2D matrix with one cell in `stride` along each axis

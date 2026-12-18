@@ -24,6 +24,7 @@ mod frame_cache_tests;
 pub mod fullscreen;
 pub mod heatmap;
 mod heatmap_draw;
+mod heatmap_table;
 pub mod labels;
 #[cfg(test)]
 mod labels_tests;
@@ -79,6 +80,7 @@ pub use common::{Mesh3DUniformParams, Mesh3DUniforms, MeshVertex3D, PlotColorPar
 pub use heatmap::HeatmapRenderer;
 pub use heatmap_draw::HeatmapCallback;
 pub use heatmap_draw::QuadView;
+pub use heatmap_table::Table as HeatmapTable;
 pub use labels::{LabelDraw, LabelRenderer};
 pub use line::{LineCallback, LineRenderer, LineShape};
 pub use mesh::Mesh3DRenderer;

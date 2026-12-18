@@ -6,6 +6,10 @@ use crate::app::OctantApp;
 impl OctantApp {
     /// `(lon_min, lon_max, lat_min, lat_max)` in degrees for the 2D coastlines.
     pub(crate) fn coastline_bounds_2d(&self) -> (f32, f32, f32, f32) {
+        if let Some(r) = self.base_reprojection() {
+            let [lon, lat] = [r.bounds.lon, r.bounds.lat].map(|b| b.map(|v| v as f32));
+            return (lon[0], lon[1], lat[0], lat[1]);
+        }
         if let Some([lon_min, lon_max, lat_min, lat_max]) = self.coastline_cell_edges(false) {
             return (lon_min, lon_max, lat_min, lat_max);
         }

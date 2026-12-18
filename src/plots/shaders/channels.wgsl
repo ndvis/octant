@@ -14,10 +14,11 @@ var<uniform> uniforms: Uniforms;
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    if (outside_quad(in.uv)) {
+    let sample_uv = quad_sample_uv(in.uv);
+    if (sample_uv.x < 0.0) {
         discard;
     }
-    let color = blend_cell(quad_cell(in.uv, channel_params.plane_len));
+    let color = blend_cell(quad_cell(sample_uv, channel_params.plane_len));
     if (color.a == 0.0) {
         if (channel_params.use_nan == 1u) {
             return channel_params.nan_color;

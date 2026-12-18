@@ -120,6 +120,10 @@ impl OctantApp {
         if plot_type != PlotType::Heatmap || !self.has_plot() {
             return;
         }
+        if self.wanted_reprojection(plot_type).is_some() {
+            self.nav.pending_view = None;
+            return;
+        }
         let aspect = self.compute_aspect_scale(canvas_rect.size());
         let min = crate::app::controllers::controller_for(plot_type).min_zoom();
         let limits = (min, self.nav.heatmap_max_zoom);

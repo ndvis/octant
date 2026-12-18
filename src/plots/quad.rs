@@ -25,6 +25,9 @@ pub struct HeatmapUniforms {
     pub color: super::common::PlotColorParams,
 }
 
+/// The coordinate mode of a quad drawn in lon/lat through a table (`quad.wgsl` `table_uv`).
+pub(crate) const COORD_MODE_REPROJECTED: u32 = 6;
+
 /// Tile bounds covering the whole data.
 pub(crate) const FULL_TILE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 
@@ -124,7 +127,7 @@ pub(crate) fn quad_buffers(device: &wgpu::Device, name: &str) -> (wgpu::Buffer, 
 /// A `STORAGE | COPY_DST` buffer of at least `min_len` values, holding
 /// `data` and zeros after it, written while mapped at creation so no padded
 /// copy of `data` is built on the CPU.
-fn storage_buffer_at_least(
+pub(crate) fn storage_buffer_at_least(
     device: &wgpu::Device,
     label: &str,
     data: &[f32],

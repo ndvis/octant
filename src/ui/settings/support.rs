@@ -46,7 +46,8 @@ pub(crate) struct PlotState {
     pub line_all_series: bool,
     /// Opacity below 1 or an alpha curve.
     pub translucent: bool,
-    /// Coastlines fit the data (not microscopy, not a channel overlay).
+    /// Coastlines fit the plot (geographic data or a reprojected heatmap;
+    /// not microscopy or a channel overlay). TODO: rename to `offers_coastlines`.
     pub geographic: bool,
     /// The x axis has a physical length (an OME-Zarr pixel size).
     pub physical: bool,
@@ -123,7 +124,7 @@ impl PlotState {
             line_custom_color: app.plot_configs.line.use_custom_color,
             line_all_series: app.plot_configs.line.all_series,
             translucent: app.has_color_alpha(),
-            geographic: app.plot_is_geographic(),
+            geographic: app.plot_offers_coastlines(plot_type),
             physical: crate::ui::scale_bar::meters_per_pixel(app).is_some(),
             georeferenced: crate::ui::compass::is_georeferenced_plot(app, plot_type),
         }

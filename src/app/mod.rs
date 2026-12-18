@@ -65,6 +65,7 @@ mod pipeline;
 mod point_cloud_bench_tests;
 #[cfg(test)]
 mod pyramid_tests;
+pub(crate) mod reprojection;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod rethin_bench_tests;
 mod settled;
