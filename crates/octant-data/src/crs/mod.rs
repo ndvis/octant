@@ -8,8 +8,15 @@
 //! groups their `proj:*` keys by inheritance); `assign` then reads them once
 //! per dataset, in `StoreHandle::inspect`.
 
+pub mod igh;
+#[cfg(test)]
+mod igh_tests;
+pub mod lut;
+#[cfg(test)]
+mod lut_tests;
 #[cfg(test)]
 mod network_tests;
+pub mod projection;
 mod resolve;
 #[cfg(test)]
 mod tests;

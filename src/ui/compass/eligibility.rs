@@ -68,7 +68,7 @@ pub(super) fn crs_is_north_up(crs_ref: &CrsRef) -> bool {
     }
 }
 
-/// Fallback north-up check for WKT strings when `proj4wkt` is unavailable (WASM).
+/// Fallback north-up check for WKT strings `proj4wkt` cannot read.
 pub(super) fn wkt_is_north_up(wkt: &str) -> bool {
     let rejected = [
         "stereographic",

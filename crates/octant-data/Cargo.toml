@@ -38,7 +38,8 @@ quick-xml = "0.41"
 percent-encoding = "2.3"
 icechunk-format = { version = "2.4.2", default-features = false }
 icechunk-types = { version = "2.4.2", default-features = false }
-proj4rs = { version = "0.2.1", default-features = false }
+proj4rs = { version = "0.3.1", default-features = false }
+proj4wkt = "0.2.0"
 hdf5-pure = "=0.48.0"
 gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png"] }
 las = { version = "0.11", default-features = false }
@@ -58,7 +59,6 @@ icechunk = "2.4.2"
 object_store = { version = "0.14", features = ["http", "aws", "azure", "gcp"] }
 async-tiff = { version = "0.4.0", features = ["object_store", "reqwest", "tokio"] }
 crs-definitions = { version = "0.6", default-features = false, features = ["proj4"] }
-proj4wkt = "0.1.1"
 gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png", "jpeg"] }
 laz = { version = "0.14", features = ["parallel"] }
 

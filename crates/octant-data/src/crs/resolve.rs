@@ -1,5 +1,5 @@
-//! `CrsRef` to a proj string `proj4rs` reads: WKT without an EPSG code
-//! through `proj4wkt` (desktop only), EPSG
+//! `CrsRef` to a proj string `proj4rs` (or our `igh`) reads: WKT without an
+//! EPSG code through `proj4wkt`, EPSG
 //! codes through `crs-definitions` on the desktop and spatialreference.org
 //! on the web (fetched once per code, the frame woken when it arrives).
 
@@ -20,6 +20,8 @@ pub struct Crs {
     /// Whether grid +Y aligns closely with true north (geographic, cylindrical,
     /// UTM, transverse Mercator; false for polar stereographic, conic, rotated).
     pub north_up: bool,
+    /// The proj string it was read from (`Projection::from_proj4` transforms through it).
+    pub proj4: Arc<str>,
 }
 
 /// What a `CrsRef` resolves to.
@@ -30,6 +32,8 @@ pub enum Resolution {
     Pending,
     Unsupported(Arc<str>),
 }
+
+pub(super) const WGS84_PROJ4: &str = "+proj=longlat +datum=WGS84 +no_defs";
 
 static CACHE: Mutex<Option<HashMap<CrsRef, Resolution>>> = Mutex::new(None);
 #[cfg(target_arch = "wasm32")]
@@ -47,7 +51,7 @@ pub fn resolve(crs: &CrsRef) -> Resolution {
         return known;
     }
     let resolution = match crs {
-        CrsRef::Geographic => from_proj4("+proj=longlat +datum=WGS84 +no_defs"),
+        CrsRef::Geographic => from_proj4(WGS84_PROJ4),
         CrsRef::Wkt(wkt) => from_wkt(wkt),
         CrsRef::Epsg(code) => epsg(*code),
         CrsRef::Proj4(proj4) => from_proj4(proj4),
@@ -70,8 +74,19 @@ fn store(crs: CrsRef, resolution: Resolution) {
     cache.get_or_insert_default().insert(crs, resolution);
 }
 
-/// `proj4` read by `proj4rs`.
+/// `proj4` read by `proj4rs`, or by our own `igh`, which `proj4rs` lacks.
 fn from_proj4(proj4: &str) -> Resolution {
+    if proj4_param(proj4, "proj") == Some("igh") {
+        return match super::igh::Igh::from_proj4(proj4) {
+            Some(_) => Resolution::Ready(Arc::new(Crs {
+                geographic: false,
+                unit: "m",
+                north_up: false,
+                proj4: proj4.into(),
+            })),
+            None => Resolution::Unsupported("igh with another unit or ellipsoid".into()),
+        };
+    }
     match proj4rs::proj::Proj::from_proj_string(proj4) {
         Ok(proj) => Resolution::Ready(Arc::new(Crs {
             geographic: proj.is_latlong(),
@@ -81,6 +96,7 @@ fn from_proj4(proj4: &str) -> Resolution {
                 proj.units()
             },
             north_up: proj.is_latlong() || proj4_north_up(proj4),
+            proj4: proj4.into(),
         })),
         Err(e) => Resolution::Unsupported(e.to_string().into()),
     }
@@ -89,10 +105,7 @@ fn from_proj4(proj4: &str) -> Resolution {
 /// Whether a proj4 string's grid +Y aligns closely with true north across its
 /// domain (excludes polar stereographic, conic, azimuthal, and rotated-pole).
 fn proj4_north_up(proj4: &str) -> bool {
-    let Some(method) = proj4
-        .split_whitespace()
-        .find_map(|tok| tok.strip_prefix("+proj="))
-    else {
+    let Some(method) = proj4_param(proj4, "proj") else {
         return false;
     };
     matches!(
@@ -101,20 +114,19 @@ fn proj4_north_up(proj4: &str) -> bool {
     )
 }
 
+/// The value of `+{key}=...` in a proj string.
+pub(super) fn proj4_param<'a>(proj4: &'a str, key: &str) -> Option<&'a str> {
+    proj4
+        .split_whitespace()
+        .find_map(|tok| tok.strip_prefix('+')?.strip_prefix(key)?.strip_prefix('='))
+}
+
 /// A WKT without an EPSG code (`discover` reads those as `Epsg`).
-#[cfg(not(target_arch = "wasm32"))]
 fn from_wkt(wkt: &str) -> Resolution {
     match proj4wkt::wkt_to_projstring(wkt) {
         Ok(proj4) => from_proj4(&proj4),
         Err(e) => Resolution::Unsupported(e.to_string().into()),
     }
-}
-
-/// shortcut: `proj4wkt` exports a wasm `main` of its own, so the web reads
-/// only WKT carrying an EPSG code; add it once it no longer does.
-#[cfg(target_arch = "wasm32")]
-fn from_wkt(_wkt: &str) -> Resolution {
-    Resolution::Unsupported("WKT without an EPSG code".into())
 }
 
 fn unknown(code: u32) -> Resolution {
