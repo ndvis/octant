@@ -133,7 +133,7 @@ impl OctantApp {
 }
 
 /// `renderer` back on `r`'s global table, over the whole quad.
-fn global(renderer: &HeatmapRenderer, r: &Reprojection, queue: &wgpu::Queue) {
+pub(super) fn global(renderer: &HeatmapRenderer, r: &Reprojection, queue: &wgpu::Queue) {
     if renderer.tile_bounds() == FULL {
         return;
     }

@@ -28,6 +28,8 @@ pub(crate) const LABELS_WGSL: &str = concat!(
     "\n",
     include_str!("shaders/common/slice.wgsl"),
     "\n",
+    include_str!("shaders/common/display.wgsl"),
+    "\n",
     include_str!("shaders/common/quad.wgsl"),
     "\n",
     include_str!("shaders/labels.wgsl"),

@@ -12,6 +12,7 @@ pub use loader::{coastline_110m_static, fetch_coastline_async, load_coastline_sy
 pub use renderer_2d::{CoastlineCallback, CoastlineRenderer};
 pub use renderer_3d::{Coastline3DCallback, Coastline3DRenderer};
 pub use types::{
-    Coastline3DParams, Coastline3DUniforms, CoastlineBuffer, CoastlineFetchResult, CoastlineLod,
-    CoastlineReceiver, CoastlineSender, CoastlineUniforms, dataset_geo_bounds,
+    COASTLINE_CPU_DISPLAY, Coastline3DParams, Coastline3DUniforms, CoastlineBuffer,
+    CoastlineFetchResult, CoastlineLod, CoastlineReceiver, CoastlineSender, CoastlineUniforms,
+    dataset_geo_bounds,
 };

@@ -1,8 +1,10 @@
 // Coastline 2D overlay shader.
 //
 // Vertex data layout: flat array<f32> of explicit line-list pairs [lon0, lat0, lon1, lat1, ...].
-// Coordinates are WGS-84 degrees (lon -180..180 / lat -90..90), or with
-// `projected` a display's x/y, cut at its seams on the CPU.
+// Coordinates are WGS-84 degrees (lon -180..180 / lat -90..90), placed in the
+// bounds as they are (`display` 0), through a GPU display's forward
+// (`common/display.wgsl`, 1-3; the bounds its x/y), or already a display's x/y
+// projected and cut on the CPU (255).
 
 struct CoastlineUniforms {
     pan:            vec2<f32>,
@@ -10,7 +12,7 @@ struct CoastlineUniforms {
     crop_to_domain: u32,
     aspect_scale:   vec2<f32>,
     line_width:     f32,
-    projected:      u32,
+    display:        u32,
     line_color:     vec4<f32>,
     lon_min:        f32,
     lon_max:        f32,
@@ -51,9 +53,9 @@ fn vs_main(
     }
 
     var p0_lon = verts[pair_base];
-    let p0_lat = verts[pair_base + 1u];
+    var p0_lat = verts[pair_base + 1u];
     var p1_lon = verts[pair_base + 2u];
-    let p1_lat = verts[pair_base + 3u];
+    var p1_lat = verts[pair_base + 3u];
 
     // Reject segment if any coordinate is NaN
     if (p0_lon != p0_lon || p0_lat != p0_lat || p1_lon != p1_lon || p1_lat != p1_lat) {
@@ -69,8 +71,20 @@ fn vs_main(
 
     // Wrap longitude into [0, 360] ONLY if dataset domain genuinely extends beyond 180°
     let is_0_to_360 = (u.lon_max > 180.0);
-    if (u.projected != 0u) {
+    if (u.display == 255u) {
         // Display x/y: already placed and cut.
+    } else if (u.display != 0u) {
+        let a = display_forward(u.display, radians(vec2<f32>(p0_lon, p0_lat)));
+        let b = display_forward(u.display, radians(vec2<f32>(p1_lon, p1_lat)));
+        // Cut where the display tears a segment apart (its seam): half its
+        // world's width, not the data box's (`app/reprojection/coast.rs` `world_width`).
+        if (a.z < 0.5 || b.z < 0.5 || abs(b.x - a.x) > display_half_world(u.display)) {
+            return invalid_vertex();
+        }
+        p0_lon = a.x;
+        p0_lat = a.y;
+        p1_lon = b.x;
+        p1_lat = b.y;
     } else if (is_0_to_360) {
         if (p0_lon < 0.0) {
             p0_lon = p0_lon + 360.0;

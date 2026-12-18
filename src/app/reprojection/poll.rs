@@ -35,6 +35,13 @@ impl OctantApp {
         }
         slot.view = None;
         slot.view_seen = None;
+        // Another GPU display (or lon/lat) of the same data keeps the table.
+        let moved = (slot.ready.as_deref()).zip(wanted.as_ref());
+        if let Some(r) = moved.and_then(|(r, key)| r.with_display(key)) {
+            slot.ready = Some(Arc::new(r));
+            self.switch_base_display();
+            return;
+        }
         let mut changed = slot.ready.take().is_some();
         if let Some(key) = wanted {
             changed |= advance(slot, key, ctx);
@@ -78,6 +85,23 @@ impl OctantApp {
 
     /// Builds the base layer's heatmap and sphere again, through its
     /// reprojection if it has one.
+    /// Puts the base heatmap in the display `with_display` moved to: its data
+    /// and lon/lat table stay on the GPU, only how the quad reads them
+    /// changes (rebuilt when it has no table to keep).
+    pub(super) fn switch_base_display(&mut self) {
+        let renderers = &mut self.layers.base.renderers;
+        let ready = self.layers.base.data.reprojection.ready.as_deref();
+        let heatmap = renderers.heatmap.as_ref().filter(|h| h.is_reprojected());
+        let (Some(rs), Some(r), Some(h)) = (&self.wgpu_render_state, ready, heatmap) else {
+            return self.rebuild_base_reprojected();
+        };
+        // Back to the plot's table from a zoomed view's, then its new display.
+        super::view::global(h, r, &rs.queue);
+        h.set_display(r.table.display);
+        // Tiles' tables are composed with the old display.
+        renderers.detail = None;
+    }
+
     fn rebuild_base_reprojected(&mut self) {
         let Some(rs) = &self.wgpu_render_state else {
             return;
