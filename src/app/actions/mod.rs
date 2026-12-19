@@ -207,7 +207,8 @@ pub enum AppAction {
     },
     /// What heatmaps of georeferenced data are drawn in: `native` (the data's
     /// own CRS), `lonlat` (longitude and latitude, under the coastlines), the
-    /// presets `equalearth`, `robinson`, `mollweide`, or an EPSG code
+    /// presets `equalearth`, `robinson`, `mollweide`, `orthographic` (or
+    /// `orthographic,<lon>,<lat>` for its centre), or an EPSG code
     /// (`EPSG:3857`), proj string (`+proj=robin +lon_0=150`) or WKT.
     SetProjection {
         projection: String,

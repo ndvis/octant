@@ -23,6 +23,8 @@ pub struct HeatmapUniforms {
     pub _pad1: u32,
     pub display_box: [f32; 4],
     pub table_box: [f32; 4],
+    /// The GPU display's centre (radians, `QuadDisplay::centre`), then padding.
+    pub display_centre: [f32; 4],
     /// The slicer's box over the whole data.
     pub slice: super::slice::SliceUniform,
     pub color: super::common::PlotColorParams,
@@ -35,12 +37,13 @@ pub(crate) const COORD_MODE_REPROJECTED: u32 = 6;
 /// (`shaders/common/display.wgsl`, `quad.wgsl` `table_uv`): `kind` 0 for
 /// none (the table spans the quad); else the quad spans `display_box` (left,
 /// top, right, bottom in display x/y) and the table `table_box` (west, north,
-/// east, south in degrees).
+/// east, south in degrees); `centre` the display's (radians, orthographic).
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct QuadDisplay {
     pub kind: u32,
     pub display_box: [f32; 4],
     pub table_box: [f32; 4],
+    pub centre: [f32; 2],
 }
 
 /// Tile bounds covering the whole data.
@@ -62,6 +65,7 @@ impl Default for HeatmapUniforms {
             _pad1: 0,
             display_box: [0.0; 4],
             table_box: [0.0; 4],
+            display_centre: [0.0; 4],
             slice: super::slice::SliceUniform::OFF,
             color: super::common::PlotColorParams::default(),
         }

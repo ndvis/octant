@@ -69,8 +69,9 @@ fn bad_coastline(value: &str) -> Failure {
 
 impl OctantApp {
     /// Draws heatmaps of georeferenced data in `id` (`native`, `lonlat`,
-    /// `equalearth`, `robinson`, `mollweide`, or an EPSG code, proj string or
-    /// WKT), as the Settings panel's Projection select and field do.
+    /// `equalearth`, `robinson`, `mollweide`, `orthographic[,<lon>,<lat>]`, or
+    /// an EPSG code, proj string or WKT), as the Settings panel's Projection
+    /// select and field do.
     pub(super) fn set_projection(&mut self, id: &str) -> Outcome {
         (self.choose_projection(id)).map_err(|refusal| Failure::ProjectionRefused {
             value: id.to_string(),

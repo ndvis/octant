@@ -101,6 +101,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionRobinson => "ロビンソン図法",
         SettingsKey::ProjectionMollweide => "モルワイデ図法",
         SettingsKey::ProjectionFailed => "この図法にはデータを配置できませんでした。以前と同じように描かれます。",
+        SettingsKey::ProjectionOrthographic => "正射図法（ドラッグで回転）",
         SettingsKey::ProjectionCustom => "カスタム...",
         SettingsKey::ProjectionCustomHint => "EPSG:8857、+proj=robin +lon_0=150 または WKT を入力して Enter",
         SettingsKey::ProjectionCustomUnknown => "EPSG コード、proj 文字列、WKT のいずれでもありません",

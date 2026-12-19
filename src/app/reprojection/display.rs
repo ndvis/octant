@@ -23,6 +23,9 @@ pub enum DisplayProjection {
     EqualEarth,
     Robinson,
     Mollweide,
+    /// The hemisphere around a centre the view's pan turns
+    /// (`OctantApp::orthographic`, `ortho.rs`).
+    Orthographic,
     /// A CRS typed in Settings or given by a share link, composed on the CPU.
     Custom(CustomDisplay),
 }
@@ -45,12 +48,13 @@ static PRESETS: LazyLock<[Arc<str>; 3]> = LazyLock::new(|| {
 
 impl DisplayProjection {
     /// Every preset choice, in the order the Settings select lists them.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Native,
         Self::LonLat,
         Self::EqualEarth,
         Self::Robinson,
         Self::Mollweide,
+        Self::Orthographic,
     ];
 
     /// Its name in share links (`proj=`) and actions: what was typed for a custom one.
@@ -61,11 +65,13 @@ impl DisplayProjection {
             Self::EqualEarth => "equalearth",
             Self::Robinson => "robinson",
             Self::Mollweide => "mollweide",
+            Self::Orthographic => "orthographic",
             Self::Custom(c) => &c.input,
         }
     }
 
-    /// The proj string of a display other than the data's CRS and lon/lat.
+    /// The proj string of a display other than the data's CRS and lon/lat;
+    /// `None` too for Orthographic, whose centre the app holds (`OrthoCentre`).
     pub fn proj4(&self) -> Option<Arc<str>> {
         match self {
             Self::Custom(c) => Some(Arc::clone(&c.proj4)),
@@ -80,7 +86,7 @@ impl DisplayProjection {
             Self::EqualEarth => Some(equal_earth),
             Self::Robinson => Some(robinson),
             Self::Mollweide => Some(mollweide),
-            Self::Native | Self::LonLat | Self::Custom(_) => None,
+            Self::Native | Self::LonLat | Self::Orthographic | Self::Custom(_) => None,
         }
     }
 

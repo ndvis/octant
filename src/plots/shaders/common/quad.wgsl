@@ -20,6 +20,8 @@ struct QuadUniforms {
     _pad1: u32,
     display_box: vec4<f32>,
     table_box: vec4<f32>,
+    // The display's centre (`display.wgsl`, lon/lat radians in xy).
+    display_centre: vec4<f32>,
     // The slicer's box over the whole data (`common/slice.wgsl`).
     slice: Slice,
 };
@@ -108,7 +110,7 @@ fn table_uv(uv: vec2<f32>) -> vec2<f32> {
     if (q.display == 0u) {
         return table_lookup(uv, size);
     }
-    let ll = display_inverse(q.display, mix(q.display_box.xy, q.display_box.zw, uv));
+    let ll = display_inverse(q.display, q.display_centre.xy, mix(q.display_box.xy, q.display_box.zw, uv));
     let t = (degrees(ll.xy) - q.table_box.xy) / (q.table_box.zw - q.table_box.xy);
     if (ll.z < 0.5 || any(t < vec2<f32>(0.0)) || any(t > vec2<f32>(1.0))) {
         return vec2<f32>(-2.0);

@@ -26,7 +26,11 @@ mod graticule;
 mod graticule_labels;
 mod graticule_window;
 mod mapping;
+mod ortho;
+#[cfg(test)]
+mod ortho_tests;
 mod poll;
+mod renderers;
 mod table;
 #[cfg(test)]
 mod table_tests;
@@ -47,7 +51,9 @@ pub use display::DisplayProjection;
 pub use globe::GlobeTable;
 pub use graticule::Graticule;
 pub use mapping::Mapping;
-pub(crate) use poll::{coastline_for, heatmap_for, sphere_for};
+pub use ortho::OrthoCentre;
+pub(crate) use ortho::centre_of as orthographic_centre;
+pub(crate) use renderers::{coastline_for, heatmap_for, sphere_for};
 pub use table::{DataEdges, DisplayTable};
 pub(crate) use tile::sync_detail_heatmap;
 
@@ -132,10 +138,13 @@ impl Reprojection {
         } = key;
         let k = &self.key;
         let same = *proj4 == k.proj4 && *edges == k.edges && *geographic == k.geographic;
-        let mapping = Mapping::new(key)?;
         // A key that wants the sphere's table this one lacks builds it off the frame.
         let globe_missing = key.wants_globe() && self.globe.is_none();
-        if !same || globe_missing || self.mapping.composed() || mapping.composed() {
+        if !same || globe_missing || self.mapping.composed() {
+            return None;
+        }
+        let mapping = self.mapping.with_display(key.display.as_deref())?;
+        if mapping.composed() {
             return None;
         }
         let bounds = mapping.display_box(self.geo)?;

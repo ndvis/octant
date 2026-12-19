@@ -115,6 +115,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
         SettingsKey::ProjectionFailed => "Dataa ei voitu sijoittaa tähän projektioon: se piirretään kuten ennen.",
+        SettingsKey::ProjectionOrthographic => "Ortografinen (vedä kääntääksesi)",
         SettingsKey::ProjectionCustom => "Mukautettu...",
         SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 tai WKT, sitten Enter",
         SettingsKey::ProjectionCustomUnknown => "Ei EPSG-koodi, proj-merkkijono eikä WKT",

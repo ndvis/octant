@@ -22,6 +22,8 @@ pub mod display_projection;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod display_projection_gpu;
 #[cfg(test)]
+mod display_projection_ortho_tests;
+#[cfg(test)]
 mod display_projection_tests;
 pub mod frame_cache;
 #[cfg(all(test, not(target_arch = "wasm32")))]

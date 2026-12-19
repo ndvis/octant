@@ -49,7 +49,7 @@ impl CoastlineRenderer {
             lat_min: -90.0,
             lat_max: 90.0,
             px_ndc: [0.002; 2],
-            _pad: [0.0; 2],
+            display_centre: [0.0; 2],
             slice: crate::plots::slice::SliceUniform::OFF,
         };
 
@@ -142,7 +142,7 @@ impl CoastlineRenderer {
         aspect_scale: [f32; 2],
         line_color: [f32; 4],
         line_width: f32,
-        display: u32,
+        display: super::CoastlineDisplay,
         lon_min: f32,
         lon_max: f32,
         lat_min: f32,
@@ -156,14 +156,14 @@ impl CoastlineRenderer {
             crop_to_domain: if crop_to_domain { 1 } else { 0 },
             aspect_scale,
             line_width,
-            display,
+            display: display.kind,
             line_color,
             lon_min,
             lon_max,
             lat_min,
             lat_max,
             px_ndc,
-            _pad: [0.0; 2],
+            display_centre: display.centre,
             slice,
         };
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
@@ -223,8 +223,8 @@ pub struct CoastlineCallback {
     pub aspect_scale: [f32; 2],
     pub line_color: [f32; 4],
     pub line_width: f32,
-    /// What the vertices are placed in (`CoastlineUniforms::display`).
-    pub display: u32,
+    /// What the vertices are placed in.
+    pub display: super::CoastlineDisplay,
     pub rect: egui::Rect,
     pub lon_min: f32,
     pub lon_max: f32,

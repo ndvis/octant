@@ -201,7 +201,10 @@ fn look_actions(pairs: &[(String, String)]) -> Vec<AppAction> {
             DisplayProjection::Native | DisplayProjection::LonLat
         ),
         // A value naming no CRS leaves the plot as it is.
-        None => crate::data::crs::parse(proj).is_none(),
+        None => {
+            crate::data::crs::parse(proj).is_none()
+                && crate::app::reprojection::orthographic_centre(proj).is_none()
+        }
     };
     if let Some(view) = last("view").filter(|_| plain).and_then(|v| view_action(v)) {
         actions.push(view);

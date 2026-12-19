@@ -103,6 +103,7 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionRobinson => "로빈슨 도법",
         SettingsKey::ProjectionMollweide => "몰바이데 도법",
         SettingsKey::ProjectionFailed => "이 도법에는 데이터를 배치할 수 없습니다. 이전처럼 그려집니다.",
+        SettingsKey::ProjectionOrthographic => "정사 도법 (끌어서 회전)",
         SettingsKey::ProjectionCustom => "사용자 지정...",
         SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 또는 WKT 입력 후 Enter",
         SettingsKey::ProjectionCustomUnknown => "EPSG 코드, proj 문자열, WKT가 아닙니다",

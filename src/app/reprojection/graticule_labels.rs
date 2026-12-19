@@ -172,7 +172,9 @@ impl OctantApp {
             visible,
         };
         let (meridians, parallels) = key.lines();
-        let equator = screen(0.0, 0.0).filter(|p| visible.y_range().contains(p.y));
+        // At the box's middle longitude: 0° may be on a turned globe's far side.
+        let middle = (bounds.lon[0] + bounds.lon[1]) / 2.0;
+        let equator = screen(middle, 0.0).filter(|p| visible.y_range().contains(p.y));
         let mut last = None;
         for lon in meridians {
             let mut buf = [0u8; 32];

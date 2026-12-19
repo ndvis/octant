@@ -105,6 +105,7 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
         SettingsKey::ProjectionFailed => "The data could not be placed in this projection: it is drawn as before.",
+        SettingsKey::ProjectionOrthographic => "Orthographic (drag to turn)",
         SettingsKey::ProjectionCustom => "Custom...",
         SettingsKey::ProjectionCustomHint => "EPSG:8857, +proj=robin +lon_0=150 or WKT, then Enter",
         SettingsKey::ProjectionCustomUnknown => "Not an EPSG code, proj string or WKT",
