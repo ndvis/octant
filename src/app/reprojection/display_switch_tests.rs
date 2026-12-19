@@ -5,17 +5,27 @@
 use super::display_tests::{ERA5, ROBINSON_150, close, era5_in, heatmap_with_dims};
 use super::{DataEdges, DisplayProjection as D, Reprojection, ReprojectionKey};
 
+/// `r` moved to the display `display` names (a proj string, `None` for
+/// lon/lat), its lon/lat table kept (`Reprojection::with_display`).
+pub(super) fn moved_to(r: &Reprojection, display: Option<std::sync::Arc<str>>) -> Reprojection {
+    let key = ReprojectionKey {
+        display,
+        ..r.key.clone()
+    };
+    r.with_display(&key)
+        .unwrap_or_else(|| panic!("{:?}: table not kept", key.display))
+}
+
+/// The orthographic display centred on `lon`, `lat`, as a key's display.
+pub(super) fn ortho_at(lon: f64, lat: f64) -> Option<std::sync::Arc<str>> {
+    Some(super::OrthoCentre::new(lon, lat).proj4)
+}
+
 #[test]
 fn switching_between_gpu_displays_builds_no_table() {
     let r = era5_in(&D::EqualEarth);
     for display in [D::Robinson, D::Mollweide, D::LonLat] {
-        let key = ReprojectionKey {
-            display: display.proj4(),
-            ..r.key.clone()
-        };
-        let moved = r
-            .with_display(&key)
-            .unwrap_or_else(|| panic!("{display:?} not reused"));
+        let moved = moved_to(&r, display.proj4());
         assert!(
             std::sync::Arc::ptr_eq(&moved.table.u, &r.table.u),
             "{display:?}"
@@ -102,11 +112,7 @@ fn switching_gpu_displays_keeps_the_heatmap_renderer() {
         panic!("no matrix");
     };
     let heatmap = std::sync::Arc::new(super::heatmap_for(&rs, matrix, Some(&r)));
-    let key = ReprojectionKey {
-        display: D::Robinson.proj4(),
-        ..r.key.clone()
-    };
-    let robinson = r.with_display(&key).unwrap_or_else(|| panic!("not reused"));
+    let robinson = moved_to(&r, D::Robinson.proj4());
     app.layers.base.renderers.heatmap = Some(std::sync::Arc::clone(&heatmap));
     app.layers.base.data.reprojection.ready = Some(std::sync::Arc::new(robinson));
     app.wgpu_render_state = Some(rs);

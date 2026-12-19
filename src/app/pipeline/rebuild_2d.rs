@@ -58,7 +58,7 @@ impl OctantApp {
         layer.data.matrix = Some(data);
         layer.data.touch_matrix();
         if base_rebuilt {
-            release_draped_heights(self.layers.overlays());
+            crate::app::reprojection::release_draped_heights(self.layers.overlays());
         }
         self.ensure_coastline_renderer();
     }
@@ -178,12 +178,7 @@ fn build_renderers(
     (shown, mesh): (&MatrixData, &MatrixData),
     has_3d: bool,
 ) {
-    let reprojection = layer
-        .data
-        .reprojection
-        .ready
-        .as_deref()
-        .filter(|_| layer.data.pyramid.is_none());
+    let reprojection = crate::app::reprojection::drawn_reprojection(&layer.data);
     let heatmap = crate::app::reprojection::heatmap_for(rs, shown, reprojection);
     layer.renderers.heatmap = Some(Arc::new(heatmap));
     if has_3d {
@@ -208,9 +203,8 @@ pub(super) fn build_meshes(
     let (device, format) = (&rs.device, rs.target_format);
     let (values, w, h) = (&mesh.values, mesh.width, mesh.height);
     let (cx, cy) = (mesh.grid.coords_x(), mesh.grid.coords_y());
-    // A pyramid is never reprojected (`projected_crs`); the reprojection may not be dropped yet.
-    let reprojection =
-        (layer.data.reprojection.ready.as_deref()).filter(|_| layer.data.pyramid.is_none());
+    // A pyramid is never reprojected; the reprojection may not be dropped yet.
+    let reprojection = crate::app::reprojection::drawn_reprojection(&layer.data);
     let sphere = crate::app::reprojection::sphere_for(rs, mesh, reprojection);
     let surface = SurfaceRenderer::new_surface_with_coords(device, format, values, w, h, cx, cy);
     layer.renderers.sphere = Some(Arc::new(sphere));
@@ -218,16 +212,6 @@ pub(super) fn build_meshes(
     if let Some((slot, lod)) = base {
         let coast = crate::app::reprojection::coastline_for(rs, lod, mesh, reprojection);
         *slot = Some(Arc::new(coast));
-    }
-}
-
-/// Lets `overlays` drop the base meshes they drape on, now replaced.
-fn release_draped_heights(overlays: &[Layer]) {
-    let meshes = overlays
-        .iter()
-        .flat_map(|l| [&l.renderers.sphere, &l.renderers.surface]);
-    for mesh in meshes.flatten() {
-        mesh.heights.release();
     }
 }
 

@@ -3,7 +3,9 @@
 
 use std::sync::{Arc, mpsc};
 
-use super::renderers::{coastline_for, heatmap_for, sphere_for};
+use super::renderers::{
+    coastline_for, drawn_reprojection, rebuild_heatmaps, release_draped_heights, switch_display,
+};
 use super::{DataEdges, DisplayProjection, NODES, Reprojection, ReprojectionKey, ReprojectionSlot};
 use crate::app::OctantApp;
 use crate::plots::PlotType;
@@ -21,11 +23,18 @@ impl OctantApp {
             .filter(|_| sphere.is_some_and(|s| s.reprojected))
     }
 
+    /// Brings the layers' reprojections in line with what they plot: the
+    /// base layer's (`poll_base_reprojection`), shared by the overlays on its grid.
+    pub(crate) fn poll_reprojection(&mut self, ctx: &egui::Context, plot_type: PlotType) {
+        self.poll_custom_projection();
+        self.poll_base_reprojection(ctx, plot_type);
+        self.sync_overlay_reprojections();
+    }
+
     /// Brings the base layer's reprojection in line with what it plots: starts
     /// building a new one, takes one that arrived, or drops one no longer wanted,
     /// rebuilding the heatmap renderer when the one it draws through changes.
-    pub(crate) fn poll_reprojection(&mut self, ctx: &egui::Context, plot_type: PlotType) {
-        self.poll_custom_projection();
+    fn poll_base_reprojection(&mut self, ctx: &egui::Context, plot_type: PlotType) {
         let wanted = self.wanted_reprojection(plot_type);
         let slot = &mut self.layers.base.data.reprojection;
         let current = slot.ready.as_ref().map(|r| &r.key);
@@ -87,19 +96,11 @@ impl OctantApp {
     /// and lon/lat table stay on the GPU, only how the quad reads them
     /// changes (rebuilt when it has no table to keep).
     pub(super) fn switch_base_display(&mut self) {
-        let renderers = &mut self.layers.base.renderers;
-        let ready = self.layers.base.data.reprojection.ready.as_deref();
-        let heatmap = renderers.heatmap.as_ref().filter(|h| h.is_reprojected());
-        let (Some(rs), Some(r), Some(h)) = (&self.wgpu_render_state, ready, heatmap) else {
-            return self.rebuild_base_reprojected();
-        };
-        // Back to the plot's table from a zoomed view's, then its new display.
-        super::view::global(h, r, &rs.queue);
-        h.set_display(r.table.display);
-        // Tiles' tables are composed with the old display; a turned globe's pan
-        // is back to zero, so its view must be decided again to load tiles.
-        renderers.detail = None;
-        self.layers.base.data.detail.discard_tile();
+        let switched = (self.wgpu_render_state.as_ref())
+            .is_some_and(|rs| switch_display(&mut self.layers.base, rs));
+        if !switched {
+            self.rebuild_base_reprojected();
+        }
     }
 
     /// Builds the base layer's heatmap and sphere again, through its
@@ -108,27 +109,20 @@ impl OctantApp {
         let Some(rs) = &self.wgpu_render_state else {
             return;
         };
-        let (data, renderers) = (&self.layers.base.data, &mut self.layers.base.renderers);
-        let Some(matrix) = data.matrix.as_ref() else {
+        rebuild_heatmaps(&mut self.layers.base, rs);
+        // The base sphere is new: overlays let go of the one they draped on.
+        release_draped_heights(self.layers.overlays());
+        let data = &self.layers.base.data;
+        let sphere = self.layers.base.renderers.sphere.is_some();
+        let Some(matrix) = data.matrix.as_ref().filter(|_| sphere) else {
             return;
         };
-        let reprojection = data.reprojection.ready.as_deref();
-        // A pyramid's heatmap draws its own levels; its sphere may still be on the old table.
-        if data.pyramid.is_none() {
-            renderers.heatmap = Some(Arc::new(heatmap_for(rs, matrix, reprojection)));
-        }
-        if renderers.sphere.is_some() {
+        if self.coastline_3d_renderer.is_some() {
             let mesh = data.mesh.as_ref().map_or(matrix, |g| &g.matrix);
-            renderers.sphere = Some(Arc::new(sphere_for(rs, mesh, reprojection)));
-            if self.coastline_3d_renderer.is_some() {
-                let coast = coastline_for(rs, self.coastline_current_lod, mesh, reprojection);
-                self.coastline_3d_renderer = Some(Arc::new(coast));
-            }
+            let reprojection = drawn_reprojection(&self.layers.base.data);
+            let coast = coastline_for(rs, self.coastline_current_lod, mesh, reprojection);
+            self.coastline_3d_renderer = Some(Arc::new(coast));
         }
-        // Its table changed: the tile is decided again, over the new one.
-        renderers.detail = None;
-        renderers.detail_sphere = None;
-        self.layers.base.data.detail.discard_tile();
     }
 }
 

@@ -1,26 +1,19 @@
 //! The orthographic display: turning it, and its centre given by name.
 
+use super::display_switch_tests::{moved_to, ortho_at};
 use super::display_tests::era5_in;
-use super::{DisplayProjection as D, OrthoCentre, ReprojectionKey};
+use super::{DisplayProjection as D, OrthoCentre};
 
 #[test]
 fn turning_the_orthographic_globe_keeps_its_table() {
     let r = era5_in(&D::EqualEarth);
-    let at = |lon, lat| ReprojectionKey {
-        display: Some(OrthoCentre::new(lon, lat).proj4),
-        ..r.key.clone()
-    };
-    let europe = r
-        .with_display(&at(10.0, 50.0))
-        .unwrap_or_else(|| panic!("no ortho"));
+    let europe = moved_to(&r, ortho_at(10.0, 50.0));
     let disc = crate::data::crs::lut::GeoBounds {
         lon: [-1.0, 1.0],
         lat: [-1.0, 1.0],
     };
     assert_eq!(europe.bounds, disc);
-    let pacific = europe
-        .with_display(&at(-150.0, 0.0))
-        .unwrap_or_else(|| panic!("no turn"));
+    let pacific = moved_to(&europe, ortho_at(-150.0, 0.0));
     let centre = [(-150f64).to_radians() as f32, 0.0];
     // Only the quad's centre changes: the table and the box stay.
     assert_eq!(pacific.table.display.centre, centre);
@@ -70,12 +63,7 @@ fn dragging_turns_by_angles_and_stops_at_a_pole() {
     // The globe at `centre` and the centre it turns to with the canvas centre
     // at quad `(u, v)`, display x = 2u - 1, y = 1 - 2v.
     let turn = |centre: (f64, f64), (u, v): (f32, f32)| {
-        let r = era5_in(&D::EqualEarth);
-        let key = ReprojectionKey {
-            display: Some(OrthoCentre::new(centre.0, centre.1).proj4),
-            ..r.key.clone()
-        };
-        let globe = r.with_display(&key).unwrap_or_else(|| panic!("no ortho"));
+        let globe = moved_to(&era5_in(&D::EqualEarth), ortho_at(centre.0, centre.1));
         let mut app = crate::app::OctantApp {
             display_projection: D::Orthographic,
             ..Default::default()
@@ -115,12 +103,7 @@ fn dragging_turns_by_angles_and_stops_at_a_pole() {
 #[test]
 fn a_typed_in_orthographic_is_not_turned() {
     use egui::{Rect, pos2, vec2};
-    let r = era5_in(&D::EqualEarth);
-    let key = ReprojectionKey {
-        display: Some(OrthoCentre::new(0.0, 0.0).proj4),
-        ..r.key.clone()
-    };
-    let globe = r.with_display(&key).unwrap_or_else(|| panic!("no ortho"));
+    let globe = moved_to(&era5_in(&D::EqualEarth), ortho_at(0.0, 0.0));
     let mut app = crate::app::OctantApp::default();
     app.layers.base.data.reprojection.ready = Some(std::sync::Arc::new(globe));
     app.nav.heatmap_pan = vec2(5.0, 0.0);

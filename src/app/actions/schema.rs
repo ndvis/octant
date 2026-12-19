@@ -15,7 +15,7 @@ use super::AppAction;
 /// Names listed as an argument's `enum` at most; past it the argument is
 /// free text.
 // shortcut: a fixed cut-off, not yet measured on the gallery's datasets;
-// measure the tool list's tokens there when the assistant (phase 5) lands.
+// measure the tool list's tokens there when the assistant lands.
 const MAX_ENUM: usize = 200;
 
 /// One tool: a name, what it does and the JSON Schema of its input.

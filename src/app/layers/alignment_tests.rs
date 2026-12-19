@@ -17,13 +17,13 @@ fn var(name: &str, dims: &[&str], shape: &[u64]) -> VariableInfo {
     }
 }
 
-fn regular(start: f64, step: f64, len: usize) -> CoordValues {
+pub(super) fn regular(start: f64, step: f64, len: usize) -> CoordValues {
     CoordValues::Regular { start, step, len }
 }
 
 /// A dataset at `target` with `t2m(time, lat, lon)` and `sst(time, lat, lon)`
 /// on a 5x4 grid, and the given coordinates.
-fn dataset(target: &str, coords: &[(&str, CoordValues)]) -> VariableSelection {
+pub(super) fn dataset(target: &str, coords: &[(&str, CoordValues)]) -> VariableSelection {
     let dims = ["time", "lat", "lon"];
     let metadata = DatasetMetadata {
         variables: vec![var("t2m", &dims, &[3, 5, 4]), var("sst", &dims, &[3, 5, 4])],
@@ -41,7 +41,7 @@ fn dataset(target: &str, coords: &[(&str, CoordValues)]) -> VariableSelection {
 }
 
 /// `t2m` of `dataset` plotted as a heatmap of lat x lon, animated along time.
-fn base_of(dataset: &VariableSelection) -> VariableSelection {
+pub(super) fn base_of(dataset: &VariableSelection) -> VariableSelection {
     let mut base = dataset.clone();
     base.variable_idx = 0;
     base.dim_config = vec![

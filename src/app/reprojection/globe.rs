@@ -1,7 +1,6 @@
-//! The sphere's table (`plans/REPROJECTION_PLAN.md` phase 6): the sphere places
-//! each data cell's corners on the globe in its vertex shader, so it reads the
-//! other way from the heatmap: from the data's u/v to lon/lat
-//! (`sphere.wgsl` `globe_lon_lat`).
+//! The sphere's table: the sphere places each data cell's corners on the globe
+//! in its vertex shader, so it reads the other way from the heatmap: from the
+//! data's u/v to lon/lat (`sphere.wgsl` `globe_lon_lat`).
 
 use super::DataEdges;
 use crate::data::crs::projection::Projection;

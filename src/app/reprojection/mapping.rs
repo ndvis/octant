@@ -1,8 +1,8 @@
-//! The mapping behind a reprojection (`plans/PROJECTION_CHOICE_PLAN.md`):
-//! display x/y → lon/lat (the display's inverse) → the data's x/y (its CRS
-//! forward). A display with a WGSL implementation (`plots::display_projection`)
-//! runs its inverse on the GPU, the table then over lon/lat; any other is
-//! composed into the table on the CPU (the fallback, phase 2).
+//! The mapping behind a reprojection: display x/y → lon/lat (the display's
+//! inverse) → the data's x/y (its CRS forward). A display with a WGSL
+//! implementation (`plots::display_projection`) runs its inverse on the GPU,
+//! the table then over lon/lat; any other is composed into the table on the CPU
+//! (the fallback).
 
 use super::ReprojectionKey;
 use crate::data::crs::lut::GeoBounds;

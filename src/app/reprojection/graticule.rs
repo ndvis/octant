@@ -1,11 +1,10 @@
-//! The graticule (`plans/PROJECTION_CHOICE_PLAN.md` phase 4): meridians and
-//! parallels over a heatmap drawn in a display other than lon/lat, where
-//! straight axes no longer apply. Its lines are lon/lat polylines drawn by a
-//! coastline renderer of their own, so a GPU display projects them in the
-//! vertex shader like the coastlines (a composed one through `coast.rs` on the
-//! CPU). They cover the visible part at a step chosen by its span, and are
-//! rebuilt only when that step or the snapped window changes. Labels:
-//! `graticule_labels.rs`.
+//! The graticule: meridians and parallels over a heatmap drawn in a display
+//! other than lon/lat, where straight axes no longer apply. Its lines are
+//! lon/lat polylines drawn by a coastline renderer of their own, so a GPU
+//! display projects them in the vertex shader like the coastlines (a composed
+//! one through `coast.rs` on the CPU). They cover the visible part at a step
+//! chosen by its span, and are rebuilt only when that step or the snapped
+//! window changes. Labels: `graticule_labels.rs`.
 
 use std::sync::Arc;
 
