@@ -114,7 +114,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson et Mollweide ne dessinent pas encore d'axes.",
         SettingsKey::ProjectionFailed => "Les données n'ont pas pu être placées dans cette projection : elles sont dessinées comme avant.",
         SettingsKey::Coastlines => "Côtes",
         SettingsKey::CoastlinesHover => {
@@ -226,6 +225,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::AxisTicksHover => "Graduations sur les axes",
         SettingsKey::AxisGrid => "Grille",
         SettingsKey::AxisGridHover => "Lignes de grille sur le graphique",
+        SettingsKey::AxisGraticule => "Graticule",
+        SettingsKey::AxisBackdrop => "Fond",
+        SettingsKey::AxisBackdropHover => "Un fond derrière les étiquettes dessinées sur le graphique",
         SettingsKey::MinorRound => "Valeurs rondes",
         SettingsKey::MinorRoundHover => "Aux valeurs rondes entre les graduations étiquetées",
         SettingsKey::MinorCells => "Cellules",

@@ -114,7 +114,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson ja Mollweide eivät vielä piirrä akseleita.",
         SettingsKey::ProjectionFailed => "Dataa ei voitu sijoittaa tähän projektioon: se piirretään kuten ennen.",
         SettingsKey::Coastlines => "Rantaviivat",
         SettingsKey::CoastlinesHover => {
@@ -218,6 +217,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::AxisTicksHover => "Jakoviivat akseleilla",
         SettingsKey::AxisGrid => "Ruudukko",
         SettingsKey::AxisGridHover => "Ruudukkoviivat kuvaajan yli",
+        SettingsKey::AxisGraticule => "Asteverkko",
+        SettingsKey::AxisBackdrop => "Tausta",
+        SettingsKey::AxisBackdropHover => "Tausta kuvaajan päälle piirrettyjen tekstien takana",
         SettingsKey::MinorRound => "Pyöreät arvot",
         SettingsKey::MinorRoundHover => "Pyöreissä arvoissa nimettyjen merkkien välissä",
         SettingsKey::MinorCells => "Solut",

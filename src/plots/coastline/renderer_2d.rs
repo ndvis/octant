@@ -48,6 +48,8 @@ impl CoastlineRenderer {
             lon_max: 180.0,
             lat_min: -90.0,
             lat_max: 90.0,
+            px_ndc: [0.002; 2],
+            _pad: [0.0; 2],
             slice: crate::plots::slice::SliceUniform::OFF,
         };
 
@@ -145,6 +147,7 @@ impl CoastlineRenderer {
         lon_max: f32,
         lat_min: f32,
         lat_max: f32,
+        px_ndc: [f32; 2],
         slice: crate::plots::slice::SliceUniform,
     ) {
         let uniforms = CoastlineUniforms {
@@ -159,6 +162,8 @@ impl CoastlineRenderer {
             lon_max,
             lat_min,
             lat_max,
+            px_ndc,
+            _pad: [0.0; 2],
             slice,
         };
         queue.write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
@@ -234,7 +239,7 @@ impl eframe::egui_wgpu::CallbackTrait for CoastlineCallback {
         &self,
         _device: &wgpu::Device,
         queue: &wgpu::Queue,
-        _screen_descriptor: &eframe::egui_wgpu::ScreenDescriptor,
+        screen_descriptor: &eframe::egui_wgpu::ScreenDescriptor,
         _encoder: &mut wgpu::CommandEncoder,
         _callback_resources: &mut eframe::egui_wgpu::CallbackResources,
     ) -> Vec<wgpu::CommandBuffer> {
@@ -251,6 +256,7 @@ impl eframe::egui_wgpu::CallbackTrait for CoastlineCallback {
             self.lon_max,
             self.lat_min,
             self.lat_max,
+            super::types::px_ndc(self.rect, screen_descriptor.pixels_per_point),
             self.slice,
         );
         Vec::new()
@@ -274,9 +280,11 @@ impl eframe::egui_wgpu::CallbackTrait for CoastlineCallback {
             return;
         };
         rpass.set_bind_group(0, &guard.bind_group, &[]);
-        let instances = (self.line_width.round() as u32 * 2)
-            .saturating_sub(1)
-            .clamp(1, 7);
+        // As many copies as the shader spreads (`coastline.wgsl`; WGSL rounds
+        // halves to even).
+        let instances = (self.line_width * 2.0 - 1.0)
+            .round_ties_even()
+            .clamp(1.0, 7.0) as u32;
         rpass.draw(0..vertex_count, 0..instances);
     }
 }

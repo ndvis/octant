@@ -13,7 +13,7 @@ use crate::plots::{CoastlineLod, PlotType, expand_coastline_line_list};
 /// Share of the display's world width past which a projected segment is cut: a
 /// segment that long jumped across a seam or an interruption. The world's, not
 /// the data's box, so a line suits every dataset in that display.
-const MAX_JUMP: f64 = 0.5;
+pub(super) const MAX_JUMP: f64 = 0.5;
 
 /// What the 2D coastline renderer holds, and the last projected line list.
 #[derive(Default)]

@@ -78,8 +78,18 @@ pub struct CoastlineUniforms {
     pub lon_max: f32,
     pub lat_min: f32,
     pub lat_max: f32,
+    /// Clip-space units per physical pixel, x and y: `line_width` is in pixels.
+    pub px_ndc: [f32; 2],
+    pub _pad: [f32; 2],
     /// The slicer's box when it cuts coastlines.
     pub slice: crate::plots::slice::SliceUniform,
+}
+
+/// Clip-space units per physical pixel of the canvas `rect` (points), the
+/// viewport the lines are drawn in: clip space spans 2 across it.
+pub fn px_ndc(rect: egui::Rect, pixels_per_point: f32) -> [f32; 2] {
+    let px = |points: f32| (points * pixels_per_point).max(1.0);
+    [2.0 / px(rect.width()), 2.0 / px(rect.height())]
 }
 
 #[repr(C)]

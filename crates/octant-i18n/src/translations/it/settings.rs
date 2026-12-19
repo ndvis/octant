@@ -116,7 +116,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson e Mollweide non disegnano ancora gli assi.",
         SettingsKey::ProjectionFailed => "Non è stato possibile collocare i dati in questa proiezione: sono disegnati come prima.",
         SettingsKey::Coastlines => "Linee di costa",
         SettingsKey::CoastlinesHover => {
@@ -224,6 +223,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::AxisTicksHover => "Tacche sugli assi",
         SettingsKey::AxisGrid => "Griglia",
         SettingsKey::AxisGridHover => "Linee della griglia sul grafico",
+        SettingsKey::AxisGraticule => "Reticolo",
+        SettingsKey::AxisBackdrop => "Sfondo",
+        SettingsKey::AxisBackdropHover => "Uno sfondo dietro le etichette disegnate sul grafico",
         SettingsKey::MinorRound => "Valori tondi",
         SettingsKey::MinorRoundHover => "A valori tondi tra le tacche etichettate",
         SettingsKey::MinorCells => "Celle",

@@ -7,7 +7,7 @@ use super::ticks::TickMark;
 #[allow(clippy::too_many_arguments)]
 pub fn draw_x_ticks(
     painter: &egui::Painter,
-    visuals: &egui::Visuals,
+    backdrop: Option<&egui::Visuals>,
     x_ticks: &[TickMark],
     visible_left: f32,
     vis_w: f32,
@@ -48,7 +48,7 @@ pub fn draw_x_ticks(
         };
         if !is_near_corner(b_pos, canvas_rect) {
             draw_tick_label(
-                visuals,
+                backdrop,
                 painter,
                 b_pos,
                 tick.as_str(),
@@ -71,7 +71,7 @@ pub fn draw_x_ticks(
             let t_pos = Pos2::new(tick_x, top_y + tick_len + 4.0);
             if !is_near_corner(t_pos, canvas_rect) {
                 draw_tick_label(
-                    visuals,
+                    backdrop,
                     painter,
                     t_pos,
                     tick.as_str(),
@@ -88,7 +88,7 @@ pub fn draw_x_ticks(
 #[allow(clippy::too_many_arguments)]
 pub fn draw_y_ticks(
     painter: &egui::Painter,
-    visuals: &egui::Visuals,
+    backdrop: Option<&egui::Visuals>,
     y_ticks: &[TickMark],
     visible_bottom: f32,
     vis_h: f32,
@@ -127,7 +127,7 @@ pub fn draw_y_ticks(
         };
         if !is_near_corner(r_pos, canvas_rect) {
             draw_tick_label(
-                visuals,
+                backdrop,
                 painter,
                 r_pos,
                 tick.as_str(),
@@ -150,7 +150,7 @@ pub fn draw_y_ticks(
             let l_pos = Pos2::new(left_x + tick_len + 4.0, tick_y);
             if !is_near_corner(l_pos, canvas_rect) {
                 draw_tick_label(
-                    visuals,
+                    backdrop,
                     painter,
                     l_pos,
                     tick.as_str(),
@@ -176,9 +176,11 @@ pub fn is_near_corner(pos: Pos2, rect: Rect) -> bool {
         || (near_right && near_bottom)
 }
 
+/// A label at `pos`, over its backdrop when `use_pill_bg` and `backdrop`
+/// (the visuals it takes its colors from; `None` when backdrops are off).
 #[allow(clippy::too_many_arguments)]
 pub fn draw_tick_label(
-    visuals: &egui::Visuals,
+    backdrop: Option<&egui::Visuals>,
     painter: &egui::Painter,
     pos: Pos2,
     text: &str,
@@ -187,28 +189,32 @@ pub fn draw_tick_label(
     align: egui::Align2,
     use_pill_bg: bool,
 ) {
-    if use_pill_bg {
+    if use_pill_bg && let Some(visuals) = backdrop {
         let galley = painter.layout_no_wrap(text.to_string(), font_id.clone(), color);
         let rect = align.anchor_rect(Rect::from_min_size(pos, galley.size()));
-        let expanded = rect.expand(3.0);
-        let bg_color = if visuals.dark_mode {
-            Color32::from_black_alpha(200)
-        } else {
-            Color32::from_white_alpha(225)
-        };
-        let border_color = visuals
-            .widgets
-            .noninteractive
-            .bg_stroke
-            .color
-            .linear_multiply(0.6);
-        painter.rect(
-            expanded,
-            4.0,
-            bg_color,
-            Stroke::new(1.0, border_color),
-            egui::StrokeKind::Inside,
-        );
+        draw_label_pill(visuals, painter, rect);
     }
     painter.text(pos, align, text, font_id.clone(), color);
+}
+
+/// The backdrop of a label drawn over the plot, around its text's `rect`.
+pub fn draw_label_pill(visuals: &egui::Visuals, painter: &egui::Painter, rect: Rect) {
+    let bg_color = if visuals.dark_mode {
+        Color32::from_black_alpha(200)
+    } else {
+        Color32::from_white_alpha(225)
+    };
+    let border_color = visuals
+        .widgets
+        .noninteractive
+        .bg_stroke
+        .color
+        .linear_multiply(0.6);
+    painter.rect(
+        rect.expand(3.0),
+        4.0,
+        bg_color,
+        Stroke::new(1.0, border_color),
+        egui::StrokeKind::Inside,
+    );
 }

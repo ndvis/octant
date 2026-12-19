@@ -19,7 +19,12 @@ pub(crate) fn show_view_controls(app: &mut OctantApp, ui: &mut egui::Ui, support
     }
     if support.axes.is_yes() {
         ui.add_space(GROUP_GAP);
-        axis_controls(&mut app.layout.axis_style, ui);
+        let plot_type = app.effective_canvas_plot_type();
+        if app.graticule_reprojection(plot_type).is_some() {
+            graticule_controls(&mut app.layout.axis_style, ui);
+        } else {
+            axis_controls(&mut app.layout.axis_style, ui);
+        }
     }
     let colorbars = app
         .layers
@@ -111,6 +116,7 @@ fn axis_controls(style: &mut AxisStyle, ui: &mut egui::Ui) {
         ui.label(tr(K::AxisMajor));
         toggle(ui, &mut style.major_ticks, K::AxisTicks, K::AxisTicksHover);
         toggle(ui, &mut style.major_grid, K::AxisGrid, K::AxisGridHover);
+        backdrop_toggle(style, ui);
     });
     ui.horizontal_wrapped(|ui| {
         ui.label(tr(K::AxisMinor));
@@ -120,6 +126,25 @@ fn axis_controls(style: &mut AxisStyle, ui: &mut egui::Ui) {
             minor_placement(style, ui);
         }
     });
+}
+
+/// The graticule's row, in place of the axes' rows while it replaces them.
+fn graticule_controls(style: &mut AxisStyle, ui: &mut egui::Ui) {
+    ui.horizontal_wrapped(|ui| {
+        ui.label(tr(K::AxisGraticule));
+        toggle(ui, &mut style.graticule_grid, K::AxisGrid, K::AxisGridHover);
+        backdrop_toggle(style, ui);
+    });
+}
+
+/// The labels' backdrop on or off.
+fn backdrop_toggle(style: &mut AxisStyle, ui: &mut egui::Ui) {
+    let (on, label, hover) = (
+        &mut style.label_backdrop,
+        K::AxisBackdrop,
+        K::AxisBackdropHover,
+    );
+    toggle(ui, on, label, hover);
 }
 
 /// Where minor ticks and grid lines go: cell centers or round values.

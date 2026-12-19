@@ -38,7 +38,8 @@ pub fn draw_plot_axes(
         return;
     }
     let (x_ticks, y_ticks) = visible_ticks(plot_rect, visible, options);
-    let axes = Axes::new(ui.painter(), ui.visuals(), canvas_rect, plot_rect, visible);
+    let mut axes = Axes::new(ui.painter(), ui.visuals(), canvas_rect, plot_rect, visible);
+    axes.backdrop = options.style.label_backdrop.then_some(ui.visuals());
     let (ticks, grid) = ((&x_ticks, &y_ticks), (axes.grid, axes.minor_grid));
     draw_grid(axes.painter, visible, ticks, options.style, grid);
     axes.draw_x(&x_ticks, options.x_title, options.style);
@@ -48,7 +49,8 @@ pub fn draw_plot_axes(
 /// The four axes of a plot on its canvas, with their theme-aware style.
 struct Axes<'a> {
     painter: &'a Painter,
-    visuals: &'a Visuals,
+    /// The labels' backdrop colors, `None` when backdrops are off.
+    backdrop: Option<&'a Visuals>,
     canvas: Rect,
     plot: Rect,
     /// The part of the plot inside the canvas.
@@ -65,6 +67,26 @@ struct Axes<'a> {
     tick_len: f32,
 }
 
+/// The color the axes' lines are drawn in, before fading.
+fn axis_line_color(visuals: &Visuals) -> Color32 {
+    visuals
+        .widgets
+        .noninteractive
+        .fg_stroke
+        .color
+        .linear_multiply(0.85)
+}
+
+/// The major grid lines' stroke, shared with the graticule.
+pub fn grid_stroke(visuals: &Visuals) -> Stroke {
+    Stroke::new(1.0, axis_line_color(visuals).linear_multiply(0.25))
+}
+
+/// The tick labels' font, shared with the graticule's labels.
+pub fn tick_font() -> FontId {
+    FontId::proportional(11.0)
+}
+
 impl<'a> Axes<'a> {
     fn new(
         painter: &'a Painter,
@@ -73,24 +95,19 @@ impl<'a> Axes<'a> {
         plot: Rect,
         visible: Rect,
     ) -> Self {
-        let line = visuals
-            .widgets
-            .noninteractive
-            .fg_stroke
-            .color
-            .linear_multiply(0.85);
+        let line = axis_line_color(visuals);
         Self {
             painter,
-            visuals,
+            backdrop: Some(visuals),
             canvas,
             plot,
             visible,
             stroke: Stroke::new(1.5, line),
             secondary: Stroke::new(1.0, line.linear_multiply(0.5)),
             faint: Stroke::new(1.0, line.linear_multiply(0.3)),
-            grid: Stroke::new(1.0, line.linear_multiply(0.25)),
+            grid: grid_stroke(visuals),
             minor_grid: Stroke::new(1.0, line.linear_multiply(0.1)),
-            font: FontId::proportional(11.0),
+            font: tick_font(),
             title_font: FontId::proportional(12.0),
             text: visuals.text_color(),
             tick_len: 6.0,
@@ -161,7 +178,7 @@ impl<'a> Axes<'a> {
         }
         draw_x_ticks(
             self.painter,
-            self.visuals,
+            self.backdrop,
             ticks.as_slice(),
             visible.left(),
             visible.width(),
@@ -178,7 +195,7 @@ impl<'a> Axes<'a> {
         );
         draw_x_title(
             self.painter,
-            self.visuals,
+            self.backdrop,
             title,
             visible.left(),
             visible.right(),
@@ -225,7 +242,7 @@ impl<'a> Axes<'a> {
         }
         draw_y_ticks(
             self.painter,
-            self.visuals,
+            self.backdrop,
             ticks.as_slice(),
             visible.bottom(),
             visible.height(),

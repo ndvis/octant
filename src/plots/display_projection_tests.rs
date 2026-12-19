@@ -202,8 +202,14 @@ fn the_shader_draws_what_the_mirror_computes() {
             if k >= checked {
                 continue;
             }
-            // Longitudes at ±180 may come back on either side.
-            let lon_ok = near(lon, i[0]) || near(lon.abs(), std::f32::consts::PI);
+            // Longitudes at ±180 may come back on either side, and a point on
+            // the outline in or out of the world: f32 near the poles puts the
+            // longitude ~1e-4 past π on some GPUs (Windows CI).
+            let edge = near(i[0].abs(), std::f32::consts::PI);
+            if edge && iok == 0.0 {
+                continue;
+            }
+            let lon_ok = near(lon, i[0]) || (edge && near(lon.abs(), std::f32::consts::PI));
             assert!(
                 iok == 1.0 && lon_ok && near(lat, i[1]),
                 "{d:?} inverse {k}: {o:?} vs {i:?}"

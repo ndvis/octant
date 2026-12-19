@@ -108,7 +108,6 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::ProjectionEqualEarth => "Equal Earth",
         SettingsKey::ProjectionRobinson => "Robinson",
         SettingsKey::ProjectionMollweide => "Mollweide",
-        SettingsKey::ProjectionPresetNote => "Equal Earth, Robinson och Mollweide ritar ännu inga axlar.",
         SettingsKey::ProjectionFailed => "Datan kunde inte placeras i den här projektionen: den ritas som förut.",
         SettingsKey::Coastlines => "Kustlinjer",
         SettingsKey::CoastlinesHover => {
@@ -208,6 +207,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::AxisTicksHover => "Skalstreck på axlarna",
         SettingsKey::AxisGrid => "Rutnät",
         SettingsKey::AxisGridHover => "Rutnätslinjer över diagrammet",
+        SettingsKey::AxisGraticule => "Gradnät",
+        SettingsKey::AxisBackdrop => "Bakgrund",
+        SettingsKey::AxisBackdropHover => "En bakgrund bakom etiketter som ritas över diagrammet",
         SettingsKey::MinorRound => "Jämna värden",
         SettingsKey::MinorRoundHover => "Vid jämna värden mellan de märkta strecken",
         SettingsKey::MinorCells => "Celler",
