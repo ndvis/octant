@@ -1,8 +1,7 @@
-//! Displays typed in (`plans/PROJECTION_CHOICE_PLAN.md` phase 5): an EPSG code,
-//! proj string or WKT read through `crs::parse` and `crs::resolve`, the web's
-//! EPSG lookups waited for, the session's recent entries kept for the select.
-//! They draw through the CPU-composed mapping (`mapping.rs`), coastlines and
-//! graticule included.
+//! Displays typed in: an EPSG code, proj string or WKT read through
+//! `crs::parse` and `crs::resolve`, the web's EPSG lookups waited for, the
+//! session's recent entries kept for the select. They draw through the
+//! CPU-composed mapping (`mapping.rs`), coastlines and graticule included.
 
 use std::sync::Arc;
 

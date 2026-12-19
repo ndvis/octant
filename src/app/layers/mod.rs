@@ -4,6 +4,8 @@
 
 mod alignment;
 #[cfg(test)]
+mod alignment_level_tests;
+#[cfg(test)]
 mod alignment_tests;
 mod colorbar;
 mod data;

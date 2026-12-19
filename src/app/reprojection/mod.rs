@@ -1,6 +1,5 @@
 //! The base layer's heatmap drawn in lon/lat, where the coastlines are, when its
-//! data is in a projected CRS (`plans/REPROJECTION_PLAN.md`, phase 3), or in a
-//! preset display projection (`plans/PROJECTION_CHOICE_PLAN.md`, `mapping.rs`):
+//! data is in a projected CRS, or in a preset display projection (`mapping.rs`):
 //! the quad spans the data's box in the display and each fragment reads its
 //! cell through a table (`table.rs`, `quad.wgsl` `table_uv`), so values are
 //! never resampled.
@@ -9,8 +8,12 @@
 //! table of their own over the part of the quad they cover (`tile.rs`), their
 //! window on the plotted level's u/v found from the view (`data_window`).
 //!
-//! shortcut: base layer only (overlays and their tiles keep drawing on the base's
-//! quad), no `MatrixPyramid` (one huge level); overlays are phase 9.
+//! Overlays on the base's grid share its reprojection (`renderers.rs`
+//! `sync_overlay_reprojections`).
+//!
+//! shortcut: overlays on another lon/lat grid (`Alignment::Geo`) are not
+//! drawn, and no `MatrixPyramid` (one huge level): an overlay with one stays
+//! in the data's CRS over a reprojected base.
 
 mod coast;
 mod custom;
@@ -29,6 +32,8 @@ mod mapping;
 mod ortho;
 #[cfg(test)]
 mod ortho_tests;
+#[cfg(test)]
+mod overlay_tests;
 mod poll;
 mod renderers;
 mod table;
@@ -53,7 +58,10 @@ pub use graticule::Graticule;
 pub use mapping::Mapping;
 pub use ortho::OrthoCentre;
 pub(crate) use ortho::centre_of as orthographic_centre;
-pub(crate) use renderers::{coastline_for, heatmap_for, sphere_for};
+pub(crate) use renderers::{
+    coastline_for, drawn_reprojection, heatmap_for, release_draped_heights, reprojectable,
+    sphere_for,
+};
 pub use table::{DataEdges, DisplayTable};
 pub(crate) use tile::sync_detail_heatmap;
 
@@ -62,7 +70,8 @@ pub(crate) use tile::sync_detail_heatmap;
 const NODES: [usize; 2] = crate::data::crs::lut::SourceLut::NODES;
 /// shortcut: the browser builds the table on the UI thread (`spawn_background`
 /// runs inline there), so a quarter of the nodes (about 60 ms); build it in the
-/// data worker, at full size, with the zoomed-in tables of phase 5.
+/// data worker, at full size (the zoomed-in tables of `view.rs` are also
+/// built on the frame).
 #[cfg(target_arch = "wasm32")]
 const NODES: [usize; 2] = [512, 256];
 

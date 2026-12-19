@@ -123,9 +123,12 @@ fn axis_match(
         .dimension_names
         .get(odim)
         .map_or(name.as_str(), String::as_str);
+    // Coordinates of another length are another variable's or level's (the
+    // unscoped fallback of `get_dim_coords`): this one's have not arrived yet.
+    let own = |c: &&CoordValues| c.matches(len);
     match (
-        dim_coords(base, base_var, name),
-        dim_coords(overlay, overlay_var, overlay_name),
+        dim_coords(base, base_var, name).filter(own),
+        dim_coords(overlay, overlay_var, overlay_name).filter(own),
     ) {
         (Some(a), Some(b)) if coords_match(a, b, len) => AxisMatch::Same,
         (Some(_), Some(_)) => AxisMatch::Differs,
@@ -165,13 +168,16 @@ fn coords_match(a: &CoordValues, b: &CoordValues, len: usize) -> bool {
     })
 }
 
-/// The overlay's longitude and latitude extents, when both are numbers.
+/// The overlay's longitude and latitude extents, when both are numbers (its
+/// own coordinates: of its dimensions' lengths).
 fn geo_extent(overlay: &VariableSelection, var: &VariableInfo) -> Option<((f64, f64), (f64, f64))> {
     use crate::data::coordinates::naming::{is_spatial_x_name, is_spatial_y_name};
-    let meta = overlay.metadata.as_ref()?;
     let bounds = |is_axis: fn(&str) -> bool| {
-        let name = var.dimension_names.iter().find(|n| is_axis(n))?;
-        meta.get_coord_bounds_for_var(Some(&var.name), name)
+        let dim = var.dimension_names.iter().position(|n| is_axis(n))?;
+        let name = var.dimension_names.get(dim)?;
+        let len = usize::try_from(*var.shape.get(dim)?).ok()?;
+        let coords = dim_coords(overlay, var, name).filter(|c| c.matches(len))?;
+        coords.range_bounds(0, len.checked_sub(1)?, len)
     };
     Some((bounds(is_spatial_x_name)?, bounds(is_spatial_y_name)?))
 }

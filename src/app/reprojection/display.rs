@@ -1,7 +1,6 @@
-//! What 2D plots of georeferenced data are drawn in (`plans/PROJECTION_CHOICE_PLAN.md`):
-//! the data's own CRS, lon/lat, a preset projection, or one typed in (`custom.rs`).
-//! The sphere always places data through its CRS when known: the globe is its
-//! own display.
+//! What 2D plots of georeferenced data are drawn in: the data's own CRS,
+//! lon/lat, a preset projection, or one typed in (`custom.rs`). The sphere
+//! always places data through its CRS when known: the globe is its own display.
 
 use std::sync::{Arc, LazyLock};
 
@@ -136,11 +135,12 @@ impl OctantApp {
         if let Some(crs) = self.projected_crs(plot_type) {
             return Some((Arc::clone(&crs.proj4), false));
         }
-        // shortcut: overlays keep the plain quad (`mod.rs`), so lon/lat data with
-        // one drawn stays in lon/lat; offer presets with them once overlays follow.
-        let overlaid = self.layers.overlays().iter().any(|l| l.is_drawn());
+        // shortcut: an overlay with a pyramid keeps the plain quad (`mod.rs`),
+        // so lon/lat data with one drawn stays in lon/lat.
+        let pyramid_over =
+            (self.layers.overlays().iter()).any(|l| l.is_drawn() && !super::reprojectable(&l.data));
         let lon_lat = plot_type == PlotType::Heatmap && self.plot_is_geographic();
-        if !lon_lat || overlaid || !self.drawable_grid() {
+        if !lon_lat || pyramid_over || !self.drawable_grid() {
             return None;
         }
         match self
@@ -172,7 +172,7 @@ impl OctantApp {
     /// `MatrixPyramid`, not OME) on a regular grid.
     fn drawable_grid(&self) -> bool {
         let base = &self.layers.base;
-        let one_level = base.data.pyramid.is_none() && !self.is_ome_dataset();
+        let one_level = super::reprojectable(&base.data) && !self.is_ome_dataset();
         let regular = (base.data.matrix.as_ref()).is_some_and(|m| m.grid.render_coord_mode() <= 1);
         one_level && regular
     }

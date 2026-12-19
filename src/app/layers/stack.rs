@@ -88,6 +88,11 @@ impl LayerStack {
         self.overlays.iter().map(Layer::id).collect()
     }
 
+    /// The base layer and the overlays (mutably) together.
+    pub fn base_and_overlays_mut(&mut self) -> (&Layer, &mut [Layer]) {
+        (&self.base, &mut self.overlays)
+    }
+
     /// The layer `id`, while it exists.
     pub fn get(&self, id: LayerId) -> Option<&Layer> {
         self.iter().find(|layer| layer.id() == id)

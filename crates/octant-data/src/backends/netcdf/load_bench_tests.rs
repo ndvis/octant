@@ -1,5 +1,5 @@
 //! How fast each reader reads the windows the app asks of a `t2m(time,
-//! latitude, longitude)` file (`plans/NETCDF_LOAD_PLAN.md` phase 0), timed
+//! latitude, longitude)` file, timed
 //! by hand on the git-ignored files in `dev/test-data`:
 //! `cargo test -j 1 --release --lib netcdf_load_timed -- --ignored --nocapture`.
 //! `OCTANT_BENCH_WHOLE=1` also reads the whole variable (1.5 GB, slow).

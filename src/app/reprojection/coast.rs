@@ -1,8 +1,8 @@
-//! The 2D coastlines in the display a heatmap is drawn in
-//! (`plans/PROJECTION_CHOICE_PLAN.md` phases 3 and 3b): a GPU display projects
-//! the lon/lat polylines in the vertex shader (`coastline.wgsl`); any other
-//! display gets them projected here on the CPU, cut where it tears them apart,
-//! cached per display and level of detail. Every display gets coastlines.
+//! The 2D coastlines in the display a heatmap is drawn in: a GPU display
+//! projects the lon/lat polylines in the vertex shader (`coastline.wgsl`); any
+//! other display gets them projected here on the CPU, cut where it tears them
+//! apart, cached per display and level of detail. Every display gets
+//! coastlines.
 
 use std::sync::Arc;
 

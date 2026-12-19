@@ -1,7 +1,6 @@
-//! The orthographic display (`plans/PROJECTION_CHOICE_PLAN.md` phase 6): the
-//! hemisphere around a centre, drawn by `display.wgsl`. Panning turns it by the
-//! angles the pan spans and the pan goes back to zero, so dragging spins the
-//! globe; the table is kept and only
+//! The orthographic display: the hemisphere around a centre, drawn by
+//! `display.wgsl`. Panning turns it by the angles the pan spans and the pan
+//! goes back to zero, so dragging spins the globe; the table is kept and only
 //! the quad's display changes (`with_display`, `switch_base_display`).
 
 use std::borrow::Cow;
