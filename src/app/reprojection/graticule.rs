@@ -113,7 +113,7 @@ pub struct Graticule {
     renderer: Option<Arc<CoastlineRenderer>>,
     /// The lines the renderer holds, and the display they were projected
     /// into on the CPU (`None`: lon/lat, projected by the GPU or not at all).
-    shown: Option<(GraticuleKey, Option<&'static str>)>,
+    shown: Option<(GraticuleKey, Option<Arc<str>>)>,
     /// This frame's visible key, set by `paint_graticule` before the labels
     /// (`draw_canvas_axes`) read it.
     pub(super) visible: Option<GraticuleKey>,
@@ -190,9 +190,10 @@ impl OctantApp {
         let rs = self.wgpu_render_state.as_ref()?;
         let r = self.layers.base.data.reprojection.ready.as_deref()?;
         let composed = r.mapping.composed();
-        let projected = composed.then_some(r.key.display).flatten();
+        let projected = r.key.display.as_ref().filter(|_| composed);
         let state = &mut self.graticule;
-        if state.shown == Some((key, projected))
+        let same = state.shown.as_ref();
+        if same.is_some_and(|(k, d)| *k == key && d.as_ref() == projected)
             && let Some(renderer) = &state.renderer
         {
             return Some(Arc::clone(renderer));
@@ -210,7 +211,7 @@ impl OctantApp {
             Arc::new(CoastlineRenderer::new(&rs.device, rs.target_format, &[]))
         });
         renderer.swap_line_list(&rs.device, &rs.queue, &line);
-        state.shown = Some((key, projected));
+        state.shown = Some((key, projected.cloned()));
         Some(Arc::clone(renderer))
     }
 }

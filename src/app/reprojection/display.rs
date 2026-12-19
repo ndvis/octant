@@ -1,8 +1,9 @@
 //! What 2D plots of georeferenced data are drawn in (`plans/PROJECTION_CHOICE_PLAN.md`):
-//! the data's own CRS, lon/lat, or a preset projection. The sphere always
-//! places data through its CRS when known: the globe is its own display.
+//! the data's own CRS, lon/lat, a preset projection, or one typed in (`custom.rs`).
+//! The sphere always places data through its CRS when known: the globe is its
+//! own display.
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use super::DataEdges;
 use crate::app::OctantApp;
@@ -12,7 +13,7 @@ use crate::data::crs::{Resolution, resolve};
 use crate::plots::PlotType;
 
 /// What 2D plots are drawn in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum DisplayProjection {
     /// The data's own grid and units: no reprojection.
     Native,
@@ -22,10 +23,28 @@ pub enum DisplayProjection {
     EqualEarth,
     Robinson,
     Mollweide,
+    /// A CRS typed in Settings or given by a share link, composed on the CPU.
+    Custom(CustomDisplay),
 }
 
+/// A typed-in display: what was typed, and the proj string it resolved to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CustomDisplay {
+    pub input: Arc<str>,
+    pub proj4: Arc<str>,
+}
+
+/// The presets' proj strings, made once so keys share them without allocating.
+static PRESETS: LazyLock<[Arc<str>; 3]> = LazyLock::new(|| {
+    [
+        "+proj=eqearth +datum=WGS84 +units=m +no_defs".into(),
+        "+proj=robin +datum=WGS84 +units=m +no_defs".into(),
+        "+proj=moll +datum=WGS84 +units=m +no_defs".into(),
+    ]
+});
+
 impl DisplayProjection {
-    /// Every choice, in the order the Settings select lists them.
+    /// Every preset choice, in the order the Settings select lists them.
     pub const ALL: [Self; 5] = [
         Self::Native,
         Self::LonLat,
@@ -34,28 +53,45 @@ impl DisplayProjection {
         Self::Mollweide,
     ];
 
-    /// Its name in share links (`proj=`) and actions.
-    pub fn id(self) -> &'static str {
+    /// Its name in share links (`proj=`) and actions: what was typed for a custom one.
+    pub fn id(&self) -> &str {
         match self {
             Self::Native => "native",
             Self::LonLat => "lonlat",
             Self::EqualEarth => "equalearth",
             Self::Robinson => "robinson",
             Self::Mollweide => "mollweide",
+            Self::Custom(c) => &c.input,
         }
     }
 
     /// The proj string of a display other than the data's CRS and lon/lat.
-    pub fn proj4(self) -> Option<&'static str> {
+    pub fn proj4(&self) -> Option<Arc<str>> {
         match self {
-            Self::Native | Self::LonLat => None,
-            Self::EqualEarth => Some("+proj=eqearth +datum=WGS84 +units=m +no_defs"),
-            Self::Robinson => Some("+proj=robin +datum=WGS84 +units=m +no_defs"),
-            Self::Mollweide => Some("+proj=moll +datum=WGS84 +units=m +no_defs"),
+            Self::Custom(c) => Some(Arc::clone(&c.proj4)),
+            preset => preset.preset_proj4().map(Arc::clone),
         }
     }
 
-    /// The choice named `id` (any case); `None` for no known one.
+    /// A preset's shared proj string; `None` for any other choice.
+    fn preset_proj4(&self) -> Option<&'static Arc<str>> {
+        let [equal_earth, robinson, mollweide] = &*PRESETS;
+        match self {
+            Self::EqualEarth => Some(equal_earth),
+            Self::Robinson => Some(robinson),
+            Self::Mollweide => Some(mollweide),
+            Self::Native | Self::LonLat | Self::Custom(_) => None,
+        }
+    }
+
+    /// The preset whose proj string is `proj4`; `None` for a typed-in one.
+    pub fn preset_of(proj4: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|d| d.preset_proj4().is_some_and(|p| **p == *proj4))
+    }
+
+    /// The preset named `id` (any case); `None` for no known one.
     pub fn from_id(id: &str) -> Option<Self> {
         let id = id.trim();
         Self::ALL
@@ -65,12 +101,12 @@ impl DisplayProjection {
 
     /// Whether a `plot_type` plot is drawn through its data's CRS: for projected
     /// data the sphere always and a heatmap unless the choice is the data's own
-    /// CRS; for lon/lat data (`geographic`) a heatmap under a preset only.
-    pub fn reprojects(self, plot_type: PlotType, geographic: bool) -> bool {
+    /// CRS; for lon/lat data (`geographic`) a heatmap under another display only.
+    pub fn reprojects(&self, plot_type: PlotType, geographic: bool) -> bool {
         match (plot_type, geographic) {
             (PlotType::Sphere, geographic) => !geographic,
-            (_, false) => self != Self::Native,
-            (_, true) => self.proj4().is_some(),
+            (_, false) => *self != Self::Native,
+            (_, true) => !matches!(self, Self::Native | Self::LonLat),
         }
     }
 }
@@ -78,7 +114,7 @@ impl DisplayProjection {
 /// Lon/lat of data without a CRS.
 pub(super) const WGS84_PROJ4: &str = "+proj=longlat +datum=WGS84 +no_defs";
 /// [`WGS84_PROJ4`], one copy cloned each frame.
-static WGS84: std::sync::LazyLock<Arc<str>> = std::sync::LazyLock::new(|| Arc::from(WGS84_PROJ4));
+static WGS84: LazyLock<Arc<str>> = LazyLock::new(|| Arc::from(WGS84_PROJ4));
 
 impl OctantApp {
     /// Whether the Projection choice changes a `plot_type` plot (Settings, links).

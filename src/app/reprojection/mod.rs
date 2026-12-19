@@ -13,6 +13,9 @@
 //! quad), no `MatrixPyramid` (one huge level); overlays are phase 9.
 
 mod coast;
+mod custom;
+#[cfg(test)]
+mod custom_tests;
 mod display;
 #[cfg(test)]
 mod display_switch_tests;
@@ -37,6 +40,9 @@ use std::sync::{Arc, mpsc};
 use crate::data::crs::lut::GeoBounds;
 
 pub use coast::DisplayCoastlines;
+pub use custom::{ProjectionInput, Refusal};
+#[cfg(test)]
+pub use display::CustomDisplay;
 pub use display::DisplayProjection;
 pub use globe::GlobeTable;
 pub use graticule::Graticule;
@@ -63,7 +69,7 @@ const WINDOW_SAMPLES: usize = 17;
 pub struct ReprojectionKey {
     pub proj4: Arc<str>,
     pub edges: DataEdges,
-    pub display: Option<&'static str>,
+    pub display: Option<Arc<str>>,
     /// Whether the data's CRS is lon/lat (only drawn under a display).
     pub geographic: bool,
 }

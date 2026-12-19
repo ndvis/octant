@@ -159,6 +159,10 @@ pub(super) fn failure_notice(failure: &Failure) -> Option<Notice> {
             ),
             reason.clone(),
         ),
+        Failure::ProjectionRefused { value, refusal } => (
+            refusal.headline().to_string(),
+            refusal.detail().unwrap_or(value).to_string(),
+        ),
         Failure::NothingToAnimate => (
             tr(PlaybackKey::VoiceNothingToAnimate).to_string(),
             String::new(),

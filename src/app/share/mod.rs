@@ -41,6 +41,8 @@ mod points;
 #[cfg(test)]
 mod points_tests;
 #[cfg(test)]
+mod projection_tests;
+#[cfg(test)]
 mod step_tests;
 mod style;
 #[cfg(test)]
@@ -191,12 +193,17 @@ fn look_actions(pairs: &[(String, String)]) -> Vec<AppAction> {
     actions.extend(style::style_action(|key| last(key).cloned()));
     actions.extend(coastlines::coastlines_action(text("coastlines")));
     // Links carry a view only where nothing is reprojected (`view_value`); a
-    // preset's table is built after the view would apply.
-    let preset = DisplayProjection::from_id(projection(pairs)).is_some_and(|p| p.proj4().is_some());
-    if let Some(view) = last("view")
-        .filter(|_| !preset)
-        .and_then(|v| view_action(v))
-    {
+    // display's table (preset or typed in) is built after the view would apply.
+    let proj = projection(pairs);
+    let plain = match DisplayProjection::from_id(proj) {
+        Some(display) => matches!(
+            display,
+            DisplayProjection::Native | DisplayProjection::LonLat
+        ),
+        // A value naming no CRS leaves the plot as it is.
+        None => crate::data::crs::parse(proj).is_none(),
+    };
+    if let Some(view) = last("view").filter(|_| plain).and_then(|v| view_action(v)) {
         actions.push(view);
     }
     if let Some(camera) = last("camera").and_then(|c| camera_action(c)) {

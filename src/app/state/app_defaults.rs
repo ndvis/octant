@@ -53,6 +53,7 @@ impl Default for OctantApp {
 
             show_coastlines: false,
             display_projection: Default::default(),
+            projection_input: Default::default(),
             coastline_color: None,
             coastline_renderer: None,
             coastline_2d: Default::default(),

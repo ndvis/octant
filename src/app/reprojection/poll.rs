@@ -5,7 +5,7 @@ use std::sync::{Arc, mpsc};
 
 use eframe::egui_wgpu::RenderState;
 
-use super::{DataEdges, NODES, Reprojection, ReprojectionKey, ReprojectionSlot};
+use super::{DataEdges, DisplayProjection, NODES, Reprojection, ReprojectionKey, ReprojectionSlot};
 use crate::app::OctantApp;
 use crate::data::MatrixData;
 use crate::plots::{Coastline3DRenderer, CoastlineLod, HeatmapRenderer, PlotType, SphereRenderer};
@@ -27,6 +27,7 @@ impl OctantApp {
     /// building a new one, takes one that arrived, or drops one no longer wanted,
     /// rebuilding the heatmap renderer when the one it draws through changes.
     pub(crate) fn poll_reprojection(&mut self, ctx: &egui::Context, plot_type: PlotType) {
+        self.poll_custom_projection();
         let wanted = self.wanted_reprojection(plot_type);
         let slot = &mut self.layers.base.data.reprojection;
         let current = slot.ready.as_ref().map(|r| &r.key);
@@ -155,9 +156,18 @@ pub(super) fn advance(
         None => {
             // Once per key: a failed key is never built again.
             use crate::i18n::{SettingsKey as K, tr};
+            use crate::ui::toast::{Severity, report};
             log::debug!("No lon/lat for the data in {}", key.proj4);
-            let severity = crate::ui::toast::Severity::Warning;
-            crate::ui::toast::report(severity, tr(K::SectionProjection), tr(K::ProjectionFailed));
+            let typed =
+                (key.display.as_deref()).filter(|d| DisplayProjection::preset_of(d).is_none());
+            match typed {
+                Some(typed) => report(Severity::Warning, tr(K::ProjectionCustomFailed), typed),
+                None => report(
+                    Severity::Warning,
+                    tr(K::SectionProjection),
+                    tr(K::ProjectionFailed),
+                ),
+            }
             slot.failed = Some(key);
         }
     }

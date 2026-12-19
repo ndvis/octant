@@ -16,6 +16,7 @@ pub mod lut;
 mod lut_tests;
 #[cfg(test)]
 mod network_tests;
+mod parse;
 pub mod projection;
 mod resolve;
 #[cfg(test)]
@@ -23,6 +24,7 @@ mod tests;
 #[cfg(test)]
 mod zarr_tests;
 
+pub use parse::{is_wkt, parse};
 #[cfg(target_arch = "wasm32")]
 pub use resolve::set_wake;
 pub use resolve::{Crs, Resolution, resolve};
@@ -32,6 +34,7 @@ use std::sync::Arc;
 
 use crate::coordinates::naming::contains_ascii_case_insensitive;
 use crate::metadata::{DatasetMetadata, VariableInfo};
+use parse::{epsg_code, wkt_ref};
 
 /// What a variable's metadata says its CRS is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -62,7 +65,7 @@ pub fn discover(attrs: &HashMap<String, String>, dims: &[String]) -> Option<CrsR
         .iter()
         .find_map(|k| attrs.get(*k).filter(|w| is_wkt(w)));
     if let Some(wkt) = wkt {
-        return Some(wkt_epsg(wkt).map_or_else(|| CrsRef::Wkt(wkt.as_str().into()), CrsRef::Epsg));
+        return Some(wkt_ref(wkt));
     }
     if let Some(proj4) = attrs.get(PROJ4_KEY).filter(|p| p.contains("+proj=")) {
         return Some(CrsRef::Proj4(proj4.as_str().into()));
@@ -72,43 +75,6 @@ pub fn discover(attrs: &HashMap<String, String>, dims: &[String]) -> Option<CrsR
             .any(|d| contains_ascii_case_insensitive(d, part))
     };
     (named("lon") && named("lat")).then_some(CrsRef::Geographic)
-}
-
-/// The EPSG code in `text`: `EPSG:n`, a bare `n`, or an OGC URL ending in
-/// `/EPSG/0/n`.
-fn epsg_code(text: &str) -> Option<u32> {
-    let text = text.trim();
-    let code = text
-        .rsplit_once("EPSG/0/")
-        .map(|(_, c)| c)
-        .or_else(|| text.strip_prefix("EPSG:"))
-        .or_else(|| text.strip_prefix("epsg:"))
-        .unwrap_or(text);
-    code.trim_end_matches('/').parse().ok()
-}
-
-/// The EPSG code a WKT gives its whole CRS: its last `AUTHORITY["EPSG","n"]`
-/// (WKT1) or `ID["EPSG",n]` (WKT2), when that sits directly in the outermost
-/// brackets (the ones inside name its datum, units and so on).
-fn wkt_epsg(wkt: &str) -> Option<u32> {
-    let at = ["AUTHORITY[\"EPSG\",", "ID[\"EPSG\","]
-        .iter()
-        .filter_map(|tag| wkt.rfind(tag).map(|i| (i, i + tag.len())))
-        .max()?;
-    let depth = wkt[..at.0].chars().fold(0i32, |d, c| match c {
-        '[' => d + 1,
-        ']' => d - 1,
-        _ => d,
-    });
-    let digits = wkt[at.1..].trim_start_matches('"');
-    let end = digits.find(|c: char| !c.is_ascii_digit())?;
-    (depth == 1).then(|| digits[..end].parse().ok()).flatten()
-}
-
-fn is_wkt(text: &str) -> bool {
-    text.trim_start()
-        .starts_with(|c: char| c.is_ascii_uppercase())
-        && text.contains('[')
 }
 
 /// The name a WKT gives its CRS: the first quoted string (`PROJCS["WGS 84 /
