@@ -9,8 +9,8 @@ use std::path::PathBuf;
 /// Shows the floating modal dialog for saving and exporting the canvas/figure.
 pub fn show_export_modal(app: &mut OctantApp, ctx: &egui::Context) {
     let window_id = egui::Id::unique("export_modal_window");
-    let opened = windows::follow_window(ctx, window_id, app.show_export_modal);
-    if !app.show_export_modal {
+    let opened = windows::follow_window(ctx, window_id, app.export.show_export_modal);
+    if !app.export.show_export_modal {
         return;
     }
 
@@ -40,18 +40,18 @@ pub fn show_export_modal(app: &mut OctantApp, ctx: &egui::Context) {
             ui.label(egui::RichText::new(tr(ExportKey::FormatHeading)).strong());
             ui.horizontal_wrapped(|ui| {
                 for format in ExportFormat::ALL {
-                    let is_selected = app.export_settings.format == format;
+                    let is_selected = app.export.export_settings.format == format;
                     if ui.selectable_label(is_selected, format.label()).clicked() {
-                        app.export_settings.format = format;
+                        app.export.export_settings.format = format;
                     }
                 }
             });
 
-            if app.export_settings.format == ExportFormat::Jpeg {
+            if app.export.export_settings.format == ExportFormat::Jpeg {
                 ui.horizontal(|ui| {
                     ui.label(tr(ExportKey::JpegQuality));
                     ui.add(
-                        egui::Slider::new(&mut app.export_settings.jpeg_quality, 10..=100)
+                        egui::Slider::new(&mut app.export.export_settings.jpeg_quality, 10..=100)
                             .localized()
                             .suffix("%"),
                     );
@@ -59,17 +59,17 @@ pub fn show_export_modal(app: &mut OctantApp, ctx: &egui::Context) {
             }
 
             ui.checkbox(
-                &mut app.export_settings.color_profile.display_p3,
+                &mut app.export.export_settings.color_profile.display_p3,
                 tr(ExportKey::DisplayP3),
             )
             .on_hover_text(tr(ExportKey::DisplayP3Hover));
 
-            if app.export_settings.color_profile.display_p3 {
+            if app.export.export_settings.color_profile.display_p3 {
                 ui.horizontal(|ui| {
                     ui.label(tr(ExportKey::Gamma));
                     ui.add(
                         egui::Slider::new(
-                            &mut app.export_settings.color_profile.gamma,
+                            &mut app.export.export_settings.color_profile.gamma,
                             MIN_DISPLAY_P3_GAMMA..=MAX_DISPLAY_P3_GAMMA,
                         )
                         .step_by(0.05)
@@ -85,28 +85,28 @@ pub fn show_export_modal(app: &mut OctantApp, ctx: &egui::Context) {
             ui.label(egui::RichText::new(tr(ExportKey::AreaHeading)).strong());
             ui.horizontal(|ui| {
                 ui.radio_value(
-                    &mut app.export_settings.target,
+                    &mut app.export.export_settings.target,
                     ExportTarget::FullCanvas,
                     tr(ExportKey::FullCanvas),
                 );
                 ui.radio_value(
-                    &mut app.export_settings.target,
+                    &mut app.export.export_settings.target,
                     ExportTarget::RoiCrop,
                     tr(ExportKey::FramedRoi),
                 );
             });
 
-            if app.export_settings.target == ExportTarget::RoiCrop {
+            if app.export.export_settings.target == ExportTarget::RoiCrop {
                 ui.horizontal(|ui| {
                     if ui
-                        .button(if app.show_crop_overlay {
+                        .button(if app.export.show_crop_overlay {
                             tr(ExportKey::HideGuides)
                         } else {
                             tr(ExportKey::ShowGuides)
                         })
                         .clicked()
                     {
-                        app.show_crop_overlay = !app.show_crop_overlay;
+                        app.export.show_crop_overlay = !app.export.show_crop_overlay;
                     }
                 });
             }
@@ -117,21 +117,23 @@ pub fn show_export_modal(app: &mut OctantApp, ctx: &egui::Context) {
             ui.label(egui::RichText::new(tr(ExportKey::DestinationHeading)).strong());
             ui.horizontal(|ui| {
                 ui.label(tr(ExportKey::Folder));
-                ui.text_edit_singleline(&mut app.export_settings.export_dir);
+                ui.text_edit_singleline(&mut app.export.export_settings.export_dir);
             });
 
             let var_name = app
                 .effective_variable_info()
                 .map(|v| v.name.as_str())
                 .unwrap_or("plot");
-            let default_name =
-                crate::export::generate_export_filename(var_name, app.export_settings.format);
+            let default_name = crate::export::generate_export_filename(
+                var_name,
+                app.export.export_settings.format,
+            );
 
             let mut preview = [0; 1024];
             let preview = crate::i18n::fill(
                 &mut preview,
                 tr(ExportKey::Preview),
-                &[&app.export_settings.export_dir, &default_name],
+                &[&app.export.export_settings.export_dir, &default_name],
             );
             ui.label(egui::RichText::new(preview).small().weak());
 
@@ -145,10 +147,10 @@ pub fn show_export_modal(app: &mut OctantApp, ctx: &egui::Context) {
                     .clicked()
                 {
                     let out_path = crate::export::resolve_export_path(
-                        &app.export_settings.export_dir,
+                        &app.export.export_settings.export_dir,
                         &default_name,
                     );
-                    app.request_canvas_export(out_path, false);
+                    app.export.request(out_path, false);
                     should_close = true;
                 }
 
@@ -157,7 +159,7 @@ pub fn show_export_modal(app: &mut OctantApp, ctx: &egui::Context) {
                     .on_hover_text(tr(ExportKey::CopyToClipboardHover))
                     .clicked()
                 {
-                    app.request_canvas_export(PathBuf::new(), true);
+                    app.export.request(PathBuf::new(), true);
                     should_close = true;
                 }
 
@@ -169,6 +171,6 @@ pub fn show_export_modal(app: &mut OctantApp, ctx: &egui::Context) {
 
     let dismissed = window.is_some_and(|w| windows::dismissed(ctx, w.response.rect));
     if should_close || dismissed {
-        app.show_export_modal = false;
+        app.export.show_export_modal = false;
     }
 }

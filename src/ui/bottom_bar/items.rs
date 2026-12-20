@@ -59,7 +59,7 @@ fn button<'a>(
                 .shortcut(Action::ToggleLoop)
         }),
         Item::Crop => labelled(Icon::Scissors, tr(K::Crop)).map(|b| {
-            b.toggled(app.show_crop_overlay)
+            b.toggled(app.export.show_crop_overlay)
                 .hover(tr(K::CropHover))
                 .shortcut(Action::ToggleCrop)
         }),
@@ -196,8 +196,8 @@ fn on_click(item: Item, response: &egui::Response, app: &mut OctantApp) {
         Item::Last => app.step_last(),
         Item::PlayPause => app.toggle_playback(),
         Item::Loop => app.playback.loop_playback = !app.playback.loop_playback,
-        Item::Crop => app.show_crop_overlay = !app.show_crop_overlay,
-        Item::Save => app.show_export_modal = true,
+        Item::Crop => app.export.show_crop_overlay = !app.export.show_crop_overlay,
+        Item::Save => app.export.show_export_modal = true,
         Item::Fps | Item::DateInfo | Item::StartBadge | Item::StepSize | Item::EndBadge => {}
     }
 }

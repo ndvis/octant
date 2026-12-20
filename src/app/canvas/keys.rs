@@ -111,8 +111,8 @@ fn arrow(
     probing: bool,
 ) -> bool {
     let controller = controller_for(plot_type);
-    if app.show_crop_overlay {
-        crate::ui::crop_overlay::keys::nudge(&mut app.roi_crop_box, direction, alt, rect);
+    if app.export.show_crop_overlay {
+        crate::ui::crop_overlay::keys::nudge(&mut app.export.roi_crop_box, direction, alt, rect);
         false
     } else if probing {
         let step = probe_step(app, rect, plot_type) * if alt { FAST } else { 1.0 };

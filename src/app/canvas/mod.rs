@@ -38,7 +38,7 @@ pub fn render_canvas(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
     app.nav.limit_heatmap_zoom(max_zoom);
 
     // Check screenshot / export requests requiring the canvas rect
-    if let Some(ref mut req) = app.pending_export
+    if let Some(ref mut req) = app.export.pending_export
         && req.canvas_rect_in_points == egui::Rect::NOTHING
     {
         req.canvas_rect_in_points = canvas_rect;
@@ -127,7 +127,7 @@ pub fn render_canvas(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
     crate::ui::compass::draw_compass(app, ui, &response, canvas_rect, canvas_plot_type);
 
     // Render high-performance Hover Pixel Info Tooltip & Canvas Reticle (suppressed during export capture)
-    if app.pending_export.is_none() {
+    if app.export.pending_export.is_none() {
         // Not over the slicer's handles or compass, which the card would cover.
         if !crate::ui::slice_gizmo::is_hovered(ui, &response)
             && !crate::ui::compass::is_hovered(app, ui, &response, canvas_rect, canvas_plot_type)

@@ -145,6 +145,6 @@ fn single_keys_stay_out_of_text_fields() {
         );
     }
     assert_eq!(app.layout.variable_search, "c ds");
-    assert!(!app.show_crop_overlay && !app.playback.is_playing);
+    assert!(!app.export.show_crop_overlay && !app.playback.is_playing);
     assert!(!app.layout.show_dataset_panel && !app.layout.show_settings_panel);
 }

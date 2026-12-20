@@ -52,7 +52,7 @@ fn controls_show_only_while_the_panel_is_hovered() {
 fn controls_hide_during_export() {
     let mut app = OctantApp::default();
     let mut h = harness(&mut app);
-    app.pending_export = Some(crate::export::PendingExportRequest {
+    app.export.pending_export = Some(crate::export::PendingExportRequest {
         format: Default::default(),
         target: Default::default(),
         roi: Default::default(),

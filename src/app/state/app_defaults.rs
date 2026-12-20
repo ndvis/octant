@@ -39,12 +39,7 @@ impl Default for OctantApp {
 
             enable_pyramid_resampling: false,
             pyramid_aggregation_op: crate::data::AggregationOp::default(),
-            export_settings: crate::export::ExportSettings::default(),
-            show_export_modal: false,
-            show_crop_overlay: false,
-            roi_crop_box: crate::export::RoiCropBox::default(),
-            pending_export: None,
-            export_flash_timer: None,
+            export: super::ExportState::default(),
             toasts: crate::ui::toast::Toasts::default(),
             voice: crate::ui::voice_bar::VoiceBar::default(),
             commands: Default::default(),

@@ -84,8 +84,8 @@ pub fn dispatch(app: &mut OctantApp, ctx: &Context, plot_shown: bool) {
 fn run(app: &mut OctantApp, ctx: &Context, gate: Gate, action: Action) {
     match action {
         Action::QuickSave => app.quick_save_canvas(),
-        Action::ExportDialog => app.show_export_modal = true,
-        Action::ToggleCrop => app.show_crop_overlay = !app.show_crop_overlay,
+        Action::ExportDialog => app.export.show_export_modal = true,
+        Action::ToggleCrop => app.export.show_crop_overlay = !app.export.show_crop_overlay,
         Action::GoToPanel(panel) => crate::ui::chrome::go_to_panel(app, ctx, panel),
         Action::GoToColorbar => {
             if !app.hero_shown() {

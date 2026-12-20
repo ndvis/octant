@@ -82,7 +82,7 @@ pub fn show(
     );
     let focused = focus::in_area(ctx, layer.id);
     let shown = dragging || color_open || info_open || focused || touch_revealed(ui, id, panel);
-    if app.pending_export.is_some() || !(shown || ui.rect_contains_pointer(panel)) {
+    if app.export.pending_export.is_some() || !(shown || ui.rect_contains_pointer(panel)) {
         return;
     }
     let cog = ToolbarButton::new(Icon::Settings, tr(K::ColorSettingsHover))

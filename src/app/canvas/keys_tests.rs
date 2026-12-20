@@ -111,13 +111,11 @@ fn the_probe_takes_the_arrows_until_escape() {
 
 #[test]
 fn arrows_move_the_crop_box_and_shift_resizes_it() {
-    let mut app = OctantApp {
-        show_crop_overlay: true,
-        ..Default::default()
-    };
-    let start = app.roi_crop_box;
+    let mut app = OctantApp::default();
+    app.export.show_crop_overlay = true;
+    let start = app.export.roi_crop_box;
     press(&mut app, PlotType::Heatmap, &[(Key::ArrowRight, NONE)]);
-    let moved = app.roi_crop_box;
+    let moved = app.export.roi_crop_box;
     assert!(moved.u_min > start.u_min);
     assert!((moved.u_max - moved.u_min - (start.u_max - start.u_min)).abs() < 1e-5);
     press(
@@ -125,8 +123,8 @@ fn arrows_move_the_crop_box_and_shift_resizes_it() {
         PlotType::Heatmap,
         &[(Key::ArrowRight, Modifiers::SHIFT)],
     );
-    assert_eq!(app.roi_crop_box.u_min, moved.u_min);
-    assert!(app.roi_crop_box.u_max > moved.u_max);
+    assert_eq!(app.export.roi_crop_box.u_min, moved.u_min);
+    assert!(app.export.roi_crop_box.u_max > moved.u_max);
     assert_eq!(app.nav.heatmap_pan, Vec2::ZERO);
 }
 

@@ -10,7 +10,7 @@ pub fn draw_canvas_overlays(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect:
 }
 
 fn draw_flash_overlay(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::Rect) {
-    let Some(flash_start) = app.export_flash_timer else {
+    let Some(flash_start) = app.export.export_flash_timer else {
         return;
     };
 
@@ -19,15 +19,15 @@ fn draw_flash_overlay(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui:
     if elapsed < duration {
         let progress = (elapsed / duration).clamp(0.0, 1.0);
         let alpha = ((1.0 - progress) * 120.0) as u8;
-        let flash_rect = if app.show_crop_overlay {
+        let flash_rect = if app.export.show_crop_overlay {
             egui::Rect::from_min_max(
                 egui::pos2(
-                    canvas_rect.left() + app.roi_crop_box.u_min * canvas_rect.width(),
-                    canvas_rect.top() + app.roi_crop_box.v_min * canvas_rect.height(),
+                    canvas_rect.left() + app.export.roi_crop_box.u_min * canvas_rect.width(),
+                    canvas_rect.top() + app.export.roi_crop_box.v_min * canvas_rect.height(),
                 ),
                 egui::pos2(
-                    canvas_rect.left() + app.roi_crop_box.u_max * canvas_rect.width(),
-                    canvas_rect.top() + app.roi_crop_box.v_max * canvas_rect.height(),
+                    canvas_rect.left() + app.export.roi_crop_box.u_max * canvas_rect.width(),
+                    canvas_rect.top() + app.export.roi_crop_box.v_max * canvas_rect.height(),
                 ),
             )
         } else {
@@ -52,19 +52,19 @@ fn draw_flash_overlay(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui:
         );
         ui.ctx().request_repaint();
     } else {
-        app.export_flash_timer = None;
+        app.export.export_flash_timer = None;
     }
 }
 
 fn draw_crop_overlay(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::Rect) {
-    if app.show_crop_overlay
-        && app.pending_export.is_none()
+    if app.export.show_crop_overlay
+        && app.export.pending_export.is_none()
         && let Some(crate::ui::crop_overlay::CropOverlayAction::Save) =
             crate::ui::crop_overlay::show_crop_overlay(
                 ui,
                 canvas_rect,
-                &mut app.roi_crop_box,
-                &mut app.show_crop_overlay,
+                &mut app.export.roi_crop_box,
+                &mut app.export.show_crop_overlay,
             )
     {
         app.quick_save_canvas();
@@ -74,7 +74,7 @@ fn draw_crop_overlay(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
 fn draw_drag_hover_cue(app: &OctantApp, ui: &mut egui::Ui, canvas_rect: egui::Rect) {
     let ctx = ui.ctx();
     let is_drag_hovering = ctx.input(|i| !i.raw.hovered_files.is_empty());
-    if !is_drag_hovering || app.pending_export.is_some() {
+    if !is_drag_hovering || app.export.pending_export.is_some() {
         return;
     }
 

@@ -85,8 +85,8 @@ fn a_color_range_locks_the_base_layer_s_range() {
 fn export_opens_the_dialog_on_the_format_said() {
     let mut app = plotted_app();
     app.run_utterance("export as pdf");
-    assert!(app.show_export_modal);
-    assert_eq!(app.export_settings.format, ExportFormat::Pdf);
+    assert!(app.export.show_export_modal);
+    assert_eq!(app.export.export_settings.format, ExportFormat::Pdf);
 }
 
 #[test]
@@ -132,7 +132,7 @@ fn plot_plots_even_with_the_add_overlay_toggle_on() {
 fn jpeg_is_said_either_way() {
     let mut app = plotted_app();
     app.run_utterance("export as jpeg");
-    assert_eq!(app.export_settings.format, ExportFormat::Jpeg);
+    assert_eq!(app.export.export_settings.format, ExportFormat::Jpeg);
 }
 
 /// An app browsing a plate of one well, `A/1`, whose fields are `fields`.

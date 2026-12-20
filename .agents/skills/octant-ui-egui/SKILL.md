@@ -125,7 +125,7 @@ UI and application files are decomposed into focused submodules (< 250 lines per
   - ISO 32000 PDF with strictly 20-byte cross-reference (`xref`) table entries (`{:010} 00000 n \r\n`).
   - Expand `~` to `$HOME/Downloads` via `resolve_export_path`.
 - **Capture Cleanliness**:
-  - Suppress interactive overlays (crop handles, grid lines, hover reticles) during the single screenshot pass (`if app.pending_export.is_none()`).
+  - Suppress interactive overlays (crop handles, grid lines, hover reticles) during the single screenshot pass (`if app.export.pending_export.is_none()`).
   - Managed centrally in `src/app/export_lifecycle.rs` (`self.process_pending_export(&ctx)`).
 - **Flash Overlay**:
   - Flash timers start *after* screenshot readback finishes to prevent capturing flash luminance into exported files.

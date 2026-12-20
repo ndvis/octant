@@ -48,13 +48,8 @@ pub struct OctantApp {
     pub enable_pyramid_resampling: bool,
     pub pyramid_aggregation_op: crate::data::AggregationOp,
 
-    // Canvas Save & Export System
-    pub export_settings: crate::export::ExportSettings,
-    pub show_export_modal: bool,
-    pub show_crop_overlay: bool,
-    pub roi_crop_box: crate::export::RoiCropBox,
-    pub pending_export: Option<crate::export::PendingExportRequest>,
-    pub export_flash_timer: Option<web_time::Instant>,
+    /// Figure export: settings, dialog, crop box and the capture in flight.
+    pub export: super::ExportState,
     /// Warnings, errors and results shown over the canvas.
     pub toasts: crate::ui::toast::Toasts,
     /// The voice bar and, while it listens, the microphone.

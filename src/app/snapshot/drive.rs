@@ -39,7 +39,7 @@ impl OctantApp {
             eprintln!("octant: {error}");
             return true;
         }
-        if s.requested && self.pending_export.is_none() {
+        if s.requested && self.export.pending_export.is_none() {
             return true;
         }
         let waiting = self.snapshot_waiting_for();
@@ -72,10 +72,10 @@ impl OctantApp {
         }
         let since = *s.ready_since.get_or_insert_with(Instant::now);
         if since.elapsed() > SETTLE {
-            self.export_settings.format = s.request.format;
-            self.export_settings.target = ExportTarget::FullCanvas;
-            self.request_canvas_export(s.request.path.clone(), false);
-            if let Some(export) = self.pending_export.as_mut() {
+            self.export.export_settings.format = s.request.format;
+            self.export.export_settings.target = ExportTarget::FullCanvas;
+            self.export.request(s.request.path.clone(), false);
+            if let Some(export) = self.export.pending_export.as_mut() {
                 export.size = s.request.size;
             }
             s.requested = true;
