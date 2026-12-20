@@ -10,7 +10,7 @@ impl OctantApp {
     /// a new selection never shows a step it excludes, and loads. Playback
     /// loads with `load_selected_variable_block` and may run past that range.
     pub fn plot_selection(&mut self) {
-        self.block_prefetcher.abort();
+        self.data.block_prefetcher.abort();
         // Label images hold ids, which only the heatmap's label colors read.
         if self
             .selected_variable_info()
@@ -68,7 +68,7 @@ impl OctantApp {
         };
         let anim_dim = layer_request.anim_dim;
         let (slice_request, step) = self.request_at_current_step(id, &layer_request, anim_dim);
-        let store_handle = self.request_store(&layer_request);
+        let store_handle = self.data.request_store(&layer_request);
         if self.plot_point_store(id, store_handle.as_ref()) {
             return;
         }
@@ -101,8 +101,9 @@ impl OctantApp {
             layer.load.pending_target_step = Some(step);
             layer.load.requested = requested;
         }
-        self.block_prefetcher
-            .request_now(block_request, &self.block_cache);
+        self.data
+            .block_prefetcher
+            .request_now(block_request, &self.data.block_cache);
     }
 
     /// Shows layer `id`'s latest request (`load.slice_request`, at `step`)
@@ -122,6 +123,7 @@ impl OctantApp {
             return false;
         };
         let block = self
+            .data
             .block_cache
             .find_covering_block(
                 source_id,
@@ -130,7 +132,7 @@ impl OctantApp {
                 anim_dim,
                 step,
             )
-            .or_else(|| key.as_ref().and_then(|k| self.block_cache.get(k)));
+            .or_else(|| key.as_ref().and_then(|k| self.data.block_cache.get(k)));
         let Some(block) = block else {
             return false;
         };
@@ -144,11 +146,11 @@ impl OctantApp {
 
     /// Drains completed block-cache prefetch results.
     pub fn poll_block_prefetch_results(&mut self) {
-        let completed = self.block_prefetcher.poll();
+        let completed = self.data.block_prefetcher.poll();
         let had_completed = !completed.is_empty();
 
         for res in completed {
-            let Some(res) = self.cache_unrequested(res) else {
+            let Some(res) = self.data.cache_unrequested(res) else {
                 continue;
             };
             // A detail tile and a layer may wait on one fetch: both take it.
@@ -177,7 +179,7 @@ impl OctantApp {
 
         // Whenever worker slots free up, refused detail tiles first, then
         // the remaining chunks in the selection:
-        let freed = self.block_prefetcher.take_freed();
+        let freed = self.data.block_prefetcher.take_freed();
         self.retry_refused_details();
         if had_completed || freed {
             self.prefetch_animated_ranges();
@@ -191,7 +193,7 @@ impl OctantApp {
         let requested = self.layers.find_by_key(&key);
         let shown_in = requested.or_else(|| self.layer_showing_block(&key, &block));
 
-        self.block_cache.put(key, block.clone());
+        self.data.block_cache.put(key, block.clone());
 
         let mut moved_step = false;
         if let Some(id) = shown_in {
@@ -208,6 +210,23 @@ impl OctantApp {
         }
     }
 
+    /// Aborts all ongoing data transfers and prefetch worker threads.
+    pub fn abort_current_fetch(&mut self) {
+        self.data.block_prefetcher.abort();
+        self.layout.loading_hairline.abort();
+        // What the aborted fetches free must not restart the lookahead.
+        self.data.block_prefetcher.mute_freed();
+        self.playback.is_playing = false;
+        for layer in self.layers.iter_mut() {
+            layer.load.pending_target_step = None;
+        }
+        if let Some(points) = self.layers.base.data.scattered.as_mut() {
+            points.abort_load();
+        }
+    }
+}
+
+impl crate::app::DataContext {
     /// Caches a cancelled read's block (nobody waits on it; its failure is
     /// no one's, no toast); `res` back when someone asked for it.
     fn cache_unrequested(
@@ -222,20 +241,5 @@ impl OctantApp {
             Err(e) => log::debug!("Cancelled read of {:?} failed: {e}", res.key),
         }
         None
-    }
-
-    /// Aborts all ongoing data transfers and prefetch worker threads.
-    pub fn abort_current_fetch(&mut self) {
-        self.block_prefetcher.abort();
-        self.layout.loading_hairline.abort();
-        // What the aborted fetches free must not restart the lookahead.
-        self.block_prefetcher.mute_freed();
-        self.playback.is_playing = false;
-        for layer in self.layers.iter_mut() {
-            layer.load.pending_target_step = None;
-        }
-        if let Some(points) = self.layers.base.data.scattered.as_mut() {
-            points.abort_load();
-        }
     }
 }

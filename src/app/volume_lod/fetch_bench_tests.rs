@@ -44,7 +44,8 @@ fn opened(url: &str) -> Option<OctantApp> {
     let source = DataSource::new(&source_id, kind.to_data_source_kind(), url, "Store");
     let handle = SourceFactory::open(source.clone()).ok()?;
     let meta = handle.inspect().ok()?;
-    app.dataset_manager
+    app.data
+        .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
     app.selected.store_kind = kind;
     app.selected.store_target = url.to_string();

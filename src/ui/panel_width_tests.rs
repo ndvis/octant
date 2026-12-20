@@ -271,9 +271,9 @@ fn dataset_panel_keeps_its_width_in_every_language() {
                 OctantApp::default()
             };
             app.layout.show_dataset_panel = true;
-            app.is_loading = loading;
+            app.data.is_loading = loading;
             if case == "plate" {
-                app.plate = Some(wide_plate());
+                app.data.plate = Some(wide_plate());
             }
             let mut run = |ui: &mut Ui| show_dataset_window(&mut app, ui.ctx(), SCREEN);
             let width = area_width(lang, "octant_dataset_area", &open, &mut run);

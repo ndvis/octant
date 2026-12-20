@@ -28,32 +28,34 @@ pub(super) fn show_settings(app: &mut OctantApp, ui: &mut egui::Ui) {
         &mut app.playback.enable_prefetch,
         tr(DatasetKey::EnablePrefetching),
     );
-    let old_mb = app.max_cache_mb;
+    let old_mb = app.data.max_cache_mb;
     ui.add(
-        egui::Slider::new(&mut app.max_cache_mb, 256..=MAX_CACHE_MB)
+        egui::Slider::new(&mut app.data.max_cache_mb, 256..=MAX_CACHE_MB)
             .localized()
             .suffix(tr(DatasetKey::CacheLimitSuffix)),
     );
-    if old_mb != app.max_cache_mb {
-        app.block_cache
-            .set_max_bytes(app.max_cache_mb.saturating_mul(1024 * 1024));
+    if old_mb != app.data.max_cache_mb {
+        app.data
+            .block_cache
+            .set_max_bytes(app.data.max_cache_mb.saturating_mul(1024 * 1024));
     }
 
     ui.add(
-        egui::Slider::new(&mut app.block_window_size, 8..=128)
+        egui::Slider::new(&mut app.data.block_window_size, 8..=128)
             .localized()
             .suffix(tr(DatasetKey::WindowSizeSuffix)),
     );
 
-    let old_threads = app.prefetch_threads;
+    let old_threads = app.data.prefetch_threads;
     ui.add(
-        egui::Slider::new(&mut app.prefetch_threads, 2..=32)
+        egui::Slider::new(&mut app.data.prefetch_threads, 2..=32)
             .localized()
             .suffix(tr(DatasetKey::PrefetchWorkersSuffix)),
     );
-    if old_threads != app.prefetch_threads {
-        app.block_prefetcher
-            .set_max_concurrent_threads(app.prefetch_threads);
+    if old_threads != app.data.prefetch_threads {
+        app.data
+            .block_prefetcher
+            .set_max_concurrent_threads(app.data.prefetch_threads);
     }
 
     ui.add_space(4.0);
@@ -61,7 +63,7 @@ pub(super) fn show_settings(app: &mut OctantApp, ui: &mut egui::Ui) {
         .icon_button(Icon::Trash, tr(DatasetKey::FlushAllCaches))
         .clicked()
     {
-        app.block_cache.clear();
+        app.data.block_cache.clear();
         app.layers.base.data.pyramid = None;
         if let Some(points) = app.layers.base.data.scattered.as_mut() {
             points.flush_records();

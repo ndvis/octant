@@ -80,7 +80,7 @@ fn switching_the_plot_type_reclassifies_overlays_at_once() {
     let (mut app, meta) = plotted_app();
     let id = app.add_overlay(index_of(&meta, "sst")).expect("overlay");
     // The volume's block is fetched, so no base sync reclassifies them.
-    app.block_cache.clear();
+    app.data.block_cache.clear();
     app.switch_plot_type(PlotType::Volume);
     let overlay = app.layers.get(id).expect("overlay");
     assert_eq!(overlay.alignment, Alignment::Incompatible);

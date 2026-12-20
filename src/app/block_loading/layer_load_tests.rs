@@ -206,6 +206,7 @@ fn browsing_a_variable_that_cannot_be_a_volume_leaves_the_plotted_volume() {
     let source_id =
         crate::app::StoreKind::make_source_id(crate::app::StoreKind::RemoteZarr, TARGET);
     let store = app
+        .data
         .dataset_manager
         .get(&source_id)
         .expect("store")

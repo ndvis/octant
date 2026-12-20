@@ -35,7 +35,7 @@ fn commands_waiting_when_the_bar_is_closed_never_run() {
     assert_eq!(first.len(), 1, "{first:?}");
     h.settle(2, &mut run(&mut app));
     let deadline = web_time::Instant::now() + std::time::Duration::from_secs(10);
-    while app.coordinate_loader.pending_count() > 0 {
+    while app.data.coordinate_loader.pending_count() > 0 {
         assert!(
             web_time::Instant::now() < deadline,
             "coordinates never came"

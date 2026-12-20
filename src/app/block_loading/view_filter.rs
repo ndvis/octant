@@ -150,6 +150,7 @@ impl OctantApp {
             return;
         }
         let blocks = self
+            .data
             .block_cache
             .matching_blocks(source_id, var_name, selections, anim_dim);
         for block in &blocks {

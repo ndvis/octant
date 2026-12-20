@@ -29,7 +29,7 @@ pub(super) enum PlateAction {
 
 /// The plate browser, while a plate is open.
 pub fn show_plate_browser(app: &mut OctantApp, ui: &mut egui::Ui) {
-    let Some(plate) = &mut app.plate else {
+    let Some(plate) = &mut app.data.plate else {
         return;
     };
     if let Some(name) = plate.plate.name.as_deref() {
@@ -39,7 +39,7 @@ pub fn show_plate_browser(app: &mut OctantApp, ui: &mut egui::Ui) {
     acquisition_select(ui, plate);
     match field_list(ui, plate).or(picked) {
         Some(PlateAction::PickWell(i)) => {
-            if let Some(plate) = &mut app.plate {
+            if let Some(plate) = &mut app.data.plate {
                 plate.well = Some(i);
             }
         }

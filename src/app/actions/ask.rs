@@ -153,7 +153,7 @@ impl OctantApp {
         // Asked again once the read settled, it answers with what arrived.
         if unread && !self.commands.retrying() {
             self.request_variable_coordinates(idx);
-            if self.coordinate_loader.pending_count() > 0 {
+            if self.data.coordinate_loader.pending_count() > 0 {
                 return Err(Failure::Reading);
             }
         }

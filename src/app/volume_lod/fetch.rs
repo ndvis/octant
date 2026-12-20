@@ -46,11 +46,14 @@ impl OctantApp {
         let Some(read) = self.brick_read(key) else {
             return true;
         };
-        let cached = self.block_cache.get(&read.key);
+        let cached = self.data.block_cache.get(&read.key);
         let request = BlockRequest::new(read.handle.clone(), read.slice.clone());
         let taken = cached.is_some()
-            || self.block_prefetcher.request(request, &self.block_cache)
-            || self.block_prefetcher.is_pending(&read.key);
+            || self
+                .data
+                .block_prefetcher
+                .request(request, &self.data.block_cache)
+            || self.data.block_prefetcher.is_pending(&read.key);
         let Some(lod) = self.layers.base.data.volume_lod.lod.as_mut() else {
             return taken;
         };
@@ -91,7 +94,7 @@ impl OctantApp {
                 // Composites recolor from the plotted block: keep it newer
                 // than the bricks, which would otherwise evict it first.
                 self.keep_plotted_block();
-                self.block_cache.put(key.clone(), block.clone());
+                self.data.block_cache.put(key.clone(), block.clone());
                 if let Some(lod) = self.layers.base.data.volume_lod.lod.as_mut() {
                     lod.arrived.push_back((brick, read, block.clone()));
                 }
@@ -117,7 +120,7 @@ impl OctantApp {
     /// Asks again for bricks whose read was lost (an abort drops reads
     /// without a result): neither running nor cached.
     pub(super) fn requeue_lost_bricks(&mut self) {
-        let (prefetcher, cache) = (&self.block_prefetcher, &self.block_cache);
+        let (prefetcher, cache) = (&self.data.block_prefetcher, &self.data.block_cache);
         let Some(lod) = self.layers.base.data.volume_lod.lod.as_mut() else {
             return;
         };
@@ -154,7 +157,7 @@ impl OctantApp {
         }
         for key in unwanted {
             if self.layers.find_by_key(&key).is_none() {
-                self.block_prefetcher.cancel(&key);
+                self.data.block_prefetcher.cancel(&key);
             }
         }
     }
@@ -162,7 +165,7 @@ impl OctantApp {
     /// Places arrived bricks, a batch every `PLACE_EVERY` seconds (egui time
     /// `now`) within `PLACE_BUDGET`.
     pub(super) fn place_arrivals(&mut self, now: f64) {
-        let cache = &self.block_cache;
+        let cache = &self.data.block_cache;
         let state = &mut self.layers.base.data.volume_lod;
         let generation = state.generation;
         let Some(lod) = state.lod.as_mut() else {

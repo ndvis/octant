@@ -59,7 +59,8 @@ fn failing_app() -> OctantApp {
     let source = DataSource::new(&source_id, kind, TARGET, "Store");
     let handle = StoreHandle::new(source.clone(), Arc::new(FailingCoords(zarr)));
     let mut app = OctantApp::default();
-    app.dataset_manager
+    app.data
+        .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
     app.selected.store_target = TARGET.to_string();
     app.selected.store_kind = StoreKind::RemoteZarr;
@@ -75,6 +76,6 @@ fn a_failed_coordinate_read_is_asked_once() {
     let [Ok(Done::Selected(_)), Err(Failure::NoValue { .. })] = outcomes.as_slice() else {
         panic!("{outcomes:?}");
     };
-    assert_eq!(app.coordinate_loader.pending_count(), 0, "asked again");
+    assert_eq!(app.data.coordinate_loader.pending_count(), 0, "asked again");
     assert!(app.resume_commands().is_empty(), "nothing left waiting");
 }

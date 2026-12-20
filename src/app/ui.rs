@@ -33,7 +33,7 @@ impl eframe::App for OctantApp {
 
         // 0. Poll completed background metadata inspection
         self.poll_inspection(&ctx);
-        self.poll_plate(&ctx);
+        self.data.poll_plate(&ctx);
 
         // 1. Drain completed block-cache prefetch results and arrived coordinates.
         self.poll_block_prefetch_results();

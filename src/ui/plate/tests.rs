@@ -47,10 +47,10 @@ fn the_plate_stays_while_its_fields_open_and_goes_after() {
     assert!(app.layout.show_dataset_panel, "the browser shows");
     app.selected.store_target = "https://x/plate.zarr/A/1/0".into();
     assert!(!app.follow_plate(&DatasetMetadata::default()));
-    assert!(app.plate.is_some(), "a field keeps the plate");
+    assert!(app.data.plate.is_some(), "a field keeps the plate");
     app.selected.store_target = "https://y/other.zarr".into();
     app.follow_plate(&DatasetMetadata::default());
-    assert!(app.plate.is_none(), "another dataset closes it");
+    assert!(app.data.plate.is_none(), "another dataset closes it");
 }
 
 #[test]
@@ -75,12 +75,12 @@ fn opened_fields_are_marked_on_arrival_and_the_plate_kept_when_reopened() {
     app.follow_plate(&meta);
     app.selected.store_target = "https://x/plate.zarr/A/1/2".into();
     app.follow_plate(&DatasetMetadata::default());
-    let plate = app.plate.as_ref().expect("plate");
+    let plate = app.data.plate.as_ref().expect("plate");
     assert_eq!(plate.opened, Some((0, "2".to_string())));
     assert_eq!(plate.well, Some(0));
     app.selected.store_target = "https://x/plate.zarr".into();
     app.follow_plate(&meta);
-    let plate = app.plate.as_ref().expect("plate");
+    let plate = app.data.plate.as_ref().expect("plate");
     assert_eq!((plate.well, plate.opened.as_ref()), (Some(0), None));
 }
 
@@ -89,9 +89,9 @@ fn clearing_the_datasets_closes_the_plate() {
     let mut app = OctantApp::default();
     app.selected.store_target = "https://x/plate.zarr".into();
     app.follow_plate(&plate_metadata());
-    assert!(app.plate.is_some());
+    assert!(app.data.plate.is_some());
     app.clear_all_datasets();
-    assert!(app.plate.is_none());
+    assert!(app.data.plate.is_none());
 }
 
 #[test]
@@ -119,7 +119,10 @@ fn arrows_move_focus_between_wells() {
         Arc::new(layout),
     );
     let mut app = OctantApp {
-        plate: Some(plate),
+        data: crate::app::DataContext {
+            plate: Some(plate),
+            ..Default::default()
+        },
         ..Default::default()
     };
     let mut h = Harness::new(Rect::from_min_max(pos2(0.0, 0.0), pos2(300.0, 300.0)));

@@ -172,7 +172,7 @@ impl OctantApp {
     /// size the user set holds everything together.
     fn share_cache_budget(&mut self) {
         let external = self.point_cache_bytes() + self.pyramid_bytes();
-        self.block_cache.set_external_bytes(external);
+        self.data.block_cache.set_external_bytes(external);
     }
 
     /// Bytes of decoded point records kept for the plotted points.
@@ -188,8 +188,8 @@ impl OctantApp {
 
     /// Point records get what blocks and the pyramid leave of the one cache budget.
     fn forward_point_cache_limit(&mut self) {
-        let others = self.block_cache.current_bytes() + self.pyramid_bytes();
-        let limit = self.block_cache.max_bytes().saturating_sub(others);
+        let others = self.data.block_cache.current_bytes() + self.pyramid_bytes();
+        let limit = self.data.block_cache.max_bytes().saturating_sub(others);
         let Some(state) = self.layers.base.data.scattered.as_mut() else {
             return;
         };

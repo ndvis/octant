@@ -224,7 +224,7 @@ pub fn fall_back_to_heatmap(app: &mut OctantApp) {
     let var = (app.selected_variable_info()).or_else(|| app.effective_variable_info());
     let label_image = var.is_some_and(crate::data::VariableInfo::is_label_image);
     let loading =
-        app.layers.base.load.block_key.is_some() || app.block_prefetcher.pending_count() > 0;
+        app.layers.base.load.block_key.is_some() || app.data.block_prefetcher.pending_count() > 0;
     if app.is_exploring_unplotted_variable() || loading {
         return;
     }

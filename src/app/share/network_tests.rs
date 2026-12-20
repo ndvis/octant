@@ -25,10 +25,10 @@ fn settle(app: &mut OctantApp, done: impl Fn(&OctantApp) -> bool) {
 
 fn plotted(app: &OctantApp) -> bool {
     app.layers.base.data.matrix.is_some()
-        && app.metadata_rx.is_none()
+        && app.data.metadata_rx.is_none()
         && !app.new_plot_pending()
         && app.commands_idle()
-        && app.coordinate_loader.pending_count() == 0
+        && app.data.coordinate_loader.pending_count() == 0
 }
 
 /// Plots `var` of `store` as it opens, changed by `edit`, then opens its

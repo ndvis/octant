@@ -43,7 +43,7 @@ fn drain(app: &mut OctantApp) {
     let deadline = web_time::Instant::now() + std::time::Duration::from_secs(20);
     loop {
         app.poll_block_prefetch_results();
-        if app.block_prefetcher.pending_count() == 0 {
+        if app.data.block_prefetcher.pending_count() == 0 {
             return;
         }
         assert!(
@@ -74,7 +74,7 @@ fn a_paused_time_range_loads_every_selected_step() {
 fn a_range_larger_than_the_cache_keeps_the_shown_step() {
     let mut app = heatmap_app();
     // Four blocks: the range may hold three (three quarters of the cache).
-    app.block_cache.set_max_bytes(4 * BLOCK_BYTES + 1024);
+    app.data.block_cache.set_max_bytes(4 * BLOCK_BYTES + 1024);
     select_time(&mut app, (0, NT - 1));
     app.plot_selection();
     drain(&mut app);
@@ -85,7 +85,7 @@ fn a_range_larger_than_the_cache_keeps_the_shown_step() {
 fn playback_keeps_half_the_cache_ahead() {
     let mut app = heatmap_app();
     // Eight blocks: four chunks ahead (half the cache), not two.
-    app.block_cache.set_max_bytes(8 * BLOCK_BYTES + 1024);
+    app.data.block_cache.set_max_bytes(8 * BLOCK_BYTES + 1024);
     app.plot_selection();
     drain(&mut app);
     app.playback.is_playing = true;
@@ -105,16 +105,20 @@ fn playback_keeps_half_the_cache_ahead() {
 #[test]
 fn a_pending_foreground_block_leaves_the_lookahead_a_worker() {
     let mut app = heatmap_app();
-    app.prefetch_threads = 1;
+    app.data.prefetch_threads = 1;
     app.plot_selection();
     drain(&mut app);
     // Step 3 is not resident: its block is the shown (foreground) request.
     app.playback.current_timestep = 3;
     app.load_selected_variable_block();
-    assert_eq!(app.block_prefetcher.pending_count(), 1, "the shown block");
+    assert_eq!(
+        app.data.block_prefetcher.pending_count(),
+        1,
+        "the shown block"
+    );
     app.prefetch_animated_ranges();
     assert_eq!(
-        app.block_prefetcher.pending_count(),
+        app.data.block_prefetcher.pending_count(),
         2,
         "one lookahead chunk beside the shown block"
     );
@@ -163,11 +167,11 @@ fn the_abort_button_keeps_the_lookahead_stopped() {
     app.prefetch_animated_ranges();
     app.abort_current_fetch();
     poll_until(&mut app, |app| {
-        app.block_prefetcher.active_worker_threads() == 0
+        app.data.block_prefetcher.active_worker_threads() == 0
     });
     app.poll_block_prefetch_results();
     assert_eq!(resident(&app), vec![0]);
-    assert_eq!(app.block_prefetcher.pending_count(), 0);
+    assert_eq!(app.data.block_prefetcher.pending_count(), 0);
 }
 
 #[test]

@@ -15,8 +15,8 @@ impl OctantApp {
     /// Whether nothing an action waits for (coordinates, a plate's wells) is
     /// still being read.
     pub(super) fn reads_settled(&mut self) -> bool {
-        let busy = self.coordinate_loader.pending_count() > 0
-            || self.plate.as_ref().is_some_and(|p| p.loading());
+        let busy = self.data.coordinate_loader.pending_count() > 0
+            || self.data.plate.as_ref().is_some_and(|p| p.loading());
         let reading = self.commands.reading && busy;
         self.commands.reading = reading;
         !reading
@@ -25,7 +25,7 @@ impl OctantApp {
     /// Whether no dataset a command opened is still loading; one that did
     /// not become the active dataset drops the commands after it.
     pub(super) fn opened_dataset_settled(&mut self) -> bool {
-        if self.metadata_rx.is_some() {
+        if self.data.metadata_rx.is_some() {
             return false;
         }
         if let Some((origin, store)) = self.commands.opening.take()

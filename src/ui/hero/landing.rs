@@ -97,7 +97,7 @@ pub fn show_hero_landing(app: &mut OctantApp, ui: &mut egui::Ui) {
 
                 let source = app.layout.hero_state.source_label.as_str();
                 let mut buf = [0u8; 1024];
-                if app.is_loading || app.layout.hero_state.loading {
+                if app.data.is_loading || app.layout.hero_state.loading {
                     let label = if !source.is_empty() {
                         fill(&mut buf, tr(DatasetKey::HeroLoadingSource), &[&source])
                     } else {

@@ -7,12 +7,12 @@ use crate::ui::icons::{Icon, IconSize, UiIconExt, icon_button_width};
 
 /// Renders the multi-dataset manager list, switching active dataset, and removal.
 pub fn show_dataset_manager(app: &mut OctantApp, ui: &mut egui::Ui) {
-    if app.dataset_manager.is_empty() {
+    if app.data.dataset_manager.is_empty() {
         ui.label(egui::RichText::new(tr(DatasetKey::NoDatasetsRegistered)).weak());
         return;
     }
 
-    if loaded_row(ui, app.dataset_manager.len()) {
+    if loaded_row(ui, app.data.dataset_manager.len()) {
         app.clear_all_datasets();
     }
 
@@ -25,7 +25,7 @@ pub fn show_dataset_manager(app: &mut OctantApp, ui: &mut egui::Ui) {
         .max_height(160.0)
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            for d in app.dataset_manager.iter() {
+            for d in app.data.dataset_manager.iter() {
                 let is_active = app.selected.store_target == d.source.uri;
                 show_dataset_row(ui, d, is_active, &mut to_activate, &mut to_delete);
             }

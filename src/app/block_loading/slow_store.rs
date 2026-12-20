@@ -87,13 +87,14 @@ pub(super) fn unplotted_app(
         }),
     );
     let mut app = OctantApp::default();
-    app.dataset_manager
+    app.data
+        .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
     app.selected.store_kind = kind;
     app.selected.store_target = TARGET.to_string();
     app.load_new_metadata(meta);
     app.layout.show_hero = false;
     app.selected.plot_type = PlotType::Heatmap;
-    app.prefetch_threads = 1;
+    app.data.prefetch_threads = 1;
     app
 }

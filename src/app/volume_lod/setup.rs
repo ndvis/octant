@@ -129,7 +129,7 @@ impl OctantApp {
         bricked.then(|| {
             plot_hash(
                 plotted,
-                self.coordinates_revision,
+                self.data.coordinates_revision,
                 step,
                 &base.data.flipped_dims,
                 None,
@@ -204,7 +204,7 @@ impl OctantApp {
             .map_or(1, |&n| usize::try_from(n).unwrap_or(usize::MAX).max(1));
         cached_slots(
             atlas_slots(adapter, texel),
-            self.block_cache.max_bytes(),
+            self.data.block_cache.max_bytes(),
             channels,
         )
     }

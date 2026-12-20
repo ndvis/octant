@@ -87,5 +87,5 @@ fn a_plot_before_the_time_axis_keeps_its_step() {
 #[test]
 fn opening_the_dataset_asks_for_the_first_variables_time_axis() {
     let app = slow_era5_app(std::time::Duration::from_millis(1));
-    assert_eq!(app.coordinate_loader.pending_count(), 1);
+    assert_eq!(app.data.coordinate_loader.pending_count(), 1);
 }

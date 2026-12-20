@@ -70,7 +70,10 @@ fn a_link_replacing_one_whose_dataset_fails_still_runs() {
     };
     app.queue_actions(vec![failing, AppAction::Play], Origin::Link);
     app.run_commands();
-    assert!(app.metadata_rx.is_some(), "the first link's dataset loads");
+    assert!(
+        app.data.metadata_rx.is_some(),
+        "the first link's dataset loads"
+    );
     let open = AppAction::OpenSource {
         source: "procedural://volume4d".into(),
     };

@@ -129,7 +129,7 @@ fn playback_waits_for_the_window_s_last_plane() {
     assert_eq!(app.ring_lead(LayerId::BASE), DEPTH - 1);
     // Step 2 needs step 4, the second chunk's first, which is resident once
     // the first image settled; drop it.
-    app.block_cache.clear();
+    app.data.block_cache.clear();
     app.playback.is_playing = true;
     app.playback.buffer_secs = 0.0;
     assert!(!app.may_show(2), "step 4 is not loaded");

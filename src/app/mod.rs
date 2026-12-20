@@ -91,6 +91,6 @@ pub use state::line_series::{LineColoring, series_line_at, series_t};
 pub use state::plate::{PlateState, WellFields};
 pub use state::plot_configs::PointsPlotConfig;
 pub use state::{
-    AnimationRole, DimConfig, MeshDetail, OctantApp, SliceAxis, SliceMode, Slicer, SpatialRole,
-    StoreKind, VolumeSurface,
+    AnimationRole, DataContext, DimConfig, MeshDetail, OctantApp, SliceAxis, SliceMode, Slicer,
+    SpatialRole, StoreKind, VolumeSurface,
 };

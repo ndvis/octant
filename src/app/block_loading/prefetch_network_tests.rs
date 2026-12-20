@@ -22,7 +22,8 @@ fn open_remote(target: &str, kind: StoreKind) -> (OctantApp, DatasetMetadata) {
     let source = DataSource::new(&source_id, kind.to_data_source_kind(), target, "Store");
     let handle = SourceFactory::open(source.clone()).expect("open store");
     let meta = handle.inspect().expect("inspect store");
-    app.dataset_manager
+    app.data
+        .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
     app.selected.store_kind = kind;
     app.selected.store_target = target.to_string();
@@ -80,7 +81,7 @@ fn check_range(app: &mut OctantApp, label: &str, idx: usize, time: usize) {
     plot_range(app, idx, time, steps);
     let deadline = started + Duration::from_secs(300);
     let mut first = None;
-    while app.block_prefetcher.pending_count() > 0 {
+    while app.data.block_prefetcher.pending_count() > 0 {
         assert!(
             Instant::now() < deadline,
             "{label}: the range never arrived"
@@ -98,7 +99,7 @@ fn check_range(app: &mut OctantApp, label: &str, idx: usize, time: usize) {
         "{label}: first block {:?}, {steps} steps in {:?}, {} blocks cached",
         first,
         started.elapsed(),
-        app.block_cache.cached_count()
+        app.data.block_cache.cached_count()
     );
     assert!(
         missing.is_empty(),
@@ -314,8 +315,8 @@ fn prefetch_network_cmip6_pr_volume_playback() {
         }
         eprintln!(
             "{plot_type:?}: step {last} in 40 s; cpu advance {adv:?}, poll {poll:?}, worst tick {worst:?}; {} blocks cached, {} pending",
-            app.block_cache.cached_count(),
-            app.block_prefetcher.pending_count()
+            app.data.block_cache.cached_count(),
+            app.data.block_prefetcher.pending_count()
         );
     }
 }

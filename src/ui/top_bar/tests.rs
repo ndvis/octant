@@ -148,7 +148,8 @@ mod keys {
             std::collections::HashMap::new(),
         )
         .expect("block");
-        app.block_cache
+        app.data
+            .block_cache
             .put(BlockCacheKey::new("dataset", &slice), block);
     }
 

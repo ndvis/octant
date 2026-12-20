@@ -127,9 +127,9 @@ impl OctantApp {
             || points.is_some_and(|p| p.first_load_pending())
         {
             Some("the plot's data")
-        } else if self.coordinate_loader.pending_count() > 0 {
+        } else if self.data.coordinate_loader.pending_count() > 0 {
             Some("coordinates")
-        } else if self.metadata_rx.is_some() {
+        } else if self.data.metadata_rx.is_some() {
             Some("metadata")
         } else if self.geo.coastline_is_loading {
             Some("coastlines")

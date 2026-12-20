@@ -67,7 +67,7 @@ fn show_dataset_body(app: &mut OctantApp, ui: &mut egui::Ui) {
     section(ui, tr(DatasetKey::ActiveDataset));
     active::show_active_dataset(app, ui);
 
-    if app.plate.is_some() {
+    if app.data.plate.is_some() {
         section(ui, tr(DatasetKey::Plate));
         crate::ui::plate::show_plate_browser(app, ui);
     }

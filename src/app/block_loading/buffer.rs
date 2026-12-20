@@ -16,7 +16,7 @@ impl OctantApp {
         self.playback.buffering = self.playback.is_playing;
         self.playback.buffer_progress = (0, 0);
         if self.playback.is_playing {
-            self.block_prefetcher.clear_failed();
+            self.data.block_prefetcher.clear_failed();
             self.prefetch_animated_ranges();
         }
     }
@@ -115,7 +115,7 @@ impl OctantApp {
             // A ring volume shows a step once its window's last plane is held.
             let step = self.ring_back_step(id, self.layer_step_at(id, shared));
             let selections = &r.request.selections;
-            let until = self.block_cache.covered_until(
+            let until = self.data.block_cache.covered_until(
                 &r.source_id,
                 &r.var.name,
                 selections,

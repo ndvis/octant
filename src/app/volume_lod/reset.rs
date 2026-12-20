@@ -67,7 +67,7 @@ impl OctantApp {
         {
             // A root over a whole small level reads the plot's own block.
             if self.layers.find_by_key(&key).is_none() {
-                self.block_prefetcher.cancel(&key);
+                self.data.block_prefetcher.cancel(&key);
             }
         }
     }

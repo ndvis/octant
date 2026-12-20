@@ -52,7 +52,8 @@ fn ome_app() -> (OctantApp, DatasetMetadata) {
         "Store",
     );
     let handle = StoreHandle::new(source.clone(), Arc::new(zarr));
-    app.dataset_manager
+    app.data
+        .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
     for name in ["0", "labels/cells/0"] {
         make_resident(&mut app, &SliceRequest::full_range(name, &[2, 2]));

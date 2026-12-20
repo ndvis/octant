@@ -38,7 +38,8 @@ fn plotted() -> (OctantApp, Duration) {
     let source = DataSource::new(&source_id, kind.to_data_source_kind(), BEECHNUT, "Store");
     let handle = SourceFactory::open(source.clone()).expect("open store");
     let meta = handle.inspect().expect("inspect store");
-    app.dataset_manager
+    app.data
+        .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
     app.selected.store_kind = kind;
     app.selected.store_target = BEECHNUT.to_string();

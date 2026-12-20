@@ -27,13 +27,13 @@ fn run(app: &mut OctantApp) -> impl FnMut(&mut Ui) + '_ {
 fn fetching_app() -> OctantApp {
     let mut app = slow_app(Duration::from_millis(10));
     let deadline = Instant::now() + Duration::from_secs(10);
-    while app.coordinate_loader.pending_count() > 0 {
+    while app.data.coordinate_loader.pending_count() > 0 {
         assert!(Instant::now() < deadline, "coordinates never arrived");
         app.poll_coordinate_results();
         std::thread::sleep(Duration::from_millis(1));
     }
     app.prefetch_animated_ranges();
-    assert!(app.block_prefetcher.pending_count() > 0);
+    assert!(app.data.block_prefetcher.pending_count() > 0);
     app
 }
 

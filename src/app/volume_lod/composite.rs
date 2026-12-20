@@ -87,7 +87,7 @@ impl OctantApp {
         requested
             .iter()
             .chain(pending.iter())
-            .find_map(|k| self.block_cache.peek(k))
+            .find_map(|k| self.data.block_cache.peek(k))
     }
 
     /// The cache keys `plotted_block` looks under: the latest request's,
@@ -107,7 +107,7 @@ impl OctantApp {
             return;
         }
         for key in self.plotted_block_keys().iter().flatten() {
-            self.block_cache.touch(key);
+            self.data.block_cache.touch(key);
         }
     }
 
@@ -116,7 +116,7 @@ impl OctantApp {
     /// so the plot is rebuilt without bricks, in its new colors, instead of
     /// polling for good.
     fn wait_for_plotted_block(&mut self, toggled: bool, colors: u64, now: f64) -> Option<f64> {
-        let prefetcher = &self.block_prefetcher;
+        let prefetcher = &self.data.block_prefetcher;
         let keys = self.plotted_block_keys();
         let reading = keys.iter().flatten().any(|k| prefetcher.is_pending(k));
         let state = &mut self.layers.base.data.volume_lod;

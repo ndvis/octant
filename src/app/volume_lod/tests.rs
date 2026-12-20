@@ -232,6 +232,9 @@ fn reads_the_view_moved_away_from_are_cancelled() {
     settle_without_arrivals(&mut app);
     assert!(pending(&app).is_empty(), "nothing the view wants is read");
     for key in &asked {
-        assert!(!app.block_prefetcher.is_pending(key), "{key:?} still asked");
+        assert!(
+            !app.data.block_prefetcher.is_pending(key),
+            "{key:?} still asked"
+        );
     }
 }

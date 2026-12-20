@@ -9,9 +9,9 @@ impl OctantApp {
     /// Removes a dataset from `dataset_manager` by ID.
     /// If it is currently active, resets active dataset metadata and variable tree.
     pub fn remove_dataset(&mut self, dataset_id: &str) {
-        if let Some(removed) = self.dataset_manager.remove(dataset_id) {
+        if let Some(removed) = self.data.dataset_manager.remove(dataset_id) {
             crate::data::backends::coord_bounds::evict_coord_values(Some(&removed.source.uri));
-            self.coordinate_loader.forget(&removed.id);
+            self.data.coordinate_loader.forget(&removed.id);
             let is_active = self.selected.metadata.is_some()
                 && same_target(&self.selected.store_target, &removed.source.uri);
             if is_active {
@@ -19,11 +19,12 @@ impl OctantApp {
             }
             // The plate browser goes with its plate, not with one of its fields.
             if self
+                .data
                 .plate
                 .as_ref()
                 .is_some_and(|p| p.url == removed.source.uri.trim_end_matches('/'))
             {
-                self.plate = None;
+                self.data.plate = None;
             }
             self.release_dataset_memory(&removed.source.id, &removed.source.uri);
         }
@@ -32,15 +33,16 @@ impl OctantApp {
     /// Clears all datasets from `dataset_manager` and resets active dataset state.
     pub fn clear_all_datasets(&mut self) {
         let sources: Vec<(String, String)> = self
+            .data
             .dataset_manager
             .iter()
             .map(|d| (d.source.id.clone(), d.source.uri.clone()))
             .collect();
-        self.dataset_manager.clear();
+        self.data.dataset_manager.clear();
         crate::data::backends::coord_bounds::evict_coord_values(None);
-        self.coordinate_loader = crate::data::blocks::CoordinateLoader::default();
+        self.data.coordinate_loader = crate::data::blocks::CoordinateLoader::default();
         self.clear_active_metadata();
-        self.plate = None;
+        self.data.plate = None;
         for (id, uri) in &sources {
             self.release_dataset_memory(id, uri);
         }
@@ -51,7 +53,7 @@ impl OctantApp {
     pub(super) fn release_dataset_memory(&mut self, source_id: &str, uri: &str) {
         use crate::data::backends::local;
         if !self.reads_source(|target| same_target(target, uri)) {
-            self.block_cache.remove_source(source_id);
+            self.data.block_cache.remove_source(source_id);
             crate::data::backends::release_stores(uri);
         }
         // A local plate and its fields (`{plate}/{well}/{field}`) share one
@@ -66,7 +68,10 @@ impl OctantApp {
     /// Whether a dataset, plotted layer or staged selection reads a source
     /// `reads` accepts.
     fn reads_source(&self, reads: impl Fn(&str) -> bool) -> bool {
-        self.dataset_manager.iter().any(|d| reads(&d.source.uri))
+        self.data
+            .dataset_manager
+            .iter()
+            .any(|d| reads(&d.source.uri))
             || self
                 .layers
                 .iter()

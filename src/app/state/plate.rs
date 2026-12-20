@@ -154,18 +154,21 @@ impl crate::app::OctantApp {
     pub(crate) fn follow_plate(&mut self, metadata: &crate::data::DatasetMetadata) -> bool {
         let target = self.selected.store_target.trim_end_matches('/').to_string();
         if let Some(plate) = metadata.ome.as_ref().and_then(|o| o.plate.clone()) {
-            match &mut self.plate {
+            match &mut self.data.plate {
                 // The same plate again keeps the picked well and read fields.
                 Some(open) if open.url == target => {
                     open.plate = plate;
                     open.opened = None;
                 }
-                _ => self.plate = Some(PlateState::new(&target, self.selected.store_kind, plate)),
+                _ => {
+                    self.data.plate =
+                        Some(PlateState::new(&target, self.selected.store_kind, plate))
+                }
             }
             self.show_panel(crate::ui::panel_layout::Panel::Dataset, true);
             return true;
         }
-        match &mut self.plate {
+        match &mut self.data.plate {
             Some(plate) if plate.contains(&target) => {
                 // Marked once the field has opened, however it was opened.
                 plate.opened = plate.field_of(&target);
@@ -173,7 +176,7 @@ impl crate::app::OctantApp {
                     plate.well = Some(well);
                 }
             }
-            _ => self.plate = None,
+            _ => self.data.plate = None,
         }
         false
     }
@@ -181,7 +184,7 @@ impl crate::app::OctantApp {
     /// Opens field `field` of the plate's well at index `well` as the active
     /// dataset.
     pub(crate) fn open_plate_field(&mut self, well: usize, field: &str) {
-        let Some(plate) = &mut self.plate else {
+        let Some(plate) = &mut self.data.plate else {
             return;
         };
         let Some(path) = plate.plate.wells.get(well).map(|w| w.path.as_str()) else {
@@ -191,7 +194,9 @@ impl crate::app::OctantApp {
         let kind = plate.store_kind;
         self.submit_or_activate_source(&url, Some(kind));
     }
+}
 
+impl crate::app::DataContext {
     /// Takes the plate's arrived wells, repainting while any is still read.
     pub(crate) fn poll_plate(&mut self, ctx: &egui::Context) {
         let Some(plate) = &mut self.plate else {

@@ -34,7 +34,10 @@ pub(super) fn cached_label(
     // The loaded metadata's generation, not the editable URL field: typing there must not
     // refresh this. The plotted target gives date hints, so it is part of the key too.
     let target = date_target(app).unwrap_or_default();
-    let generation = (app.selected.metadata_generation, app.coordinates_revision);
+    let generation = (
+        app.selected.metadata_generation,
+        app.data.coordinates_revision,
+    );
     let key = hash_key((
         generation,
         target,

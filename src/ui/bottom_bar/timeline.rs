@@ -36,7 +36,11 @@ impl TimelineKey {
     fn from_app(app: &OctantApp) -> Self {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         app.plotted().store_target.hash(&mut hasher);
-        (app.plotted().metadata_generation, app.coordinates_revision).hash(&mut hasher);
+        (
+            app.plotted().metadata_generation,
+            app.data.coordinates_revision,
+        )
+            .hash(&mut hasher);
         Self {
             variable: app.plotted().variable_idx,
             animated_dim: app.plotted().animated_dim(),

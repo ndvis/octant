@@ -84,14 +84,14 @@ fn show_input_bar(app: &mut OctantApp, ui: &mut egui::Ui) -> bool {
             let spacing = ui.spacing().item_spacing.x;
             let field_w = ui.available_width() - button_w - spacing;
             let entered = source_field(ui, target, field_w);
-            load_button(ui, app.is_loading) || entered
+            load_button(ui, app.data.is_loading) || entered
         })
         .inner
     } else {
         let entered = source_field(ui, target, ui.available_width());
         let mut clicked = false;
         flow_row::right_aligned(ui, &[button_w], |ui, _| {
-            clicked = load_button(ui, app.is_loading);
+            clicked = load_button(ui, app.data.is_loading);
         });
         entered || clicked
     }

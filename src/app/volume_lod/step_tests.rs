@@ -29,7 +29,11 @@ fn a_brick_holds_the_shown_time_step() {
         b: [0; 3],
     };
     let read = app.brick_read(root).expect("the root's read");
-    let block = app.block_cache.peek(&read.key).expect("the root's block");
+    let block = app
+        .data
+        .block_cache
+        .peek(&read.key)
+        .expect("the root's block");
     let lod = app
         .layers
         .base

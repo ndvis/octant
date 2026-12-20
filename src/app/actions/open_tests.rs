@@ -10,7 +10,7 @@ use crate::app::test_support::memory_app;
 fn settle(app: &mut OctantApp) -> Vec<super::Outcome> {
     let ctx = egui::Context::default();
     let deadline = web_time::Instant::now() + std::time::Duration::from_secs(10);
-    while app.metadata_rx.is_some() {
+    while app.data.metadata_rx.is_some() {
         assert!(web_time::Instant::now() < deadline, "never settled");
         app.poll_inspection(&ctx);
         std::thread::yield_now();
@@ -88,6 +88,7 @@ fn a_gallery_entry_opened_again_plots_again() {
         );
         let id = app.selected_source_id();
         let Some(meta) = app
+            .data
             .dataset_manager
             .get_mut(&id)
             .and_then(|d| d.metadata.as_mut())

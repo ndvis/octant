@@ -15,10 +15,10 @@ impl OctantApp {
         };
         let var_info = &layer_request.var;
         let full_extent = var_info.shape.get(anim_dim).copied().unwrap_or(1) as usize;
-        if step >= full_extent || self.request_resident(&layer_request, step) {
+        if step >= full_extent || self.data.request_resident(&layer_request, step) {
             return;
         }
-        let Some(store_handle) = self.request_store(&layer_request) else {
+        let Some(store_handle) = self.data.request_store(&layer_request) else {
             return;
         };
 
@@ -44,7 +44,9 @@ impl OctantApp {
             layer.load.pending_target_step = Some(step);
             layer.load.requested = requested;
         }
-        self.block_prefetcher.request_now(req, &self.block_cache);
+        self.data
+            .block_prefetcher
+            .request_now(req, &self.data.block_cache);
     }
 
     /// Progressively prefetches lookahead block windows along every drawn
@@ -74,7 +76,7 @@ impl OctantApp {
         if full_extent <= 1 || anim_dim >= base_req.selections.len() {
             return;
         }
-        let Some(store_handle) = self.request_store(&layer_request) else {
+        let Some(store_handle) = self.data.request_store(&layer_request) else {
             return;
         };
 
@@ -107,7 +109,7 @@ impl OctantApp {
             store_handle: &store_handle,
             source_id: &layer_request.source_id,
         };
-        self.dispatch_lookahead_chunks(&chunk_indices, params);
+        self.data.dispatch_lookahead_chunks(&chunk_indices, params);
     }
 
     /// The chunk indices of layer `id` to prefetch, in order: while playing,
@@ -150,7 +152,9 @@ impl OctantApp {
         chunks.truncate(budget.max(window));
         chunks
     }
+}
 
+impl crate::app::DataContext {
     /// Dispatches candidate prefetch requests up to the dynamic concurrency limit.
     fn dispatch_lookahead_chunks(&mut self, indices: &[usize], params: PrefetchDispatchParams<'_>) {
         let source_id = params.source_id;

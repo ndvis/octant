@@ -6,8 +6,8 @@ use crate::utils::stack_str;
 pub fn show_cache_stats(app: &OctantApp, ui: &mut egui::Ui) {
     // Everything the one cache budget holds (`share_cache_budget`).
     let current_bytes =
-        app.block_cache.current_bytes() + app.pyramid_bytes() + app.point_cache_bytes();
-    let max_bytes = app.block_cache.max_bytes();
+        app.data.block_cache.current_bytes() + app.pyramid_bytes() + app.point_cache_bytes();
+    let max_bytes = app.data.block_cache.max_bytes();
     let current_mb = current_bytes as f64 / (1024.0 * 1024.0);
     let max_mb = max_bytes as f64 / (1024.0 * 1024.0);
     let fraction = (current_bytes as f32 / max_bytes.max(1) as f32).clamp(0.0, 1.0);
@@ -37,7 +37,7 @@ pub fn show_cache_stats(app: &OctantApp, ui: &mut egui::Ui) {
         &mut rate_buf,
         format_args!(
             "{}",
-            crate::i18n::number::Num(format_args!("{:.1}", app.block_cache.hit_rate()))
+            crate::i18n::number::Num(format_args!("{:.1}", app.data.block_cache.hit_rate()))
         ),
     );
     let mut buf = [0u8; 128];
@@ -45,7 +45,7 @@ pub fn show_cache_stats(app: &OctantApp, ui: &mut egui::Ui) {
         egui::RichText::new(fill(
             &mut buf,
             tr(DatasetKey::CacheBlocksHitRate),
-            &[&app.block_cache.cached_count(), &rate],
+            &[&app.data.block_cache.cached_count(), &rate],
         ))
         .weak(),
     );

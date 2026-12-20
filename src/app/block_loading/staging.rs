@@ -46,7 +46,7 @@ impl OctantApp {
             .load
             .block_key
             .as_ref()
-            .is_some_and(|key| self.block_prefetcher.is_pending(key));
+            .is_some_and(|key| self.data.block_prefetcher.is_pending(key));
         request_pending || self.is_exploring_unplotted_variable()
     }
 
@@ -61,7 +61,7 @@ impl OctantApp {
         let (Some(latest), Some(key)) = (&load.slice_request, &load.block_key) else {
             return false;
         };
-        if !self.block_prefetcher.is_pending(key) {
+        if !self.data.block_prefetcher.is_pending(key) {
             return false;
         }
         let shown = self

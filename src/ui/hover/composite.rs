@@ -89,7 +89,10 @@ pub fn composite_labels(
 ) -> Arc<CompositeLabels> {
     let mut hasher = DefaultHasher::new();
     app.plotted().store_target.hash(&mut hasher);
-    let generations = (app.plotted().metadata_generation, app.coordinates_revision);
+    let generations = (
+        app.plotted().metadata_generation,
+        app.data.coordinates_revision,
+    );
     (meta.is_some(), generations).hash(&mut hasher);
     var.map(|v| (&v.name, &v.shape, &v.dimension_names))
         .hash(&mut hasher);

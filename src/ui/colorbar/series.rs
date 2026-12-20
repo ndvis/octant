@@ -141,7 +141,7 @@ pub(super) fn show_hover_text(app: &OctantApp, response: egui::Response, series:
 fn labels_key(app: &OctantApp, n: usize) -> u64 {
     let plotted = app.plotted();
     hash_key((
-        (plotted.metadata_generation, app.coordinates_revision),
+        (plotted.metadata_generation, app.data.coordinates_revision),
         (plotted.store_target.as_str(), plotted.variable_idx),
         series_dim(app, plotted.variable_info()),
         n,

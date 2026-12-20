@@ -17,7 +17,7 @@ pub(super) fn show_list(
     search_id: egui::Id,
     jump: Option<SearchJump>,
 ) {
-    if app.is_loading {
+    if app.data.is_loading {
         show_loading(ui);
         return;
     }

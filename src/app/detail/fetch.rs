@@ -18,14 +18,17 @@ impl OctantApp {
     /// Shows a planned tile at once from the block cache, else fetches it.
     pub(super) fn request_tile(&mut self, plan: TilePlan) {
         let (pending, slice, handle) = plan;
-        if let Some(block) = self.block_cache.get(&pending.key) {
+        if let Some(block) = self.data.block_cache.get(&pending.key) {
             self.show_detail(pending, &block);
             return;
         }
         let request = BlockRequest::new(handle.clone(), slice.clone());
         // Taken, or already fetched for another request (a layer's block).
-        let taken = self.block_prefetcher.request(request, &self.block_cache)
-            || self.block_prefetcher.is_pending(&pending.key);
+        let taken = self
+            .data
+            .block_prefetcher
+            .request(request, &self.data.block_cache)
+            || self.data.block_prefetcher.is_pending(&pending.key);
         let Some(layer) = self.layers.get_mut(pending.layer) else {
             return;
         };
@@ -40,7 +43,7 @@ impl OctantApp {
 
     /// Asks again for the tiles refused while every worker was busy.
     pub(crate) fn retry_refused_details(&mut self) {
-        if !self.block_prefetcher.has_free_worker() {
+        if !self.data.block_prefetcher.has_free_worker() {
             return;
         }
         let plans: Vec<TilePlan> = self
@@ -79,7 +82,7 @@ impl OctantApp {
         };
         match result {
             Ok(block) => {
-                self.block_cache.put(key.clone(), block.clone());
+                self.data.block_cache.put(key.clone(), block.clone());
                 self.show_detail(pending, block);
             }
             Err(e) => {

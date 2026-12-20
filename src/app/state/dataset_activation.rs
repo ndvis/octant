@@ -12,7 +12,7 @@ impl OctantApp {
         if input_target.is_empty() {
             return false;
         }
-        let existing = self.dataset_manager.iter().find(|d| {
+        let existing = self.data.dataset_manager.iter().find(|d| {
             same_target(&d.source.uri, input_target)
                 || same_target(&d.id, input_target)
                 || d.source.display_name == input_target

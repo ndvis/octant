@@ -118,7 +118,9 @@ impl OctantApp {
         }
         let slice = sel.slice_request(&var.name, &var.shape);
         let source_id = self.selection_source_id(&sel);
-        let handle = self.resolve_store_handle(&source_id, &sel.store_target, sel.store_kind)?;
+        let handle =
+            self.data
+                .resolve_store_handle(&source_id, &sel.store_target, sel.store_kind)?;
         Some(LevelRead {
             key: BlockCacheKey::new(source_id, &slice),
             dims: var.dimension_names,
@@ -235,7 +237,7 @@ impl OctantApp {
     /// background (once per variable), for the hover.
     fn request_detail_coordinates(&mut self, idx: usize) {
         if let Some((source_id, store, var)) = self.coordinate_request(self.plotted(), idx) {
-            self.coordinate_loader.request(&source_id, store, var);
+            self.data.coordinate_loader.request(&source_id, store, var);
         }
     }
 }

@@ -6,7 +6,7 @@ use crate::i18n::{NoticesKey as N, tr};
 
 impl OctantApp {
     pub fn inspect_active_store(&mut self) {
-        self.is_loading = true;
+        self.data.is_loading = true;
         self.clear_active_metadata();
 
         let store_kind = self.selected.store_kind;
@@ -14,11 +14,12 @@ impl OctantApp {
         let target_input = self.selected.store_target.clone();
 
         // Fresh metadata holds no coordinates: its variables are read again when chosen.
-        self.coordinate_loader
+        self.data
+            .coordinate_loader
             .forget(&StoreKind::make_source_id(store_kind, &target_input));
 
         let (tx, rx) = std::sync::mpsc::sync_channel(1);
-        self.metadata_rx = Some(rx);
+        self.data.metadata_rx = Some(rx);
 
         #[cfg(not(target_arch = "wasm32"))]
         crate::utils::executor::TaskExecutor::spawn_background(move || {
@@ -120,7 +121,7 @@ impl OctantApp {
     /// Takes a finished background inspection (`inspect_active_store`): its
     /// dataset becomes the active one, or its failure a toast.
     pub(crate) fn poll_inspection(&mut self, ctx: &egui::Context) {
-        let Some(rx) = &self.metadata_rx else {
+        let Some(rx) = &self.data.metadata_rx else {
             return;
         };
         let result = match rx.try_recv() {
@@ -135,8 +136,8 @@ impl OctantApp {
                 Err(self.selected.store_target.clone())
             }
         };
-        self.metadata_rx = None;
-        self.is_loading = false;
+        self.data.metadata_rx = None;
+        self.data.is_loading = false;
         self.layout.hero_state.loading = false;
         match result {
             Ok((metadata, handle)) => self.activate_inspected(metadata, handle),
@@ -164,7 +165,7 @@ impl OctantApp {
         let source_id = self.selected_source_id();
         let mut dataset = crate::data::Dataset::new(&source_id, handle.source().clone(), handle);
         dataset.metadata = Some(metadata.clone());
-        self.dataset_manager.add(dataset);
+        self.data.dataset_manager.add(dataset);
 
         self.load_new_metadata(metadata);
     }

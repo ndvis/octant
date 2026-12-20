@@ -2,9 +2,9 @@
 
 pub mod active_dataset;
 pub mod alpha_state;
-mod app_defaults;
 pub mod app_state;
 pub mod colormap_state;
+pub mod data_context;
 pub mod dataset_activation;
 #[cfg(test)]
 mod dataset_activation_tests;
@@ -35,6 +35,7 @@ pub mod ui_layout;
 
 pub use app_state::OctantApp;
 pub use colormap_state::ColormapState;
+pub use data_context::DataContext;
 pub use dimension_state::{AnimationRole, DimConfig, SpatialRole};
 pub use export_state::ExportState;
 pub use geo_display::GeoDisplay;

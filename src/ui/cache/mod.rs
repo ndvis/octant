@@ -66,7 +66,7 @@ const MB: f64 = 1024.0 * 1024.0;
 /// and the prefetch and capacity settings. Its caller sets the width
 /// ([`menu_width`]).
 pub fn show_cache_contents(app: &mut OctantApp, ui: &mut egui::Ui) {
-    let block_bytes = app.block_cache.current_bytes();
+    let block_bytes = app.data.block_cache.current_bytes();
     let pyramid_bytes = app.pyramid_bytes();
     let point_bytes = app.point_cache_bytes();
     show_usage(app, ui, block_bytes + pyramid_bytes + point_bytes);
@@ -88,7 +88,7 @@ fn num(buf: &mut [u8; 16], value: f64, decimals: usize) -> &str {
 
 /// How full the cache is, against its limit.
 fn show_usage(app: &OctantApp, ui: &mut egui::Ui, total_bytes: usize) {
-    let max_bytes = app.block_cache.max_bytes();
+    let max_bytes = app.data.block_cache.max_bytes();
     let fraction = (total_bytes as f32 / max_bytes.max(1) as f32).clamp(0.0, 1.0);
     let (mut a, mut b, mut buf) = ([0u8; 16], [0u8; 16], [0u8; 128]);
     ui.label(egui::RichText::new(tr(DatasetKey::GlobalMemoryUsage)).small());
@@ -97,7 +97,7 @@ fn show_usage(app: &OctantApp, ui: &mut egui::Ui, total_bytes: usize) {
     let usage = fill(
         &mut buf,
         tr(DatasetKey::CacheUsagePercent),
-        &[&total, &app.max_cache_mb, &percent],
+        &[&total, &app.data.max_cache_mb, &percent],
     );
     ui.add(egui::ProgressBar::new(fraction).text(usage));
 }
@@ -118,7 +118,7 @@ fn show_breakdown(
     ui.horizontal(|ui| {
         ui.icon(Icon::Bullet, IconSize::Xs);
         let size = num(&mut a, block_bytes as f64 / MB, 2);
-        let count = app.block_cache.cached_count();
+        let count = app.data.block_cache.cached_count();
         ui.small(fill(
             &mut buf,
             tr(DatasetKey::ResidentHyperslabs),
@@ -144,15 +144,15 @@ fn show_breakdown(
 /// Cache hits and misses, and the prefetches in flight.
 fn show_activity(app: &OctantApp, ui: &mut egui::Ui) {
     let (mut a, mut buf) = ([0u8; 16], [0u8; 128]);
-    let rate = num(&mut a, f64::from(app.block_cache.hit_rate()), 1);
-    let (hits, misses) = (app.block_cache.hits(), app.block_cache.misses());
+    let rate = num(&mut a, f64::from(app.data.block_cache.hit_rate()), 1);
+    let (hits, misses) = (app.data.block_cache.hits(), app.data.block_cache.misses());
     ui.small(fill(
         &mut buf,
         tr(DatasetKey::CacheHitsMisses),
         &[&hits, &misses, &rate],
     ));
 
-    let pending = app.block_prefetcher.pending_count();
+    let pending = app.data.block_prefetcher.pending_count();
     ui.horizontal(|ui| {
         if pending > 0 {
             ui.icon_toned(Icon::Bolt, IconSize::Xs, IconTone::Success);
@@ -175,7 +175,7 @@ fn show_variables(app: &mut OctantApp, ui: &mut egui::Ui) {
             .strong()
             .small(),
     );
-    let summaries = app.block_cache.summary_per_variable();
+    let summaries = app.data.block_cache.summary_per_variable();
     if summaries.is_empty() {
         ui.horizontal(|ui| {
             ui.add_space(6.0);
@@ -214,6 +214,6 @@ fn show_variables(app: &mut OctantApp, ui: &mut egui::Ui) {
         });
     }
     if let Some((source_id, var_name)) = var_to_clear {
-        app.block_cache.clear_variable(&source_id, &var_name);
+        app.data.block_cache.clear_variable(&source_id, &var_name);
     }
 }
