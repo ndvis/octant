@@ -7,15 +7,11 @@ pub mod info;
 #[cfg(test)]
 mod panel_tests;
 
-pub use dimension_slider::{
-    calculate_download_sizes, calculate_max_animated_steps, calculate_selected_2d_elements,
-    calculate_selected_surface_elements, calculate_selected_volume_elements,
-    double_slider_with_inputs, format_byte_size, init_layer_composite_defaults,
-    init_variable_dimension_defaults, is_volume_allowed, show_dimension_sliders,
-};
+pub use dimension_slider::{double_slider_with_inputs, show_dimension_sliders};
 pub use info::{show_attributes, show_variable_info};
 
 use crate::app::OctantApp;
+use crate::app::dimension_defaults::variable_bytes;
 use crate::app::layers::LevelChoice;
 use crate::i18n::{VariablesKey, fill, tr};
 use crate::ui::icons::{Icon, IconSize, IconTone, ToolbarButton, UiIconExt, icon_button_width};
@@ -25,7 +21,6 @@ use crate::ui::panel_header::{self, PanelHeader};
 use crate::ui::panel_layout::{self, Panel};
 use crate::ui::{flow_row, temp_cache};
 use crate::utils::{ByteSize, stack_str};
-use dimension_slider::variable_bytes;
 
 /// Width of the Dimensions panel's content; every dimension box fills it.
 const PANEL_MAX_W: f32 = 340.0;

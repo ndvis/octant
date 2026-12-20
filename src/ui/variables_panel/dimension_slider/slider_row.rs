@@ -11,11 +11,11 @@ use std::fmt::Display;
 
 use super::coord_label::show_coord_label;
 use super::double_slider::double_slider_with_inputs;
-use super::metrics::{
-    calculate_download_sizes, calculate_selected_volume_elements, window_2d_elements,
-};
 use super::role_row::{DimName, role_row};
-use super::roles::apply_role_change;
+use crate::app::dimension_defaults::{
+    apply_role_change, calculate_download_sizes, calculate_selected_volume_elements,
+    init_variable_dimension_defaults, window_2d_elements,
+};
 use crate::ui::flow_row::{self, VALUE_BOX_W};
 
 /// Renders the complete dimension sliders section including capacity and bandwidth metrics.
@@ -23,7 +23,7 @@ pub fn show_dimension_sliders(app: &mut OctantApp, ui: &mut Ui, var_info: &Varia
     let rank = var_info.shape.len();
 
     if app.selected.dim_config.len() != rank {
-        super::defaults::init_variable_dimension_defaults(app, var_info);
+        init_variable_dimension_defaults(app, var_info);
     }
     // Point clouds show what the camera sees, never a slice by point index.
     if crate::ui::plot_type::options::is_point_variable(app, Some(var_info)) {

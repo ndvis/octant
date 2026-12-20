@@ -144,7 +144,7 @@ pub(crate) fn apply_selection(app: &mut OctantApp, idx: usize, level: LevelChoic
         .as_ref()
         .and_then(|meta| meta.variables.get(idx).cloned());
     if let Some(var_info) = var_info {
-        crate::ui::variables_panel::init_variable_dimension_defaults(app, &var_info);
+        crate::app::dimension_defaults::init_variable_dimension_defaults(app, &var_info);
         app.show_panel(Panel::Dimensions, true);
     }
 }

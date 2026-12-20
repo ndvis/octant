@@ -2,15 +2,15 @@
 //! why the others cannot: shared by the top bar's menu and the centered
 //! picker.
 
+use crate::app::dimension_defaults::{
+    calculate_selected_2d_elements, calculate_selected_surface_elements,
+    calculate_selected_volume_elements,
+};
 use crate::app::{OctantApp, SpatialRole};
 use crate::data::coordinates::CoordinateGrid;
 use crate::i18n::{PlotKey, fill, tr};
 use crate::plots::PlotType;
 use crate::plots::common::MAX_GPU_STORAGE_BUFFER_BYTES;
-use crate::ui::variables_panel::{
-    calculate_selected_2d_elements, calculate_selected_surface_elements,
-    calculate_selected_volume_elements,
-};
 use crate::utils::stack_str;
 
 /// Every plot type, in the order the menus list them.

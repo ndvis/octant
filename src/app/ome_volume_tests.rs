@@ -8,7 +8,7 @@ use crate::data::ome::test_support::Fixture;
 
 fn defaults_for(var: &crate::data::VariableInfo) -> OctantApp {
     let mut app = OctantApp::default();
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, var);
     app
 }
 
@@ -81,7 +81,7 @@ fn a_z_the_pyramid_downsamples_stays_pinned_so_coarse_levels_read() {
     let var = meta.variables[0].clone();
     let mut app = OctantApp::default();
     app.selected.metadata = Some(meta);
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
     app.layout.canvas_px = [1024, 1024];
     assert_eq!(app.selected.animated_dim(), None, "neither z nor c");
     assert_eq!(app.selected.dim_config[1].range, (10, 10), "defaultZ");
@@ -95,8 +95,8 @@ fn a_volume_keeps_its_z_range_and_reads_a_level_that_fits() {
     let var = meta.variables[0].clone();
     let mut app = OctantApp::default();
     app.selected.metadata = Some(meta);
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
-    crate::ui::variables_panel::dimension_slider::init_composite_defaults(&mut app, &var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
+    crate::app::state::dimension_defaults::init_composite_defaults(&mut app, &var);
     app.layout.canvas_px = [4096, 4096];
     *app.layers.base.selection_mut() = app.selected.clone();
 
@@ -137,7 +137,7 @@ fn a_volume_keeps_its_z_range_and_reads_a_level_that_fits() {
     );
 
     // Surfaces are measured on their own level, not the heatmap's.
-    use crate::ui::variables_panel::{
+    use crate::app::state::dimension_defaults::{
         calculate_selected_2d_elements, calculate_selected_surface_elements,
     };
     assert_eq!(calculate_selected_2d_elements(&app), 512 * 512);

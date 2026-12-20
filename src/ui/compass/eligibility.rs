@@ -15,12 +15,6 @@ pub fn plot_supports_compass(plot_type: PlotType) -> bool {
     )
 }
 
-/// Whether `plot_type` has a rotating horizontal ground plane (`Points`, `Surface`),
-/// as opposed to a fixed North-up view (`Heatmap`, `Sphere`).
-pub fn is_rotating(plot_type: PlotType) -> bool {
-    matches!(plot_type, PlotType::Points | PlotType::Surface)
-}
-
 /// Whether `app`'s plotted dataset and axes represent a georeferenced
 /// horizontal map (or point cloud) whose grid north matches true north.
 pub fn is_georeferenced_plot(app: &OctantApp, plot_type: PlotType) -> bool {

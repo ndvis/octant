@@ -103,7 +103,7 @@ fn playback_continues_while_another_variable_is_selected() {
     // What picking a row in the variables overlay does, without pressing Plot.
     app.selected.variable_idx = other;
     let info = app.selected.metadata.as_ref().expect("metadata").variables[other].clone();
-    octant::ui::variables_panel::init_variable_dimension_defaults(&mut app, &info);
+    octant::app::dimension_defaults::init_variable_dimension_defaults(&mut app, &info);
     for _ in 0..3 {
         tick(&mut app);
     }

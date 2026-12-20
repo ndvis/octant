@@ -91,8 +91,10 @@ fn three_d_plot_types_read_the_finest_level_within_a_buffer() {
 
 #[test]
 fn sizes_and_gpu_limits_are_measured_on_the_level_read() {
+    use crate::app::state::dimension_defaults::{
+        calculate_selected_volume_elements, is_volume_allowed,
+    };
     use crate::plots::common::MAX_GPU_STORAGE_BUFFER_ELEMENTS;
-    use crate::ui::variables_panel::{calculate_selected_volume_elements, is_volume_allowed};
     let (mut app, meta) = big_pyramid_app();
     stage(&mut app, &meta, "0/t2m", 500);
     app.selected.plot_type = PlotType::Volume;

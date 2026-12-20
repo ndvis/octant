@@ -52,7 +52,7 @@ fn opened(url: &str) -> Option<OctantApp> {
     let idx = meta.variables.iter().position(|v| v.multiscale.is_some())?;
     let var = meta.variables[idx].clone();
     app.selected.variable_idx = idx;
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
     Some(app)
 }
 

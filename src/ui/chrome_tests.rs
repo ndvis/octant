@@ -2,7 +2,7 @@
 //! colorbar) previews on that overlay's colorbar in the same frame, and the
 //! base layer's colorbar keeps its own.
 
-use super::OctantApp;
+use crate::app::OctantApp;
 use crate::app::layers::{LayerId, Source};
 use crate::ui::test_input::Harness;
 use egui::epaint::{ClippedShape, Mesh};
@@ -17,7 +17,7 @@ const SCREEN: Rect = Rect::from_min_max(pos2(0.0, 0.0), pos2(1400.0, 1000.0));
 fn run(app: &mut OctantApp) -> impl FnMut(&mut Ui) + '_ {
     |ui| {
         app.preview_colormap = None;
-        app.show_floating_panels(ui.ctx(), SCREEN, true);
+        crate::ui::chrome::show_floating_panels(app, ui.ctx(), SCREEN, true);
     }
 }
 

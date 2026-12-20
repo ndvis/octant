@@ -9,6 +9,7 @@ pub mod dataset_activation;
 #[cfg(test)]
 mod dataset_activation_tests;
 mod dataset_release;
+pub mod dimension_defaults;
 pub mod dimension_state;
 pub mod line_profile;
 #[cfg(test)]

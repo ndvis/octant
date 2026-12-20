@@ -49,7 +49,7 @@ fn plot_range(app: &mut OctantApp, idx: usize, time: usize, steps: usize) {
     let var = app.selected.metadata.as_ref().expect("metadata").variables[idx].clone();
     app.selected.variable_idx = idx;
     app.selected.plot_type = PlotType::Heatmap;
-    crate::ui::variables_panel::init_variable_dimension_defaults(app, &var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(app, &var);
     let config = &mut app.selected.dim_config[time];
     config.spatial = SpatialRole::None;
     config.animation = AnimationRole::Animated;
@@ -182,7 +182,10 @@ fn two_layer_app() -> (OctantApp, LayerId) {
     let index = |name: &str| meta.variables.iter().position(|v| v.name == name);
     let base = index("single/spatial/u10").expect("u10");
     app.selected.variable_idx = base;
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &meta.variables[base]);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(
+        &mut app,
+        &meta.variables[base],
+    );
     app.plot_selection();
     wait(&mut app, "the base block", |a| {
         a.layers.base.data.matrix.is_some()
@@ -260,7 +263,7 @@ fn prefetch_network_cmip6_pr_volume_playback() {
         let var = meta.variables[idx].clone();
         app.selected.variable_idx = idx;
         app.selected.plot_type = plot_type;
-        crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+        crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
         eprintln!(
             "{plot_type:?}: animated {:?} ranges {:?}",
             app.selected.animated_dim(),

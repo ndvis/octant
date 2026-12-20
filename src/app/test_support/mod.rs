@@ -166,7 +166,7 @@ pub(crate) fn selection_of(
         .position(|v| v.name.trim_matches('/') == name)
         .expect("variable");
     let var = meta.variables.get(idx).cloned().expect("variable");
-    crate::ui::variables_panel::init_variable_dimension_defaults(app, &var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(app, &var);
     let mut selection = VariableSelection {
         store_kind: StoreKind::RemoteZarr,
         store_target: TARGET.to_string(),

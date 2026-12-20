@@ -100,7 +100,7 @@ impl OctantApp {
             }
         }
         if let Some(var) = var.filter(|_| !is_labels) {
-            crate::ui::variables_panel::init_layer_composite_defaults(self, id, &var);
+            crate::app::state::dimension_defaults::init_layer_composite_defaults(self, id, &var);
         }
         if alignment.is_drawn() {
             self.load_layer_block(id);

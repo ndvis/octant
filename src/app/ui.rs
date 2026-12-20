@@ -83,7 +83,7 @@ impl eframe::App for OctantApp {
         self.open_dropped(&ctx);
 
         // 3. Bars, modal windows and floating panels around the canvas
-        let canvas_rect = self.show_chrome(ui, !is_hero_active);
+        let canvas_rect = crate::ui::chrome::show_chrome(self, ui, !is_hero_active);
         crate::ui::toast::show_toasts(self, &ctx, canvas_rect);
 
         // 4. Drawing Canvas Area with Aspect Data Ratio

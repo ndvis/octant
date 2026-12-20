@@ -9,7 +9,7 @@ mod paint;
 #[cfg(test)]
 mod tests;
 
-pub use eligibility::{is_georeferenced_plot, is_rotating, plot_supports_compass};
+pub use eligibility::{is_georeferenced_plot, plot_supports_compass};
 
 use crate::app::OctantApp;
 use crate::plots::PlotType;
@@ -46,7 +46,7 @@ pub(super) struct CompassFrame {
 
 /// Computes the compass state for `plot_type` and `rotation_y` (orbit yaw).
 pub fn compass_state(plot_type: PlotType, rotation_y: f32) -> CompassState {
-    let interactive = is_rotating(plot_type);
+    let interactive = plot_type.has_rotating_ground();
     let north_angle = if interactive { -rotation_y } else { 0.0 };
     CompassState {
         north_angle,
@@ -168,7 +168,7 @@ pub fn interact(
     if !active_press {
         return false;
     }
-    in_buttons(pos, box_rect) || (is_rotating(plot_type) && in_dial(pos, dial))
+    in_buttons(pos, box_rect) || (plot_type.has_rotating_ground() && in_dial(pos, dial))
 }
 
 /// Draws the compass rose (and its interactive dial / hover controls when not exporting).

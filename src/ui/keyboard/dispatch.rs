@@ -86,7 +86,7 @@ fn run(app: &mut OctantApp, ctx: &Context, gate: Gate, action: Action) {
         Action::QuickSave => app.quick_save_canvas(),
         Action::ExportDialog => app.show_export_modal = true,
         Action::ToggleCrop => app.show_crop_overlay = !app.show_crop_overlay,
-        Action::GoToPanel(panel) => app.go_to_panel(ctx, panel),
+        Action::GoToPanel(panel) => crate::ui::chrome::go_to_panel(app, ctx, panel),
         Action::GoToColorbar => {
             if !app.hero_shown() {
                 crate::ui::colorbar::focus_next(app, ctx);

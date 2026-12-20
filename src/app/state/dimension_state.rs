@@ -13,10 +13,35 @@ pub enum SpatialRole {
     Grid,
 }
 
+impl SpatialRole {
+    /// Translated display label for this spatial role.
+    pub fn label(self) -> &'static str {
+        use crate::i18n::{VariablesKey as K, tr};
+        match self {
+            Self::None => tr(K::RoleNone),
+            Self::Grid => tr(K::RoleGrid),
+            Self::X => "X",
+            Self::Y => "Y",
+            Self::Z => "Z",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AnimationRole {
     None,
     Animated,
+}
+
+impl AnimationRole {
+    /// Translated display label for this animation role.
+    pub fn label(self) -> &'static str {
+        use crate::i18n::{VariablesKey as K, tr};
+        match self {
+            Self::None => tr(K::RoleNone),
+            Self::Animated => tr(K::RoleAnimated),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

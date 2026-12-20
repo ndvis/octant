@@ -27,7 +27,7 @@ fn plotted_heatmap() -> OctantApp {
 fn select_variable(app: &mut OctantApp, idx: usize) {
     app.selected.variable_idx = idx;
     let info = app.selected.metadata.as_ref().expect("metadata").variables[idx].clone();
-    octant::ui::variables_panel::init_variable_dimension_defaults(app, &info);
+    octant::app::dimension_defaults::init_variable_dimension_defaults(app, &info);
 }
 
 fn matrix_bounds(app: &OctantApp) -> (f32, f32) {
