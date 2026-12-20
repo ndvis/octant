@@ -4,10 +4,10 @@ use std::collections::HashMap;
 
 use crate::app::OctantApp;
 use crate::app::layers::points_state::{PointsState, PointsWant};
+use crate::data::notice::Severity;
 use crate::data::points::{BatchColorUpdate, BatchColumnUpdate, PointRefinement};
 use crate::data::points_job::PointReply;
 use crate::i18n::{DatasetKey, NoticesKey, tr};
-use crate::ui::toast::Severity;
 
 use super::points_color::{color_range, is_empty_direct_rgb};
 

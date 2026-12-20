@@ -151,8 +151,8 @@ pub(super) fn advance(
         Some(reprojection) => slot.ready = Some(Arc::new(reprojection)),
         None => {
             // Once per key: a failed key is never built again.
+            use crate::data::notice::{Severity, report};
             use crate::i18n::{SettingsKey as K, tr};
-            use crate::ui::toast::{Severity, report};
             log::debug!("No lon/lat for the data in {}", key.proj4);
             let preset = |d: &str| {
                 DisplayProjection::preset_of(d).is_some() || super::ortho::gpu_display(d).is_some()

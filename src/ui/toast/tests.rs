@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use web_time::Instant;
 
-use super::model::{Notice, Severity};
+use super::model::{Notice, Severity, SeverityStyle};
 use super::queue::{FADE, MAX_TOASTS, Toasts, opacity};
 
 fn notice(severity: Severity, title: &str) -> Notice {
@@ -127,8 +127,8 @@ fn opacity_falls_over_the_fade() {
 
 #[test]
 fn reports_reach_the_app_in_order() {
-    super::report(Severity::Warning, "toast test report 1", "");
-    super::report(Severity::Error, "toast test report 2", "why");
+    crate::data::notice::report(Severity::Warning, "toast test report 1", "");
+    crate::data::notice::report(Severity::Error, "toast test report 2", "why");
     let drained: Vec<_> = super::drain_reports()
         .into_iter()
         .filter(|n| n.title.starts_with("toast test report"))

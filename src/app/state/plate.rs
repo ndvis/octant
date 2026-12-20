@@ -107,8 +107,8 @@ impl PlateState {
             let fields = match result {
                 Ok(well) => WellFields::Ready(Arc::new(well)),
                 Err(e) => {
-                    crate::ui::toast::report(
-                        crate::ui::toast::Severity::Warning,
+                    crate::data::notice::report(
+                        crate::data::notice::Severity::Warning,
                         crate::i18n::tr(crate::i18n::NoticesKey::CouldntLoadData),
                         e,
                     );

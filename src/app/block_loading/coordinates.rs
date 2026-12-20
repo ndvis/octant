@@ -53,7 +53,7 @@ impl OctantApp {
             match result.coords {
                 Ok(coords) => self.merge_variable_coordinates(&result.source_id, coords),
                 Err(e) => self.notify(
-                    crate::ui::toast::Severity::Warning,
+                    crate::data::notice::Severity::Warning,
                     tr(NoticesKey::CoordinatesUnavailable),
                     filled(
                         tr(NoticesKey::CoordinatesFailedDetail),

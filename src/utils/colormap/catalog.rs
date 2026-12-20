@@ -50,8 +50,8 @@ pub struct BuiltinCatalog {
 static BUILTIN: LazyLock<BuiltinCatalog> = LazyLock::new(|| match format::decode(CATALOG_BYTES) {
     Ok(records) => BuiltinCatalog::from_records(records),
     Err(e) => {
-        crate::ui::toast::report(
-            crate::ui::toast::Severity::Error,
+        crate::data::notice::report(
+            crate::data::notice::Severity::Error,
             tr(K::BundledUnreadable),
             filled(tr(K::FallingBackToGray), &[&e]),
         );

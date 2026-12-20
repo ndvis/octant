@@ -205,7 +205,7 @@ fn buttons(ui: &mut Ui, entry: &GalleryEntry, text: Rect) {
 /// line of it (the whole details would fill the toast).
 fn copy(ui: &Ui, title: &str, text: String, shown: &str) {
     ui.ctx().copy_text(text);
-    crate::ui::toast::report(crate::ui::toast::Severity::Success, title, shown);
+    crate::data::notice::report(crate::data::notice::Severity::Success, title, shown);
 }
 
 /// The icon, name and tone of the entry's format.

@@ -187,7 +187,7 @@ impl OctantApp {
     fn refuse_log_scale(&mut self) -> Outcome {
         use crate::i18n::{SettingsKey as K, tr};
         let (title, why) = (tr(K::ScaleLog), tr(K::ScaleLogDisabledHover));
-        self.notify(crate::ui::toast::Severity::Warning, title, why);
+        self.notify(crate::data::notice::Severity::Warning, title, why);
         Err(Failure::Refused)
     }
 

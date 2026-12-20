@@ -230,8 +230,8 @@ fn fits(batch: &PointBatch) -> bool {
     let bytes = std::mem::size_of_val(&batch.positions[..]);
     let limit = super::limits::max_storage_bytes();
     if bytes > limit {
-        crate::ui::toast::report(
-            crate::ui::toast::Severity::Warning,
+        crate::data::notice::report(
+            crate::data::notice::Severity::Warning,
             crate::i18n::tr(crate::i18n::NoticesKey::PointBatchTooLarge),
             crate::i18n::filled(
                 crate::i18n::tr(crate::i18n::NoticesKey::PointBatchTooLargeDetail),

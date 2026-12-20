@@ -111,7 +111,7 @@ impl OctantApp {
         };
         lod.failure_reported = true;
         let title = crate::i18n::tr(crate::i18n::NoticesKey::VolumeLodBrickFailed);
-        self.notify(crate::ui::toast::Severity::Warning, title, e);
+        self.notify(crate::data::notice::Severity::Warning, title, e);
     }
 
     /// Asks again for bricks whose read was lost (an abort drops reads

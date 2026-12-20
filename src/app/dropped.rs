@@ -2,8 +2,8 @@
 //! web the local sources dropped or picked (`data::backends::local`).
 
 use super::{OctantApp, StoreKind};
+use crate::data::notice::Severity;
 use crate::i18n::{NoticesKey as N, tr};
-use crate::ui::toast::Severity;
 
 impl OctantApp {
     /// Opens the first file or folder dropped this frame.

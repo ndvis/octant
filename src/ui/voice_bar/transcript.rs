@@ -8,8 +8,8 @@
 use std::collections::VecDeque;
 
 use crate::app::AppAction;
+use crate::data::notice::{Severity, report};
 use crate::i18n::{PlaybackKey, tr};
-use crate::ui::toast::{Severity, report};
 use crate::voice::stt::SttEvent;
 
 /// Commands that ran kept.

@@ -10,10 +10,10 @@ use super::{Lod, VolumeLodState};
 use crate::app::OctantApp;
 use crate::data::multiscale::Multiscale;
 use crate::data::multiscale::bricks::Bricks;
+use crate::data::notice::Severity;
 use crate::i18n::{NoticesKey, filled, tr};
 use crate::plots::VolumeRenderer;
 use crate::plots::volume::bricks::AtlasTexel;
-use crate::ui::toast::Severity;
 
 /// Storage buffers the bricked shader reads in its fragment stage (slot
 /// ranges, sub-block ranges, ray feedback).

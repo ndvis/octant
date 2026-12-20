@@ -210,8 +210,8 @@ async fn fetch(font: CjkFont, file: String) -> Result<Vec<u8>, String> {
 /// One toast for a font that could not be fetched.
 fn report(font: CjkFont, error: &str) {
     let language = font.language().display_name();
-    crate::ui::toast::report(
-        crate::ui::toast::Severity::Warning,
+    crate::data::notice::report(
+        crate::data::notice::Severity::Warning,
         tr(NoticesKey::FontLoadFailed),
         filled(tr(NoticesKey::FontLoadFailedDetail), &[&language, &error]),
     );

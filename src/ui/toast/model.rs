@@ -3,19 +3,21 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+pub use crate::data::notice::Severity;
 use crate::ui::icons::{Icon, IconTone};
 
-/// How serious a toast is; sets its icon, tone and lifetime.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum Severity {
-    Info,
-    Success,
-    Warning,
-    Error,
+/// UI presentation and lifetime properties for [`Severity`].
+pub(super) trait SeverityStyle {
+    fn icon(self) -> Icon;
+    fn tone(self) -> IconTone;
+    /// How long the toast shows while not hovered.
+    fn lifetime(self) -> Duration;
+    /// Drop order when the stack is full: lower ranks go first.
+    fn keep_rank(self) -> u8;
 }
 
-impl Severity {
-    pub fn icon(self) -> Icon {
+impl SeverityStyle for Severity {
+    fn icon(self) -> Icon {
         match self {
             Self::Info => Icon::Info,
             Self::Success => Icon::Check,
@@ -24,7 +26,7 @@ impl Severity {
         }
     }
 
-    pub fn tone(self) -> IconTone {
+    fn tone(self) -> IconTone {
         match self {
             Self::Info => IconTone::Info,
             Self::Success => IconTone::Success,
@@ -33,8 +35,7 @@ impl Severity {
         }
     }
 
-    /// How long the toast shows while not hovered.
-    pub fn lifetime(self) -> Duration {
+    fn lifetime(self) -> Duration {
         Duration::from_secs(match self {
             Self::Info | Self::Success => 4,
             Self::Warning => 8,
@@ -42,22 +43,11 @@ impl Severity {
         })
     }
 
-    /// Drop order when the stack is full: lower ranks go first.
-    pub(super) fn keep_rank(self) -> u8 {
+    fn keep_rank(self) -> u8 {
         match self {
             Self::Info | Self::Success => 0,
             Self::Warning => 1,
             Self::Error => 2,
-        }
-    }
-
-    /// Writes the notice to the log (stderr, or the browser console).
-    pub(crate) fn log(self, title: &str, detail: &str) {
-        let sep = if detail.is_empty() { "" } else { ": " };
-        match self {
-            Self::Error => log::error!("{title}{sep}{detail}"),
-            Self::Warning => log::warn!("{title}{sep}{detail}"),
-            Self::Info | Self::Success => log::info!("{title}{sep}{detail}"),
         }
     }
 }

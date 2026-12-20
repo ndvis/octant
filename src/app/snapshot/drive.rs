@@ -5,9 +5,9 @@ use web_time::{Duration, Instant};
 
 use super::Snapshot;
 use crate::app::OctantApp;
+use crate::data::notice::Severity;
 use crate::export::ExportTarget;
 use crate::ui::panel_layout::Panel;
-use crate::ui::toast::Severity;
 
 /// How long the plot stays ready before it is captured (late tiles, fades).
 const SETTLE: Duration = Duration::from_secs(4);

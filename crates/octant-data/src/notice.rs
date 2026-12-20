@@ -16,7 +16,8 @@ pub enum Severity {
 }
 
 impl Severity {
-    fn log(self, title: &str, detail: &str) {
+    /// Writes the notice to the log (stderr, or the browser console).
+    pub fn log(self, title: &str, detail: &str) {
         let sep = if detail.is_empty() { "" } else { ": " };
         match self {
             Self::Info | Self::Success => log::info!("{title}{sep}{detail}"),

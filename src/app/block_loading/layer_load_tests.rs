@@ -184,7 +184,7 @@ fn a_store_that_cannot_open_says_so() {
     app.load_selected_variable_block();
 
     let severity = app.toasts.items().first().map(|t| t.notice.severity);
-    assert_eq!(severity, Some(crate::ui::toast::Severity::Error));
+    assert_eq!(severity, Some(crate::data::notice::Severity::Error));
 }
 
 #[test]

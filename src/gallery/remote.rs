@@ -121,7 +121,7 @@ fn finish(expected_gen: u64, bytes: Result<Vec<u8>, String>, ctx: &egui::Context
             if set_if_current(expected_gen, Gallery::Failed(e.clone().into())) {
                 if loud {
                     let title = crate::i18n::tr(crate::i18n::DatasetKey::GalleryUnavailable);
-                    crate::ui::toast::report(crate::ui::toast::Severity::Error, title, e);
+                    crate::data::notice::report(crate::data::notice::Severity::Error, title, e);
                 } else {
                     log::warn!("{GALLERY_URL}: {e}");
                 }

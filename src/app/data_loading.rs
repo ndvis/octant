@@ -1,8 +1,8 @@
 use super::OctantApp;
 use super::state::StoreKind;
+use crate::data::notice::Severity;
 use crate::data::{DatasetMetadata, StoreHandle};
 use crate::i18n::{NoticesKey as N, tr};
-use crate::ui::toast::Severity;
 
 impl OctantApp {
     pub fn inspect_active_store(&mut self) {

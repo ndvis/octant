@@ -24,8 +24,8 @@ pub fn fetch_ui_font(ctx: egui::Context, font: CjkFont) {
             Err(error) => {
                 end(font);
                 let language = font.language().display_name();
-                crate::ui::toast::report(
-                    crate::ui::toast::Severity::Warning,
+                crate::data::notice::report(
+                    crate::data::notice::Severity::Warning,
                     tr(NoticesKey::FontLoadFailed),
                     filled(tr(NoticesKey::FontLoadFailedDetail), &[&language, &error]),
                 );

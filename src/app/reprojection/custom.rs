@@ -167,7 +167,7 @@ impl OctantApp {
             Typed::Ready(custom) => self.use_custom(custom),
             Typed::Pending(crs) => self.projection_input.pending = Some((text, crs)),
             Typed::Rejected(refusal) => {
-                use crate::ui::toast::{Severity, report};
+                use crate::data::notice::{Severity, report};
                 report(
                     Severity::Warning,
                     refusal.headline(),
