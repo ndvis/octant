@@ -150,7 +150,7 @@ pub fn interact(
     canvas_rect: egui::Rect,
     plot_type: PlotType,
 ) -> bool {
-    if app.export.pending_export.is_some() || !compass_visible(app, plot_type) {
+    if app.export.capturing() || !compass_visible(app, plot_type) {
         return false;
     }
     if controls::is_dragging(ui) || controls::is_turning(ui) {
@@ -186,7 +186,7 @@ pub fn draw_compass(
         return;
     };
     let box_rect = controls::controls_rect(dial);
-    let exporting = app.export.pending_export.is_some();
+    let exporting = app.export.capturing();
     let dragging = !exporting && controls::is_dragging(ui);
     let turning = !exporting && controls::is_turning(ui);
     let pos = (!exporting)

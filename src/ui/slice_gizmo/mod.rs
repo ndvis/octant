@@ -84,7 +84,7 @@ pub(crate) fn active_dims(app: &OctantApp) -> usize {
 /// whether the interactive guides or only the reference bounds box are shown.
 pub(super) fn active_space(app: &OctantApp, rect: egui::Rect) -> Option<Space<'_>> {
     let slice = &app.view.plot_configs.slice;
-    if !slice.cutting() || app.export.pending_export.is_some() {
+    if !slice.cutting() || app.export.capturing() {
         return None;
     }
     Space::of(app, rect).filter(|s| slice.mode == SliceMode::Box || s.is_box())

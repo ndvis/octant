@@ -39,7 +39,7 @@ impl OctantApp {
             eprintln!("octant: {error}");
             return true;
         }
-        if s.requested && self.export.pending_export.is_none() {
+        if s.requested && !self.export.capturing() {
             return true;
         }
         let waiting = self.snapshot_waiting_for();

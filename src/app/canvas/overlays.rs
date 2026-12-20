@@ -58,7 +58,7 @@ fn draw_flash_overlay(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui:
 
 fn draw_crop_overlay(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::Rect) {
     if app.export.show_crop_overlay
-        && app.export.pending_export.is_none()
+        && !app.export.capturing()
         && let Some(crate::ui::crop_overlay::CropOverlayAction::Save) =
             crate::ui::crop_overlay::show_crop_overlay(
                 ui,
@@ -74,7 +74,7 @@ fn draw_crop_overlay(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
 fn draw_drag_hover_cue(app: &OctantApp, ui: &mut egui::Ui, canvas_rect: egui::Rect) {
     let ctx = ui.ctx();
     let is_drag_hovering = ctx.input(|i| !i.raw.hovered_files.is_empty());
-    if !is_drag_hovering || app.export.pending_export.is_some() {
+    if !is_drag_hovering || app.export.capturing() {
         return;
     }
 

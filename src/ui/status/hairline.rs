@@ -150,7 +150,7 @@ pub fn show_loading_hairline(app: &mut OctantApp, ctx: &Context, canvas: Rect) {
     let state = &mut app.ui.layout.loading_hairline;
     state.step(loading, now, dt);
     let state = *state;
-    let shown = state.visible() && app.export.pending_export.is_none();
+    let shown = state.visible() && !app.export.capturing();
     if shown {
         let line = Rect::from_min_size(canvas.left_top(), vec2(canvas.width(), HEIGHT));
         paint(ctx, line, &state, now);

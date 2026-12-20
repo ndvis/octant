@@ -118,7 +118,7 @@ impl OctantApp {
         // A bricked frame at rest can take most of a second: built in bands
         // over the next frames, which this asks for until it shows. An
         // export draws its frame whole, never a moving frame still shown.
-        let resting = !moving && self.export.pending_export.is_none();
+        let resting = !moving && !self.export.capturing();
         let bands = match renderer.bricks().is_some() && resting {
             true => RESTING_BANDS,
             false => 1,

@@ -125,14 +125,6 @@ impl OctantApp {
 }
 
 impl crate::app::state::GeoDisplay {
-    /// The display's proj string: the orthographic centre's, else the choice's.
-    pub(crate) fn display_proj4(&self) -> Option<Arc<str>> {
-        match &self.display_projection {
-            super::DisplayProjection::Orthographic => Some(Arc::clone(&self.orthographic.proj4)),
-            other => other.proj4(),
-        }
-    }
-
     /// The share link's name for the display: `orthographic,<lon>,<lat>` with
     /// the orthographic centre, else the choice's id.
     pub(crate) fn display_id(&self) -> Cow<'_, str> {
@@ -141,6 +133,14 @@ impl crate::app::state::GeoDisplay {
         }
         let OrthoCentre { lon, lat, proj4: _ } = &self.orthographic;
         Cow::Owned(format!("orthographic,{lon:.3},{lat:.3}"))
+    }
+
+    /// The display's proj string: the orthographic centre's, else the choice's.
+    pub(crate) fn display_proj4(&self) -> Option<Arc<str>> {
+        match &self.display_projection {
+            super::DisplayProjection::Orthographic => Some(Arc::clone(&self.orthographic.proj4)),
+            other => other.proj4(),
+        }
     }
 }
 

@@ -113,7 +113,7 @@ pub(super) fn show_controls(
     if !frame.state.interactive && frame.turning {
         ui.data_mut(|d| d.insert_temp(turning_id(), TurnState::default()));
     }
-    if app.export.pending_export.is_some() {
+    if app.export.capturing() {
         return;
     }
     if frame.state.interactive || frame.hovered_dial {

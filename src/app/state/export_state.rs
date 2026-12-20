@@ -12,6 +12,12 @@ pub struct ExportState {
 }
 
 impl ExportState {
+    /// Whether a figure capture is in flight: transient overlays, toolbars
+    /// and tooltips stay hidden so they never land in the figure.
+    pub fn capturing(&self) -> bool {
+        self.pending_export.is_some()
+    }
+
     /// Triggers an export request for the canvas / figure.
     pub fn request(&mut self, output_path: std::path::PathBuf, copy_to_clipboard: bool) {
         let target = if self.show_crop_overlay {
