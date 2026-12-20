@@ -3,6 +3,9 @@ pub mod axes;
 pub mod bottom_bar;
 pub mod brand;
 pub mod cache;
+pub mod chrome;
+#[cfg(test)]
+mod chrome_tests;
 pub mod color_picker;
 pub mod colorbar;
 pub mod colormap;

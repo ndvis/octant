@@ -18,6 +18,14 @@ pub use math::{
     xorshift64_f32,
 };
 
+/// A 64-bit key for `value`, for caches keyed on several inputs at once.
+pub fn hash_key(value: impl std::hash::Hash) -> u64 {
+    use std::hash::{DefaultHasher, Hasher};
+    let mut hasher = DefaultHasher::new();
+    value.hash(&mut hasher);
+    hasher.finish()
+}
+
 #[cfg(test)]
 mod stack_str_tests {
     use super::{ByteSize, format_byte_size, stack_str};

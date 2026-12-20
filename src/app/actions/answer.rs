@@ -208,12 +208,11 @@ fn did_you_mean(names: &[String]) -> String {
 /// A role as the Dimensions panel's selects name it.
 fn role_name(role: DimRole) -> &'static str {
     use crate::app::{AnimationRole, SpatialRole};
-    use crate::ui::variables_panel::dimension_slider::{anim_name, spatial_name};
     match role {
-        DimRole::X => spatial_name(SpatialRole::X),
-        DimRole::Y => spatial_name(SpatialRole::Y),
-        DimRole::Z => spatial_name(SpatialRole::Z),
-        DimRole::Animate => anim_name(AnimationRole::Animated),
-        DimRole::None => anim_name(AnimationRole::None),
+        DimRole::X => SpatialRole::X.label(),
+        DimRole::Y => SpatialRole::Y.label(),
+        DimRole::Z => SpatialRole::Z.label(),
+        DimRole::Animate => AnimationRole::Animated.label(),
+        DimRole::None => AnimationRole::None.label(),
     }
 }

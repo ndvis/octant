@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 
+use octant::app::dimension_defaults::init_variable_dimension_defaults;
 use octant::app::{DimConfig, OctantApp, SpatialRole};
 use octant::data::coordinates::detect_grid_from_block;
 use octant::data::coordinates::dggs::DggsMetadata;
 use octant::data::coordinates::healpix::HealpixOrder;
 use octant::data::coordinates::types::CoordinateGrid;
 use octant::data::{OctantBlock, VariableInfo};
-use octant::ui::variables_panel::dimension_slider::init_variable_dimension_defaults;
 
 #[test]
 fn test_dggs_metadata_parsing_from_json_string() {

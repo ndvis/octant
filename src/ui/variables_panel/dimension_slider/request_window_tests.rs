@@ -26,7 +26,7 @@ fn t2m(chunk: [u64; 3]) -> OctantApp {
         variables: vec![var.clone()],
         ..Default::default()
     });
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+    crate::app::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
     app
 }
 
@@ -49,7 +49,7 @@ fn range(start: usize, end: usize) -> DimensionSelection {
 /// Time made a plain dimension: neither spatial nor animated.
 fn still_time(app: &mut OctantApp) {
     let none = (SpatialRole::None, AnimationRole::None);
-    super::roles::apply_role_change(0, none.0, none.1, app);
+    crate::app::dimension_defaults::apply_role_change(0, none.0, none.1, app);
 }
 
 /// A variable stored in one piece (contiguous) is one chunk: the default plot

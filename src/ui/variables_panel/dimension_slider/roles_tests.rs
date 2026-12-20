@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use super::roles::apply_role_change;
+use crate::app::dimension_defaults::{apply_role_change, init_variable_dimension_defaults};
 use crate::app::{AnimationRole, OctantApp, SpatialRole};
 use crate::data::{DatasetMetadata, VariableInfo};
 
@@ -38,7 +38,7 @@ fn era5_like(time_chunk: u64) -> OctantApp {
         dimension_coordinates: HashMap::new(),
         ome: None,
     });
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+    init_variable_dimension_defaults(&mut app, &var);
     app
 }
 
@@ -122,7 +122,7 @@ fn a_4d_variable_without_time_never_animates_its_band() {
         ..Default::default()
     };
     let mut app = OctantApp::default();
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+    init_variable_dimension_defaults(&mut app, &var);
     // member takes Z, so the band, the only dimension left, stays still.
     assert_eq!(app.selected.dim_config[1].spatial, SpatialRole::Z);
     assert_eq!(app.selected.animated_dim(), None, "never the band");

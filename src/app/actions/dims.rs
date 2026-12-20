@@ -15,7 +15,7 @@ impl OctantApp {
         let var = self.selected_variable_info().ok_or(Failure::NoDataset)?;
         if self.selected.dim_config.len() != var.shape.len() {
             let var = var.clone();
-            crate::ui::variables_panel::init_variable_dimension_defaults(self, &var);
+            crate::app::state::dimension_defaults::init_variable_dimension_defaults(self, &var);
         }
         Ok(())
     }
@@ -178,7 +178,7 @@ impl OctantApp {
             DimRole::Animate => (config.spatial, AnimationRole::Animated),
             DimRole::None => (SpatialRole::None, AnimationRole::None),
         };
-        crate::ui::variables_panel::dimension_slider::apply_role_change(i, spatial, anim, self);
+        crate::app::state::dimension_defaults::apply_role_change(i, spatial, anim, self);
         Ok(Done::RoleSet { dim, role })
     }
 }

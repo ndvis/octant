@@ -17,7 +17,7 @@ pub(super) fn run(app: &mut OctantApp) -> impl FnMut(&mut Ui) + '_ {
     |ui| {
         let ctx = ui.ctx().clone();
         dispatch(app, &ctx, true);
-        let canvas = app.show_chrome(ui, true);
+        let canvas = crate::ui::chrome::show_chrome(app, ui, true);
         let id = crate::app::canvas::canvas_id();
         let response = ui.interact(canvas, id, egui::Sense::drag());
         regions::register(&ctx, Region::Canvas, id, response.layer_id, canvas);

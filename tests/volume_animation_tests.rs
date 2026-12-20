@@ -33,7 +33,7 @@ fn test_init_dimension_defaults_2d_dataset() {
         shard_shape: None,
     };
 
-    octant::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var_info);
+    octant::app::dimension_defaults::init_variable_dimension_defaults(&mut app, &var_info);
 
     // Lon should be X (dim 1)
     assert_eq!(app.selected.dim_config[1].spatial, SpatialRole::X);
@@ -71,7 +71,7 @@ fn test_init_dimension_defaults_3d_dataset() {
         shard_shape: None,
     };
 
-    octant::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var_info);
+    octant::app::dimension_defaults::init_variable_dimension_defaults(&mut app, &var_info);
 
     // Lon should be X (dim 2)
     assert_eq!(app.selected.dim_config[2].spatial, SpatialRole::X);
@@ -117,7 +117,7 @@ fn test_init_dimension_defaults_4d_dataset() {
         shard_shape: None,
     };
 
-    octant::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var_info);
+    octant::app::dimension_defaults::init_variable_dimension_defaults(&mut app, &var_info);
 
     // Lon -> X (dim 3), Lat -> Y (dim 2), Depth -> Z (dim 1), Time -> Animated (dim 0)
     assert_eq!(app.selected.dim_config[3].spatial, SpatialRole::X);
@@ -382,7 +382,7 @@ fn test_calculate_max_animated_steps_small_and_large_datasets() {
     let selected_ranges = vec![(0, 99), (0, 49), (0, 49)];
 
     let (max_allowed, requested, spatial_per_step) =
-        octant::ui::variables_panel::calculate_max_animated_steps(
+        octant::app::dimension_defaults::calculate_max_animated_steps(
             &var_small,
             &dim_config,
             &selected_ranges,
@@ -416,7 +416,7 @@ fn test_calculate_max_animated_steps_small_and_large_datasets() {
     let large_ranges = vec![(0, 499), (0, 2047), (0, 2047)];
 
     let (max_allowed_large, requested_large, spatial_large) =
-        octant::ui::variables_panel::calculate_max_animated_steps(
+        octant::app::dimension_defaults::calculate_max_animated_steps(
             &var_large,
             &dim_config,
             &large_ranges,
@@ -429,8 +429,9 @@ fn test_calculate_max_animated_steps_small_and_large_datasets() {
 
 #[test]
 fn test_format_byte_size_and_calculate_download_sizes() {
+    use octant::app::dimension_defaults::calculate_download_sizes;
     use octant::app::{AnimationRole, DimConfig, SpatialRole};
-    use octant::ui::variables_panel::{calculate_download_sizes, format_byte_size};
+    use octant::utils::format_byte_size;
 
     assert_eq!(format_byte_size(500), "500 B");
     assert_eq!(format_byte_size(1024), "1 KB");
@@ -496,8 +497,8 @@ fn test_format_byte_size_and_calculate_download_sizes() {
 
 #[test]
 fn test_selected_volume_elements_and_limit() {
+    use octant::app::dimension_defaults::{calculate_selected_volume_elements, is_volume_allowed};
     use octant::data::DatasetMetadata;
-    use octant::ui::variables_panel::{calculate_selected_volume_elements, is_volume_allowed};
 
     let mut app = OctantApp::default();
     let var_info = VariableInfo {
@@ -1016,13 +1017,13 @@ fn test_2d_and_3d_selected_elements_and_limits() {
     app.selected.metadata = Some(metadata);
     app.selected.variable_idx = 0;
 
-    octant::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var_info);
+    octant::app::dimension_defaults::init_variable_dimension_defaults(&mut app, &var_info);
 
     // Sub-range selection for X and Y in sliders: 100x100
     app.selected.dim_config[2].range = (10, 109); // span 100
     app.selected.dim_config[1].range = (20, 119); // span 100
 
-    let elements_2d = octant::ui::variables_panel::calculate_selected_2d_elements(&app);
+    let elements_2d = octant::app::dimension_defaults::calculate_selected_2d_elements(&app);
     assert_eq!(elements_2d, 100 * 100);
 }
 

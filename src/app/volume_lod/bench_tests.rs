@@ -52,7 +52,7 @@ fn plotted() -> (OctantApp, Duration) {
         .expect("a multiscale variable");
     let var = meta.variables[idx].clone();
     app.selected.variable_idx = idx;
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
     app.selected.plot_type = PlotType::Volume;
     let z = var.shape[0] as usize;
     app.selected.dim_config[0].range = (0, z - 1);

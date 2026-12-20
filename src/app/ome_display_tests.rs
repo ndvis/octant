@@ -42,7 +42,7 @@ fn image(model: &str) -> VariableInfo {
 
 fn defaults_for(var: &VariableInfo) -> OctantApp {
     let mut app = OctantApp::default();
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, var);
     app
 }
 
@@ -65,7 +65,7 @@ fn default_time_point_and_plane_are_selected() {
 fn colour_images_overlay_their_channels_with_omero_settings() {
     let var = image("color");
     let mut app = defaults_for(&var);
-    crate::ui::variables_panel::dimension_slider::init_layer_composite_defaults(
+    crate::app::state::dimension_defaults::init_layer_composite_defaults(
         &mut app,
         LayerId::BASE,
         &var,
@@ -91,7 +91,7 @@ fn greyscale_images_show_their_first_active_channel() {
     let mut app = defaults_for(&var);
     assert_eq!(app.selected.dim_config[1].range, (1, 1));
     assert_eq!(app.selected.dim_config[1].index, 1);
-    crate::ui::variables_panel::dimension_slider::init_layer_composite_defaults(
+    crate::app::state::dimension_defaults::init_layer_composite_defaults(
         &mut app,
         LayerId::BASE,
         &var,
@@ -191,7 +191,7 @@ fn colour_overlays_open_on_their_active_channels() {
     *app.layers.base.selection_mut() = base.clone();
     let selection = overlay_selection(&base, &dataset, 1).expect("overlay selection");
     let id = app.layers.push(Source::for_selection(selection));
-    crate::ui::variables_panel::init_layer_composite_defaults(&mut app, id, &var);
+    crate::app::state::dimension_defaults::init_layer_composite_defaults(&mut app, id, &var);
     app.fit_overlay_channels(id);
 
     let overlay = app.layers.get(id).expect("overlay");

@@ -28,7 +28,7 @@ fn plotted_row(browse: bool) -> Option<OctantApp> {
     app.layout.show_hero = false;
     app.selected.variable_idx = row;
     app.selected.plot_type = PlotType::Heatmap;
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
     app.plot_selection();
     if browse {
         app.selected.variable_idx = grid;

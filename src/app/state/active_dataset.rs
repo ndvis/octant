@@ -19,7 +19,7 @@ impl OctantApp {
         self.layout.variable_search.clear();
         let first = meta.variables.first().cloned();
         if let Some(var_info) = &first {
-            crate::ui::variables_panel::init_variable_dimension_defaults(self, var_info);
+            crate::app::state::dimension_defaults::init_variable_dimension_defaults(self, var_info);
         }
         self.set_active_metadata(meta);
         self.selected.variable_idx = 0;

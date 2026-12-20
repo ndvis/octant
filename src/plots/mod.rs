@@ -166,6 +166,12 @@ impl PlotType {
                 | PlotType::Points
         )
     }
+
+    /// Whether the plot has a rotating horizontal ground plane (`Points`, `Surface`),
+    /// as opposed to a fixed North-up view (`Heatmap`, `Sphere`).
+    pub fn has_rotating_ground(&self) -> bool {
+        matches!(self, PlotType::Points | PlotType::Surface)
+    }
 }
 
 /// Assembles a base plot WGSL shader by prepending the colormap atlas sampler and shared 3D camera utilities.

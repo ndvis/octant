@@ -2,10 +2,10 @@
 //! reads the band range like any dimension.
 
 use crate::app::layers::LayerId;
+use crate::app::state::dimension_defaults::init_composite_defaults;
+use crate::app::state::dimension_defaults::init_variable_dimension_defaults;
 use crate::app::{OctantApp, StoreKind};
 use crate::data::{DatasetMetadata, DimensionSelection, VariableInfo};
-use crate::ui::variables_panel::dimension_slider::init_composite_defaults;
-use crate::ui::variables_panel::init_variable_dimension_defaults;
 
 fn variable(dims: [&str; 3], shape: [u64; 3], attrs: &[(&str, &str)]) -> VariableInfo {
     VariableInfo {

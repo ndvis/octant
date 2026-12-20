@@ -183,9 +183,7 @@ impl OctantApp {
                 self.layers.base.clear_3d();
             }
             if let Some(var_info) = self.effective_variable_info().cloned() {
-                crate::ui::variables_panel::dimension_slider::init_composite_defaults(
-                    self, &var_info,
-                );
+                crate::app::state::dimension_defaults::init_composite_defaults(self, &var_info);
             }
             // Fetched or from the cache, once per plotted variable.
             self.notice_large_chunks();

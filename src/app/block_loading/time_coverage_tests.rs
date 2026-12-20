@@ -50,7 +50,7 @@ fn era5_app() -> OctantApp {
         dimension_coordinates: coords,
         ome: None,
     });
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &t2m);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &t2m);
     app
 }
 
@@ -74,7 +74,7 @@ fn selecting_another_variable_moves_its_window_to_the_data() {
     let Some(var) = app.selected.variable_info().cloned() else {
         panic!("a selected variable");
     };
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
     let time = app.selected.dim_config[0];
     assert!(
         (time.range.0..=time.range.1).contains(&LAST_VALID),

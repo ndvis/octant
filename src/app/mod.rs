@@ -10,7 +10,6 @@
 //! - `overlays`: adding, removing and aligning overlays over the base layer.
 //! - `pipeline`: GPU pipeline (re)build from `MatrixData`, color params,
 //!   3D aspect ratio.
-//! - `floating`: the floating panels and colorbars over the canvas.
 //! - `ui`: the `eframe::App` per-frame update/paint loop.
 
 mod actions;
@@ -33,9 +32,6 @@ mod data_loading;
 pub(crate) mod detail;
 mod dropped;
 mod export_lifecycle;
-mod floating;
-#[cfg(test)]
-mod floating_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod frame_cache_bench_tests;
 mod landing;
@@ -89,6 +85,7 @@ pub(crate) mod window_title;
 pub use layers::VariableSelection;
 #[allow(unused_imports)] // used by tests and the library, not the binary
 pub(crate) use pipeline::needs_pyramid;
+pub use state::dimension_defaults;
 pub use state::line_profile::LineLayout;
 pub use state::line_series::{LineColoring, series_line_at, series_t};
 pub use state::plate::{PlateState, WellFields};

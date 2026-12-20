@@ -39,7 +39,7 @@ fn volume_app_from(mut app: OctantApp) -> OctantApp {
     app.layout.show_hero = false;
     app.selected.variable_idx = 0;
     app.selected.plot_type = PlotType::Volume;
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
     app.selected.dim_config[0].range = (0, DEPTH - 1);
     app.plot_selection();
     poll_until(&mut app, |a| {

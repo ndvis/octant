@@ -6,7 +6,7 @@
 use super::app_state::OctantApp;
 use crate::app::layers::{Layer, LayerId};
 use crate::plots::{LineRenderer, LineShape};
-use crate::ui::temp_cache::hash_key;
+use crate::utils::hash_key;
 
 /// `line_count` lines of `profile_length` samples: sample `s` of line `l` is
 /// `values[first + l * line_stride + s * sample_stride]` (NaN past the end).

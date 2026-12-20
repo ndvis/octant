@@ -125,7 +125,7 @@ impl UiLayoutState {
     /// Whether the compass is enabled for `plot_type`: on by default for rotating
     /// horizontal 3D plots (`Points`, `Surface`), off by default for `Heatmap` and `Sphere`.
     pub fn compass_shown(&self, plot_type: crate::plots::PlotType) -> bool {
-        if crate::ui::compass::is_rotating(plot_type) {
+        if plot_type.has_rotating_ground() {
             self.show_compass
         } else {
             self.show_compass_static
@@ -133,7 +133,7 @@ impl UiLayoutState {
     }
 
     pub fn compass_shown_mut(&mut self, plot_type: crate::plots::PlotType) -> &mut bool {
-        if crate::ui::compass::is_rotating(plot_type) {
+        if plot_type.has_rotating_ground() {
             &mut self.show_compass
         } else {
             &mut self.show_compass_static

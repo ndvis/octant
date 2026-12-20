@@ -127,8 +127,8 @@ fn test_healpix_cell_boundaries() {
 
 #[test]
 fn test_healpix_slider_auto_init_and_axes() {
+    use octant::app::dimension_defaults::init_variable_dimension_defaults;
     use octant::app::{AnimationRole, OctantApp, SpatialRole};
-    use octant::ui::variables_panel::init_variable_dimension_defaults;
 
     let store =
         ProceduralBlockStore::open("procedural://healpix").expect("open procedural healpix");

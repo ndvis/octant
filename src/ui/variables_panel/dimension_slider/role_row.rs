@@ -2,7 +2,6 @@
 //! selects.
 
 use crate::app::{AnimationRole, SpatialRole};
-use crate::i18n::{VariablesKey as K, tr};
 use crate::ui::flow_row;
 use crate::utils::stack_str;
 use egui::{RichText, TextStyle, Ui};
@@ -28,8 +27,8 @@ pub(super) fn role_row(
     spatial: &mut SpatialRole,
     anim: &mut AnimationRole,
 ) {
-    let spatial_text = spatial_name(*spatial);
-    let anim_text = anim_name(*anim);
+    let spatial_text = spatial.label();
+    let anim_text = anim.label();
     let mut buf = [0; 24];
     let size = stack_str(&mut buf, format_args!("({})", dim.size));
     let key = (dim.name, size, anim_text, spatial_text);
@@ -63,30 +62,13 @@ pub(super) fn role_row(
     });
 }
 
-pub(crate) fn spatial_name(role: SpatialRole) -> &'static str {
-    match role {
-        SpatialRole::None => tr(K::RoleNone),
-        SpatialRole::Grid => tr(K::RoleGrid),
-        SpatialRole::X => "X",
-        SpatialRole::Y => "Y",
-        SpatialRole::Z => "Z",
-    }
-}
-
-pub(crate) fn anim_name(role: AnimationRole) -> &'static str {
-    match role {
-        AnimationRole::None => tr(K::RoleNone),
-        AnimationRole::Animated => tr(K::RoleAnimated),
-    }
-}
-
 /// Dimension `i`'s animation role select, showing `selected`.
 fn anim_select(ui: &mut Ui, i: usize, selected: &str, anim: &mut AnimationRole) {
     egui::ComboBox::from_id_salt(("anim_role", i))
         .selected_text(selected)
         .show_ui(ui, |ui| {
             for role in [AnimationRole::None, AnimationRole::Animated] {
-                ui.selectable_value(anim, role, anim_name(role));
+                ui.selectable_value(anim, role, role.label());
             }
         });
 }
@@ -104,7 +86,7 @@ fn spatial_select(ui: &mut Ui, i: usize, selected: &str, spatial: &mut SpatialRo
                 SpatialRole::Z,
             ];
             for role in roles {
-                ui.selectable_value(spatial, role, spatial_name(role));
+                ui.selectable_value(spatial, role, role.label());
             }
         });
 }

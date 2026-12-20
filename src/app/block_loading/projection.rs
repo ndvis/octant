@@ -118,8 +118,11 @@ impl OctantApp {
         let Some(shown) = self.layer_view(id) else {
             return;
         };
-        let is_vol_allowed =
-            crate::ui::variables_panel::is_volume_allowed(self, shown, layer.data.volume.as_ref());
+        let is_vol_allowed = crate::app::state::dimension_defaults::is_volume_allowed(
+            self,
+            shown,
+            layer.data.volume.as_ref(),
+        );
         let is_3d_type = matches!(shown.plot_type, PlotType::Volume | PlotType::PointCloud);
 
         if !is_vol_allowed && is_3d_type && id == LayerId::BASE && self.fall_back_from_3d() {

@@ -184,7 +184,7 @@ fn a_narrow_point_cloud_blends_on_the_gpu_until_drawn_as_a_volume() {
     app.load_new_metadata(meta);
     app.layout.show_hero = false;
     app.selected.plot_type = PlotType::PointCloud;
-    crate::ui::variables_panel::init_variable_dimension_defaults(&mut app, &var);
+    crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
     app.selected.dim_config[1].range = (0, 1023);
     app.selected.dim_config[2].range = (0, 1023);
     app.plot_selection();
