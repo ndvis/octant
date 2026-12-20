@@ -138,7 +138,7 @@ impl OctantApp {
         let key = self
             .graticule_reprojection(plot_type)
             .and_then(|r| visible_key(r, view.plot_rect, view.canvas_rect));
-        self.graticule.visible = key;
+        self.geo.graticule.visible = key;
         let Some(key) = key else {
             return;
         };
@@ -190,7 +190,7 @@ impl OctantApp {
         let r = self.layers.base.data.reprojection.ready.as_deref()?;
         let composed = r.mapping.composed();
         let projected = r.key.display.as_ref().filter(|_| composed);
-        let state = &mut self.graticule;
+        let state = &mut self.geo.graticule;
         let same = state.shown.as_ref();
         if same.is_some_and(|(k, d)| *k == key && d.as_ref() == projected)
             && let Some(renderer) = &state.renderer

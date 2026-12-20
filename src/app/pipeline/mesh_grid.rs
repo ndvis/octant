@@ -59,8 +59,8 @@ impl OctantApp {
         let Some(rs) = &self.wgpu_render_state else {
             return;
         };
-        let lod = self.coastline_current_lod;
-        let mut coastline = Some(&mut self.coastline_3d_renderer);
+        let lod = self.geo.coastline_current_lod;
+        let mut coastline = Some(&mut self.geo.coastline_3d_renderer);
         for layer in self.layers.iter_mut() {
             // The 3D coastlines follow the base layer, drawn first.
             let slot = coastline.take().filter(|_| layer.id() == LayerId::BASE);

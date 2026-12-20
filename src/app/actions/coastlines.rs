@@ -31,8 +31,8 @@ impl OctantApp {
     /// Applies `s` to the geographic coastline overlay.
     pub(super) fn set_coastlines(&mut self, s: &CoastlineSetting) -> Outcome {
         if !s.enabled {
-            self.show_coastlines = false;
-            self.cancel_coastline_load();
+            self.geo.show_coastlines = false;
+            self.geo.cancel_coastline_load();
             return Ok(Done::CoastlinesSet);
         }
         let color = match s.color.as_deref() {
@@ -51,11 +51,11 @@ impl OctantApp {
             Some(t) if t.eq_ignore_ascii_case("10m") => CoastlineLod::Lod10m,
             Some(other) => return Err(bad_coastline(other)),
         };
-        self.show_coastlines = true;
-        self.coastline_color = color;
-        self.coastline_line_width = width;
-        self.coastline_crop_to_data_domain = s.crop.unwrap_or(true);
-        self.reload_coastline_lod(lod);
+        self.geo.show_coastlines = true;
+        self.geo.coastline_color = color;
+        self.geo.coastline_line_width = width;
+        self.geo.coastline_crop_to_data_domain = s.crop.unwrap_or(true);
+        self.geo.reload_coastline_lod(lod);
         Ok(Done::CoastlinesSet)
     }
 }

@@ -12,6 +12,7 @@ mod dataset_release;
 pub mod dimension_defaults;
 pub mod dimension_state;
 pub mod export_state;
+pub mod geo_display;
 pub mod line_profile;
 #[cfg(test)]
 mod line_profile_tests;
@@ -36,6 +37,7 @@ pub use app_state::OctantApp;
 pub use colormap_state::ColormapState;
 pub use dimension_state::{AnimationRole, DimConfig, SpatialRole};
 pub use export_state::ExportState;
+pub use geo_display::GeoDisplay;
 pub use navigation::NavigationState;
 pub use playback::PlaybackState;
 pub use plot_configs::{MeshDetail, PlotConfigs, VolumeSurface};

@@ -185,24 +185,24 @@ impl OctantApp {
 
     /// Polls the asynchronous coastline receiver and hot-swaps GPU buffers upon completion.
     pub(crate) fn poll_coastline_receiver(&mut self) {
-        let Some((_, rx)) = &self.coastline_rx else {
+        let Some((_, rx)) = &self.geo.coastline_rx else {
             return;
         };
         match rx.try_recv() {
             Ok(result) => {
-                self.cancel_coastline_load();
+                self.geo.cancel_coastline_load();
                 match result {
                     Ok((lod, verts)) => {
                         if let Some(wgpu_state) = &self.wgpu_render_state {
-                            if let Some(r) = &self.coastline_renderer {
+                            if let Some(r) = &self.geo.coastline_renderer {
                                 r.swap_vertices(&wgpu_state.device, &wgpu_state.queue, &verts);
                             }
-                            if let Some(r3d) = &self.coastline_3d_renderer {
+                            if let Some(r3d) = &self.geo.coastline_3d_renderer {
                                 r3d.swap_vertices(&wgpu_state.device, &wgpu_state.queue, &verts);
                             }
                         }
-                        self.coastline_2d.arrived(&verts);
-                        self.coastline_current_lod = lod;
+                        self.geo.coastline_2d.arrived(&verts);
+                        self.geo.coastline_current_lod = lod;
                         log::info!("Coastline hot-swapped to {:?}", lod);
                     }
                     Err(e) => {
@@ -216,7 +216,7 @@ impl OctantApp {
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                self.cancel_coastline_load();
+                self.geo.cancel_coastline_load();
                 log::warn!("Coastline loader channel disconnected before delivering vertices");
             }
         }
@@ -267,9 +267,9 @@ impl OctantApp {
         // Coastlines only over geographic data (the setting stays on for when
         // a geographic plot returns).
         if self.draws_coastlines(canvas_plot_type) {
-            if let Some(cr) = self.coastline_renderer.as_ref().map(Arc::clone) {
+            if let Some(cr) = self.geo.coastline_renderer.as_ref().map(Arc::clone) {
                 // Theme-aware default: white in dark mode, dark gray in light mode
-                let line_color = self.coastline_color.unwrap_or_else(|| {
+                let line_color = self.geo.coastline_color.unwrap_or_else(|| {
                     if ui.visuals().dark_mode {
                         [1.0, 1.0, 1.0, 0.75]
                     } else {
@@ -288,10 +288,10 @@ impl OctantApp {
                             renderer: cr,
                             pan: gpu_pan,
                             zoom: gpu_zoom,
-                            crop_to_domain: self.coastline_crop_to_data_domain,
+                            crop_to_domain: self.geo.coastline_crop_to_data_domain,
                             aspect_scale: gpu_aspect_scale,
                             line_color,
-                            line_width: self.coastline_line_width,
+                            line_width: self.geo.coastline_line_width,
                             display: self.coastline_2d_display(),
                             rect: canvas_rect,
                             lon_min,

@@ -114,7 +114,7 @@ fn pyramid() -> Arc<crate::data::MatrixPyramid> {
 fn lon_lat_data_keeps_the_choice_with_a_same_grid_overlay() {
     let heatmap = crate::plots::PlotType::Heatmap;
     let mut app = heatmap_with_dims(["lat", "lon"]);
-    app.display_projection = D::Robinson;
+    app.geo.display_projection = D::Robinson;
     app.layers.push(Source::default());
     overlay(&mut app).alignment = Alignment::SameGrid;
     assert!(overlay(&mut app).is_drawn());

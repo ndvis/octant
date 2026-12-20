@@ -108,7 +108,7 @@ pub(crate) fn projected_app(crs: crate::data::crs::CrsRef) -> OctantApp {
     let grid = CoordinateGrid::GlobalRegular;
     let matrix = MatrixData::new_with_grid(4, 5, vec![0.0; 20], 0.0, 1.0, "elev".into(), 1, grid);
     app.layers.base.data.matrix = Some(matrix);
-    app.show_coastlines = true;
+    app.geo.show_coastlines = true;
     app
 }
 

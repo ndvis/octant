@@ -46,20 +46,7 @@ impl Default for OctantApp {
             #[cfg(not(target_arch = "wasm32"))]
             snapshot: None,
 
-            show_coastlines: false,
-            display_projection: Default::default(),
-            projection_input: Default::default(),
-            orthographic: Default::default(),
-            coastline_color: None,
-            coastline_renderer: None,
-            coastline_2d: Default::default(),
-            graticule: Default::default(),
-            coastline_3d_renderer: None,
-            coastline_current_lod: crate::plots::CoastlineLod::Lod110m,
-            coastline_rx: None,
-            coastline_is_loading: false,
-            coastline_crop_to_data_domain: true,
-            coastline_line_width: 1.0,
+            geo: super::GeoDisplay::default(),
         }
     }
 }

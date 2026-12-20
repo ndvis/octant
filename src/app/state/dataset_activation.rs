@@ -126,7 +126,9 @@ impl OctantApp {
     /// Whether coastlines are drawn over a `plot_type` plot: switched on, a
     /// plot type that draws them, and geographic data.
     pub fn draws_coastlines(&self, plot_type: crate::plots::PlotType) -> bool {
-        self.show_coastlines && plot_type.draws_coastlines() && self.plot_shows_lon_lat(plot_type)
+        self.geo.show_coastlines
+            && plot_type.draws_coastlines()
+            && self.plot_shows_lon_lat(plot_type)
     }
 
     /// Whether a `plot_type` plot shows lon/lat: geographic data, or a heatmap

@@ -44,7 +44,7 @@ impl Loading {
         let other = app.is_loading
             || app.metadata_rx.is_some()
             || app.coordinate_loader.pending_count() > 0
-            || app.coastline_is_loading;
+            || app.geo.coastline_is_loading;
         Self::from_signals(blocks, points.is_some_and(|s| s.is_loading), other)
     }
 

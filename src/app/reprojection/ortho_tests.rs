@@ -34,26 +34,24 @@ fn set_projection_takes_an_orthographic_centre() {
         projection: "orthographic,12.5,-33.25".into(),
     };
     assert_eq!(app.dispatch(ortho), Ok(Done::ProjectionSet));
-    assert_eq!(app.display_projection, D::Orthographic);
-    assert_eq!(app.orthographic, OrthoCentre::new(12.5, -33.25));
-    assert_eq!(app.display_id(), "orthographic,12.500,-33.250");
+    assert_eq!(app.geo.display_projection, D::Orthographic);
+    assert_eq!(app.geo.orthographic, OrthoCentre::new(12.5, -33.25));
+    assert_eq!(app.geo.display_id(), "orthographic,12.500,-33.250");
     let plain = AppAction::SetProjection {
         projection: "Orthographic".into(),
     };
     assert_eq!(app.dispatch(plain), Ok(Done::ProjectionSet));
-    assert_eq!(app.orthographic, OrthoCentre::new(12.5, -33.25));
+    assert_eq!(app.geo.orthographic, OrthoCentre::new(12.5, -33.25));
 }
 
 #[test]
 fn picking_orthographic_with_nothing_reprojected_starts_at_0_0() {
-    let mut app = crate::app::OctantApp {
-        orthographic: OrthoCentre::new(100.0, 10.0),
-        ..Default::default()
-    };
+    let mut app = crate::app::OctantApp::default();
+    app.geo.orthographic = OrthoCentre::new(100.0, 10.0);
     // A pan left from the previous display must not turn the new globe.
     app.nav.heatmap_pan = egui::vec2(40.0, -20.0);
     app.pick_projection(D::Orthographic);
-    assert_eq!(app.orthographic, OrthoCentre::default());
+    assert_eq!(app.geo.orthographic, OrthoCentre::default());
     assert_eq!(app.nav.heatmap_pan, egui::Vec2::ZERO);
 }
 
@@ -64,17 +62,15 @@ fn dragging_turns_by_angles_and_stops_at_a_pole() {
     // at quad `(u, v)`, display x = 2u - 1, y = 1 - 2v.
     let turn = |centre: (f64, f64), (u, v): (f32, f32)| {
         let globe = moved_to(&era5_in(&D::EqualEarth), ortho_at(centre.0, centre.1));
-        let mut app = crate::app::OctantApp {
-            display_projection: D::Orthographic,
-            ..Default::default()
-        };
+        let mut app = crate::app::OctantApp::default();
+        app.geo.display_projection = D::Orthographic;
         app.layers.base.data.reprojection.ready = Some(std::sync::Arc::new(globe));
         app.nav.heatmap_pan = vec2(0.0, 1.0);
         let plot = Rect::from_min_size(pos2(0.0, 0.0), vec2(100.0, 100.0));
         let canvas = Rect::from_center_size(pos2(100.0 * u, 100.0 * v), vec2(10.0, 10.0));
         let turned = app.recentre_orthographic(canvas, plot, crate::plots::PlotType::Heatmap);
         assert!(turned && app.nav.heatmap_pan == egui::Vec2::ZERO);
-        (app.orthographic.lon, app.orthographic.lat)
+        (app.geo.orthographic.lon, app.geo.orthographic.lat)
     };
     let near = |(lon, lat): (f64, f64), want: (f64, f64)| {
         assert!(

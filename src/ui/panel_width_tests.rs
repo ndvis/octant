@@ -51,7 +51,7 @@ pub(super) fn plotted(plot_type: PlotType) -> OctantApp {
     app.selected.plot_type = plot_type;
     app.layout.show_settings_panel = true;
     app.layout.show_variable_controls = true;
-    app.show_coastlines = true;
+    app.geo.show_coastlines = true;
     app.plot_configs.line.show_points = true;
     app.plot_configs.line.use_custom_color = true;
     app.plot_configs.mesh.sphere_mode = 1;

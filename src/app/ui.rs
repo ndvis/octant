@@ -88,7 +88,7 @@ impl eframe::App for OctantApp {
 
         // 4. Drawing Canvas Area with Aspect Data Ratio
         super::canvas::render_canvas(self, ui, canvas_rect);
-        if self.coastline_is_loading {
+        if self.geo.coastline_is_loading {
             ctx.request_repaint_after(std::time::Duration::from_millis(50));
         }
         crate::ui::keyboard::focus::end_frame(&ctx);

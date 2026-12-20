@@ -71,38 +71,20 @@ impl OctantApp {
     /// it is already reprojected (else on 0°, 0°), or on `centre` when given.
     pub(crate) fn choose_orthographic(&mut self, centre: Option<(f64, f64)>) {
         use super::DisplayProjection as D;
-        let fresh = self.display_projection != D::Orthographic;
+        let fresh = self.geo.display_projection != D::Orthographic;
         // shortcut: lon/lat data drawn in lon/lat has no reprojection to read
         // its box from; it starts at 0°, 0° (whole-globe data, the usual case).
         let middle = (self.base_reprojection().filter(|_| fresh))
             .map(|r| (r.geo.lon[0] + r.geo.lon[1], r.geo.lat[0] + r.geo.lat[1]))
             .map(|(lon, lat)| (lon / 2.0, lat / 2.0));
         if let Some((lon, lat)) = centre.or(middle) {
-            self.orthographic = OrthoCentre::new(lon, lat);
+            self.geo.orthographic = OrthoCentre::new(lon, lat);
         } else if fresh {
-            self.orthographic = OrthoCentre::default();
+            self.geo.orthographic = OrthoCentre::default();
         }
         // A pan left from another display would turn the globe off this centre.
         self.nav.heatmap_pan = egui::Vec2::ZERO;
-        self.display_projection = D::Orthographic;
-    }
-
-    /// The share link's name for the display: `orthographic,<lon>,<lat>` with
-    /// the orthographic centre, else the choice's id.
-    pub(crate) fn display_id(&self) -> Cow<'_, str> {
-        if self.display_projection != super::DisplayProjection::Orthographic {
-            return Cow::Borrowed(self.display_projection.id());
-        }
-        let OrthoCentre { lon, lat, proj4: _ } = &self.orthographic;
-        Cow::Owned(format!("orthographic,{lon:.3},{lat:.3}"))
-    }
-
-    /// The display's proj string: the orthographic centre's, else the choice's.
-    pub(crate) fn display_proj4(&self) -> Option<Arc<str>> {
-        match &self.display_projection {
-            super::DisplayProjection::Orthographic => Some(Arc::clone(&self.orthographic.proj4)),
-            other => other.proj4(),
-        }
+        self.geo.display_projection = D::Orthographic;
     }
 
     /// Turns the orthographic display by the heatmap's pan: by the angles
@@ -118,7 +100,7 @@ impl OctantApp {
     ) -> bool {
         let panned = self.nav.heatmap_pan != egui::Vec2::ZERO;
         // A typed-in `+proj=ortho` is drawn on the GPU too, but not turned.
-        let chosen = self.display_projection == super::DisplayProjection::Orthographic;
+        let chosen = self.geo.display_projection == super::DisplayProjection::Orthographic;
         let Some(r) = self.base_reprojection().filter(|_| panned && chosen) else {
             return false;
         };
@@ -136,9 +118,29 @@ impl OctantApp {
         // near a pole: as fast at any latitude, latitude stopping at ±90°.
         let lon = lon0 + (x * shrink).asin().to_degrees();
         let lat = lat0 + (y * shrink).asin().to_degrees();
-        self.orthographic = OrthoCentre::new(lon, lat);
+        self.geo.orthographic = OrthoCentre::new(lon, lat);
         self.nav.heatmap_pan = egui::Vec2::ZERO;
         true
+    }
+}
+
+impl crate::app::state::GeoDisplay {
+    /// The display's proj string: the orthographic centre's, else the choice's.
+    pub(crate) fn display_proj4(&self) -> Option<Arc<str>> {
+        match &self.display_projection {
+            super::DisplayProjection::Orthographic => Some(Arc::clone(&self.orthographic.proj4)),
+            other => other.proj4(),
+        }
+    }
+
+    /// The share link's name for the display: `orthographic,<lon>,<lat>` with
+    /// the orthographic centre, else the choice's id.
+    pub(crate) fn display_id(&self) -> Cow<'_, str> {
+        if self.display_projection != super::DisplayProjection::Orthographic {
+            return Cow::Borrowed(self.display_projection.id());
+        }
+        let OrthoCentre { lon, lat, proj4: _ } = &self.orthographic;
+        Cow::Owned(format!("orthographic,{lon:.3},{lat:.3}"))
     }
 }
 

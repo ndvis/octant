@@ -11,7 +11,7 @@ impl OctantApp {
             return (lon[0], lon[1], lat[0], lat[1]);
         }
         // Native: the data's x/y, where the coastlines projected into its CRS go.
-        if let Some([left, right, bottom, top]) = self.coastline_2d.native_bounds() {
+        if let Some([left, right, bottom, top]) = self.geo.coastline_2d.native_bounds() {
             return (left as f32, right as f32, bottom as f32, top as f32);
         }
         if let Some([lon_min, lon_max, lat_min, lat_max]) = self.coastline_cell_edges(false) {
@@ -133,7 +133,7 @@ mod tests {
         use crate::app::reprojection::DisplayProjection;
         use crate::plots::PlotType;
         let mut app = projected_app(crate::data::crs::CrsRef::Epsg(3857));
-        app.display_projection = DisplayProjection::Native;
+        app.geo.display_projection = DisplayProjection::Native;
         assert_eq!(
             app.native_coastline_edges(),
             Some([-2.5e6, 1.5e6, 0.5e6, 5.5e6])
@@ -142,7 +142,7 @@ mod tests {
         app.sync_display_coastlines(PlotType::Heatmap);
         // Metres as they are, not read as a 0..360 grid.
         assert_eq!(app.coastline_bounds_2d(), (-2.5e6, 1.5e6, 0.5e6, 5.5e6));
-        app.display_projection = DisplayProjection::Robinson;
+        app.geo.display_projection = DisplayProjection::Robinson;
         assert_eq!(app.native_coastline_edges(), None);
     }
 
@@ -152,7 +152,7 @@ mod tests {
         use crate::plots::PlotType;
         let goode = "+proj=igh +lon_0=150 +datum=WGS84 +units=m +no_defs";
         let mut app = projected_app(crate::data::crs::CrsRef::Proj4(goode.into()));
-        app.display_projection = DisplayProjection::Native;
+        app.geo.display_projection = DisplayProjection::Native;
         app.sync_display_coastlines(PlotType::Heatmap);
         let display = app.coastline_2d_display();
         assert_eq!(display.kind, crate::plots::display_projection::GOODE_KIND);
@@ -163,7 +163,7 @@ mod tests {
         assert_eq!(app.native_coast().map(|n| n.bounds), Some(bounds));
         // Other CRSs stay on the CPU path, in their own units.
         let mut app = projected_app(crate::data::crs::CrsRef::Epsg(3857));
-        app.display_projection = DisplayProjection::Native;
+        app.geo.display_projection = DisplayProjection::Native;
         app.sync_display_coastlines(PlotType::Heatmap);
         assert_eq!(
             app.coastline_2d_display(),

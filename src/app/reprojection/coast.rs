@@ -145,7 +145,7 @@ impl OctantApp {
     /// What the 2D coastlines' vertices are placed in
     /// (`plots::CoastlineUniforms::display`).
     pub(crate) fn coastline_2d_display(&self) -> CoastlineDisplay {
-        if self.coastline_2d.projected() {
+        if self.geo.coastline_2d.projected() {
             return CoastlineDisplay::CPU;
         }
         if let Some(r) = self.base_reprojection() {
@@ -155,6 +155,7 @@ impl OctantApp {
                 .map_or_else(CoastlineDisplay::default, CoastlineDisplay::gpu);
         }
         match self
+            .geo
             .coastline_2d
             .native
             .as_ref()
@@ -172,25 +173,25 @@ impl OctantApp {
     /// heatmap is drawn in, when coastlines are shown over it.
     pub(crate) fn sync_display_coastlines(&mut self, plot_type: PlotType) {
         // Once a frame, before the coastlines' display and bounds are read.
-        self.coastline_2d.native = self.native_coast();
+        self.geo.coastline_2d.native = self.native_coast();
         if plot_type != PlotType::Heatmap || !self.draws_coastlines(plot_type) {
             return;
         }
-        if self.coastline_renderer.is_none() || self.wgpu_render_state.is_none() {
+        if self.geo.coastline_renderer.is_none() || self.wgpu_render_state.is_none() {
             return;
         }
         let wanted = self.coastline_cpu_space();
-        if self.coastline_2d.shown == wanted {
+        if self.geo.coastline_2d.shown == wanted {
             return;
         }
-        let lod = self.coastline_current_lod;
-        let lon_lat = self.coastline_2d.lon_lat.clone();
+        let lod = self.geo.coastline_current_lod;
+        let lon_lat = self.geo.coastline_2d.lon_lat.clone();
         let source = || {
             (lon_lat.clone())
                 .unwrap_or_else(|| crate::plots::load_coastline_sync(lod).as_slice().into())
         };
         let line = wanted.as_ref().map(|space| {
-            let cached = (self.coastline_2d.projected.iter())
+            let cached = (self.geo.coastline_2d.projected.iter())
                 .find(|(s, l, _)| s == space && *l == lod)
                 .map(|(_, _, line)| Arc::clone(line));
             cached.unwrap_or_else(|| {
@@ -198,7 +199,7 @@ impl OctantApp {
                 // noticeable moment); move it off the frame if that shows.
                 let degrees = expand_coastline_line_list(&source());
                 let line: Arc<[f32]> = self.project_coastlines(&degrees).unwrap_or_default().into();
-                let projected = &mut self.coastline_2d.projected;
+                let projected = &mut self.geo.coastline_2d.projected;
                 if projected.len() >= CACHED_LINES {
                     projected.remove(0);
                 }
@@ -206,14 +207,15 @@ impl OctantApp {
                 line
             })
         });
-        let (Some(renderer), Some(rs)) = (&self.coastline_renderer, &self.wgpu_render_state) else {
+        let (Some(renderer), Some(rs)) = (&self.geo.coastline_renderer, &self.wgpu_render_state)
+        else {
             return;
         };
         match line {
             Some(line) => renderer.swap_line_list(&rs.device, &rs.queue, &line),
             None => renderer.swap_vertices(&rs.device, &rs.queue, &source()),
         }
-        self.coastline_2d.shown = wanted;
+        self.geo.coastline_2d.shown = wanted;
     }
 
     /// What the 2D coastlines are projected into on the CPU: a display composed
@@ -223,7 +225,7 @@ impl OctantApp {
         if let Some(r) = self.base_reprojection() {
             return r.key.display.clone().filter(|_| r.mapping.composed());
         }
-        let native = self.coastline_2d.native.as_ref()?;
+        let native = self.geo.coastline_2d.native.as_ref()?;
         // Goode is projected by the shaders (`goode.wgsl`).
         native
             .goode_lon_0
@@ -241,7 +243,7 @@ impl OctantApp {
                 MAX_JUMP * world_width(r),
             ));
         }
-        let proj4 = &self.coastline_2d.native.as_ref()?.proj4;
+        let proj4 = &self.geo.coastline_2d.native.as_ref()?.proj4;
         let source = crate::data::crs::projection::Projection::from_proj4(proj4)?;
         let to_data = |lon, lat| source.forward(lon, lat);
         // No length cut: the data's box is no world width (a regional tile would

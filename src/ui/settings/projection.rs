@@ -10,8 +10,8 @@ use crate::i18n::{SettingsKey as K, tr};
 const SHOWN_CHARS: usize = 32;
 
 pub(crate) fn show_projection_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
-    let current = &app.display_projection;
-    let input = &mut app.projection_input;
+    let current = &app.geo.display_projection;
+    let input = &mut app.geo.projection_input;
     let custom = matches!(current, DisplayProjection::Custom(_));
     let mut chosen = None;
     egui::ComboBox::from_id_salt("settings_display_projection")
@@ -42,9 +42,9 @@ pub(crate) fn show_projection_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
         app.pick_projection(p);
     }
     if submitted {
-        let text = app.projection_input.text.clone();
+        let text = app.geo.projection_input.text.clone();
         if let Err(refusal) = app.choose_projection(&text) {
-            app.projection_input.error = Some(refusal);
+            app.geo.projection_input.error = Some(refusal);
         }
     }
 }

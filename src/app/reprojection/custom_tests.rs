@@ -59,12 +59,12 @@ fn a_pending_epsg_code_is_taken_when_it_arrives() {
     let mut app = crate::app::OctantApp::default();
     let robin = "+proj=robin +lon_0=150";
     // As the web leaves it: the definition on its way, the display unchanged.
-    app.projection_input.pending = Some((robin.into(), CrsRef::Proj4(robin.into())));
-    app.poll_custom_projection();
+    app.geo.projection_input.pending = Some((robin.into(), CrsRef::Proj4(robin.into())));
+    app.geo.poll_custom_projection();
     let chosen = DisplayProjection::Custom(custom(robin, robin));
-    assert_eq!(app.display_projection, chosen);
-    assert_eq!(app.projection_input.pending, None);
-    assert_eq!(app.projection_input.recent, [custom(robin, robin)]);
+    assert_eq!(app.geo.display_projection, chosen);
+    assert_eq!(app.geo.projection_input.pending, None);
+    assert_eq!(app.geo.projection_input.recent, [custom(robin, robin)]);
 }
 
 #[test]
@@ -75,6 +75,7 @@ fn recent_entries_are_latest_first_without_repeats() {
         assert_eq!(app.choose_projection(input), Ok(()));
     }
     let recent: Vec<Arc<str>> = app
+        .geo
         .projection_input
         .recent
         .iter()
@@ -84,9 +85,9 @@ fn recent_entries_are_latest_first_without_repeats() {
     let refused = app.choose_projection("nonsense");
     assert_eq!(refused, Err(Refusal::Unknown));
     // The panel shows its own refusals; the field keeps the last taken entry.
-    assert_eq!(app.projection_input.error, None);
-    assert_eq!(app.projection_input.text, "+proj=robin");
-    assert_eq!(app.display_projection.id(), "+proj=robin");
+    assert_eq!(app.geo.projection_input.error, None);
+    assert_eq!(app.geo.projection_input.text, "+proj=robin");
+    assert_eq!(app.geo.display_projection.id(), "+proj=robin");
 }
 
 #[test]
@@ -98,6 +99,7 @@ fn recent_entries_keep_the_latest_five() {
         assert_eq!(app.choose_projection(&input), Ok(()));
     }
     let recent: Vec<&str> = app
+        .geo
         .projection_input
         .recent
         .iter()
@@ -128,9 +130,10 @@ fn a_recent_entry_picked_moves_to_the_front_and_fills_the_field() {
         "+proj=robin",
         "+proj=robin",
     )));
-    assert_eq!(app.projection_input.text, "+proj=robin");
-    assert!(app.projection_input.open);
+    assert_eq!(app.geo.projection_input.text, "+proj=robin");
+    assert!(app.geo.projection_input.open);
     let recent: Vec<&str> = app
+        .geo
         .projection_input
         .recent
         .iter()
@@ -138,30 +141,30 @@ fn a_recent_entry_picked_moves_to_the_front_and_fills_the_field() {
         .collect();
     assert_eq!(recent, ["+proj=robin", "+proj=moll"]);
     app.pick_projection(DisplayProjection::Mollweide);
-    assert_eq!(app.display_projection, DisplayProjection::Mollweide);
-    assert!(!app.projection_input.open);
+    assert_eq!(app.geo.display_projection, DisplayProjection::Mollweide);
+    assert!(!app.geo.projection_input.open);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_lookup_that_fails_is_reported_and_dropped() {
     let mut app = crate::app::OctantApp::default();
-    app.projection_input.pending = Some(("EPSG:99999".into(), CrsRef::Epsg(99999)));
-    app.poll_custom_projection();
+    app.geo.projection_input.pending = Some(("EPSG:99999".into(), CrsRef::Epsg(99999)));
+    app.geo.poll_custom_projection();
     let refused = Refusal::Unsupported("EPSG:99999 not found".into());
-    assert_eq!(app.projection_input.error, Some(refused));
-    assert_eq!(app.projection_input.pending, None);
-    assert_eq!(app.display_projection, DisplayProjection::default());
+    assert_eq!(app.geo.projection_input.error, Some(refused));
+    assert_eq!(app.geo.projection_input.pending, None);
+    assert_eq!(app.geo.display_projection, DisplayProjection::default());
 }
 
 #[test]
 fn a_preset_name_typed_in_is_the_preset_and_drops_a_pending_lookup() {
     let mut app = crate::app::OctantApp::default();
     let lookup = (Arc::from("EPSG:8857"), crate::data::crs::CrsRef::Epsg(8857));
-    app.projection_input.pending = Some(lookup);
+    app.geo.projection_input.pending = Some(lookup);
     assert_eq!(app.choose_projection(" Robinson "), Ok(()));
-    assert_eq!(app.display_projection, DisplayProjection::Robinson);
-    assert_eq!(app.projection_input.pending, None);
-    assert!(app.projection_input.recent.is_empty());
-    assert!(!app.projection_input.open);
+    assert_eq!(app.geo.display_projection, DisplayProjection::Robinson);
+    assert_eq!(app.geo.projection_input.pending, None);
+    assert!(app.geo.projection_input.recent.is_empty());
+    assert!(!app.geo.projection_input.open);
 }

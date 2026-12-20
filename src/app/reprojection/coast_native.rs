@@ -14,7 +14,7 @@ impl OctantApp {
     /// its plotted cell edges in the CRS's units, `[left, right, bottom, top]`,
     /// where the 2D coastlines, projected into that CRS, are placed.
     pub(super) fn native_space(&self) -> Option<(Arc<Crs>, [f64; 4])> {
-        if self.display_projection != DisplayProjection::Native {
+        if self.geo.display_projection != DisplayProjection::Native {
             return None;
         }
         // Only for a one-level regular grid (`drawable_grid`).

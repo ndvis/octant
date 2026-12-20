@@ -183,10 +183,10 @@ fn at(cell: (usize, usize)) -> HoverAt {
 #[test]
 fn coastlines_are_not_drawn_over_an_ome_image() {
     let (mut app, _) = ome_app();
-    app.show_coastlines = true;
+    app.geo.show_coastlines = true;
     assert!(!app.draws_coastlines(crate::plots::PlotType::Heatmap));
     let (mut geo, _) = crate::app::test_support::memory_app();
-    geo.show_coastlines = true;
+    geo.geo.show_coastlines = true;
     assert!(geo.draws_coastlines(crate::plots::PlotType::Heatmap));
 }
 
@@ -197,7 +197,7 @@ fn coastlines_follow_the_crs() {
     use crate::data::crs::CrsRef;
     let (mut app, meta) = crate::app::test_support::memory_app();
     app.selected = crate::app::test_support::selection_of(&mut app, &meta, "elev");
-    app.show_coastlines = true;
+    app.geo.show_coastlines = true;
     for (crs, drawn) in [(CrsRef::Epsg(32636), false), (CrsRef::Epsg(4326), true)] {
         let idx = app.selected.variable_idx;
         let staged = app.selected.metadata.as_mut().expect("metadata");

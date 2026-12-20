@@ -108,31 +108,6 @@ impl OctantApp {
             }
         }
     }
-
-    /// Dispatches an asynchronous fetch for the requested coastline LOD
-    /// and swaps vertices into GPU buffers when ready without blocking UI frames.
-    pub fn reload_coastline_lod(&mut self, lod: crate::plots::CoastlineLod) {
-        if lod == self.coastline_current_lod {
-            // Cancel any in-flight download for another LOD so it cannot
-            // overwrite the requested LOD when it finishes.
-            self.cancel_coastline_load();
-            return;
-        }
-        if self.coastline_rx.as_ref().is_some_and(|(l, _)| *l == lod) {
-            return;
-        }
-        let (tx, rx) = std::sync::mpsc::channel();
-        self.coastline_rx = Some((lod, rx));
-        self.coastline_is_loading = true;
-        crate::plots::fetch_coastline_async(lod, tx);
-        log::info!("Coastline LOD fetch requested for {:?}", lod);
-    }
-
-    /// Cancels any in-flight coastline LOD download.
-    pub(crate) fn cancel_coastline_load(&mut self) {
-        self.coastline_rx = None;
-        self.coastline_is_loading = false;
-    }
 }
 
 /// Builds `layer`'s volume and point cloud renderers for `data` (the point
@@ -168,4 +143,31 @@ fn rebuild_volume_renderers(
     renderers.volume_dirty = None;
     renderers.point_cloud_dirty = None;
     false
+}
+
+impl crate::app::state::GeoDisplay {
+    /// Dispatches an asynchronous fetch for the requested coastline LOD
+    /// and swaps vertices into GPU buffers when ready without blocking UI frames.
+    pub fn reload_coastline_lod(&mut self, lod: crate::plots::CoastlineLod) {
+        if lod == self.coastline_current_lod {
+            // Cancel any in-flight download for another LOD so it cannot
+            // overwrite the requested LOD when it finishes.
+            self.cancel_coastline_load();
+            return;
+        }
+        if self.coastline_rx.as_ref().is_some_and(|(l, _)| *l == lod) {
+            return;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.coastline_rx = Some((lod, rx));
+        self.coastline_is_loading = true;
+        crate::plots::fetch_coastline_async(lod, tx);
+        log::info!("Coastline LOD fetch requested for {:?}", lod);
+    }
+
+    /// Cancels any in-flight coastline LOD download.
+    pub(crate) fn cancel_coastline_load(&mut self) {
+        self.coastline_rx = None;
+        self.coastline_is_loading = false;
+    }
 }
