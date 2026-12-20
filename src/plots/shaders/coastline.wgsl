@@ -3,8 +3,12 @@
 // Vertex data layout: flat array<f32> of explicit line-list pairs [lon0, lat0, lon1, lat1, ...].
 // Coordinates are WGS-84 degrees (lon -180..180 / lat -90..90), placed in the
 // bounds as they are (`display` 0), through a GPU display's forward
-// (`common/display.wgsl`, 1-4; the bounds its x/y), or already a display's x/y
+// (`common/display.wgsl`, 1-5; the bounds its x/y), or already a display's x/y
 // projected and cut on the CPU (255).
+
+// How far (share of its length) a segment's projected midpoint may land from
+// halfway between its ends: `app/reprojection/coast.rs` `TEAR`.
+const COAST_TEAR: f32 = 0.25;
 
 struct CoastlineUniforms {
     pan:            vec2<f32>,
@@ -80,10 +84,15 @@ fn vs_main(
     } else if (u.display != 0u) {
         let a = display_forward(u.display, u.display_centre, radians(vec2<f32>(p0_lon, p0_lat)));
         let b = display_forward(u.display, u.display_centre, radians(vec2<f32>(p1_lon, p1_lat)));
-        // Cut where the display tears a segment apart: its seam, half its
-        // world's width, not the data box's (`app/reprojection/coast.rs`
-        // `world_width`), or its far side.
-        if (a.z < 0.5 || b.z < 0.5 || abs(b.x - a.x) > display_half_world(u.display)) {
+        let mid = radians(vec2<f32>(p0_lon + p1_lon, p0_lat + p1_lat) * 0.5);
+        let m = display_forward(u.display, u.display_centre, mid);
+        // A midpoint off the chord: the segment crosses a tear (an
+        // interruption), as `app::reprojection::coast` cuts on the CPU.
+        let torn = length(m.xy - 0.5 * (a.xy + b.xy)) > COAST_TEAR * length(b.xy - a.xy) + 1e-5;
+        // Cut where the display tears a segment apart: an interruption, its
+        // seam, half its world's width, not the data box's
+        // (`app/reprojection/coast.rs` `world_width`), or its far side.
+        if (a.z < 0.5 || b.z < 0.5 || m.z < 0.5 || torn || abs(b.x - a.x) > display_half_world(u.display)) {
             return invalid_vertex();
         }
         p0_lon = a.x;

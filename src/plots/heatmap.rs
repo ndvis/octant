@@ -12,6 +12,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 pub(crate) const HEATMAP_WGSL: &str = crate::assemble_plot_with_coords_shader!(concat!(
     include_str!("shaders/common/display.wgsl"),
     "\n",
+    include_str!("shaders/common/goode.wgsl"),
+    "\n",
     include_str!("shaders/common/quad.wgsl"),
     "\n",
     include_str!("shaders/heatmap.wgsl")

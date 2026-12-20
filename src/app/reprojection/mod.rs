@@ -16,6 +16,7 @@
 //! in the data's CRS over a reprojected base.
 
 mod coast;
+mod coast_native;
 mod custom;
 #[cfg(test)]
 mod custom_tests;

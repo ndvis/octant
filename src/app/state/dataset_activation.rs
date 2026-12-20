@@ -162,12 +162,15 @@ impl OctantApp {
 
     /// Whether a `plot_type` plot shows lon/lat: geographic data, or a heatmap
     /// or sphere of projected data drawn through its CRS (in lon/lat or any
-    /// display, coastlines following it: `app::reprojection::coast`). Decides
-    /// whether coastlines are offered.
+    /// display, coastlines following it: `app::reprojection::coast`), or a
+    /// heatmap of projected data under Native (coastlines projected into its
+    /// CRS). Decides whether coastlines are offered.
     pub fn plot_shows_lon_lat(&self, plot_type: crate::plots::PlotType) -> bool {
         use crate::plots::PlotType;
         let reprojected = match plot_type {
-            PlotType::Heatmap => self.base_reprojection().is_some(),
+            PlotType::Heatmap => {
+                self.base_reprojection().is_some() || self.native_coastline_edges().is_some()
+            }
             PlotType::Sphere => self.sphere_reprojection().is_some(),
             _ => false,
         };

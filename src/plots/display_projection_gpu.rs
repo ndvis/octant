@@ -12,8 +12,9 @@ pub(crate) fn run(
 ) -> Vec<f32> {
     use wgpu::util::DeviceExt;
     let source = format!(
-        "{}\nconst KIND: u32 = {kind}u;\nconst CENTRE: vec2<f32> = vec2<f32>({:?}, {:?});\n{}",
+        "{}\n{}\nconst KIND: u32 = {kind}u;\nconst CENTRE: vec2<f32> = vec2<f32>({:?}, {:?});\n{}",
         include_str!("shaders/common/display.wgsl"),
+        include_str!("shaders/common/goode.wgsl"),
         centre[0],
         centre[1],
         r"

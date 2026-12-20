@@ -2,8 +2,10 @@
 // CPU mirror the hover and table builders use; keep the two in step): 0
 // lon/lat, 1 Equal Earth (WGS 84 ellipsoid, EPSG:8857), 2 Robinson and 3
 // Mollweide (spherical, as PROJ), 4 Orthographic on the sphere around
-// `centre` (lon, lat in radians; ignored by the others), with the equatorial
-// radius as 1.
+// `centre` (lon, lat in radians; ignored by the others), 5 Interrupted Goode
+// Homolosine on the unit sphere around `centre.x` (forward only: coastlines
+// over data in Goode, mirrored by `octant_data::crs::igh`), with the
+// equatorial radius as 1.
 // Display x/y in Earth radii, lon/lat in radians. Results carry `z` = 1 where
 // valid, 0 off the projection's world.
 
@@ -109,13 +111,37 @@ fn display_half_world(kind: u32) -> f32 {
     if (kind == 3u) {
         return 2.0 * DP_SQRT2;
     }
+    if (kind == 5u) {
+        return DP_PI;
+    }
     return 180.0;
+}
+
+// Mollweide's x/y on the unit sphere.
+// Within 1° of a pole Newton in f32 diverges (1 + cos a nears 0) and the
+// closed form `display_projection.rs` `moll::near_pole` starts from is
+// already within 3e-4 of cos θ: use it alone there.
+fn dp_moll(lam: f32, phi: f32) -> vec2<f32> {
+    let e = max(DP_HALF_PI - abs(phi), 0.0);
+    var theta = sign(phi) * (DP_HALF_PI - pow(3.0 * DP_PI * e * e / 8.0, 1.0 / 3.0));
+    if (e >= 0.0175) {
+        let k = DP_PI * sin(phi);
+        var a = phi;
+        for (var n = 0; n < 10; n = n + 1) {
+            a = a - (a + sin(a) - k) / (1.0 + cos(a));
+        }
+        theta = a * 0.5;
+    }
+    return vec2<f32>(2.0 * DP_SQRT2 / DP_PI * lam * cos(theta), DP_SQRT2 * sin(theta));
 }
 
 // Display x/y of lon/lat `ll` (radians).
 fn display_forward(kind: u32, centre: vec2<f32>, ll: vec2<f32>) -> vec3<f32> {
     let lam = ll.x;
     let phi = ll.y;
+    if (kind == 5u) {
+        return vec3<f32>(goode_forward(centre.x, ll), 1.0);
+    }
     if (kind == 4u) {
         let dl = lam - centre.x;
         let sp0 = sin(centre.y);
@@ -141,20 +167,7 @@ fn display_forward(kind: u32, centre: vec2<f32>, ll: vec2<f32>) -> vec3<f32> {
         return vec3<f32>(robin_v(ROBIN_X[i], d) * ROBIN_FXC * lam, select(y, -y, phi < 0.0), 1.0);
     }
     if (kind == 3u) {
-        // Within 1° of a pole Newton in f32 diverges (1 + cos a nears 0) and
-        // the closed form `display_projection.rs` `moll::near_pole` starts
-        // from is already within 3e-4 of cos θ: use it alone there.
-        let e = max(DP_HALF_PI - abs(phi), 0.0);
-        var theta = sign(phi) * (DP_HALF_PI - pow(3.0 * DP_PI * e * e / 8.0, 1.0 / 3.0));
-        if (e >= 0.0175) {
-            let k = DP_PI * sin(phi);
-            var a = phi;
-            for (var n = 0; n < 10; n = n + 1) {
-                a = a - (a + sin(a) - k) / (1.0 + cos(a));
-            }
-            theta = a * 0.5;
-        }
-        return vec3<f32>(2.0 * DP_SQRT2 / DP_PI * lam * cos(theta), DP_SQRT2 * sin(theta), 1.0);
+        return vec3<f32>(dp_moll(lam, phi), 1.0);
     }
     return vec3<f32>(degrees(lam), degrees(phi), 1.0);
 }

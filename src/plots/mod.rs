@@ -20,6 +20,8 @@ pub mod common;
 pub mod device;
 pub mod display_projection;
 #[cfg(all(test, not(target_arch = "wasm32")))]
+mod display_projection_goode_tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod display_projection_gpu;
 #[cfg(test)]
 mod display_projection_ortho_tests;

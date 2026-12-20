@@ -10,7 +10,7 @@
 //! a range, since ISO times hold `:`), `step`, `plot`, then how it looks
 //! (`look_actions`):
 //! `cmap`, the composite (`style.rs`), `range` and the colors, `coastlines`,
-//! `proj` (`native`; lon/lat when absent), `view`,
+//! `proj` (`lonlat`, a preset or typed CRS; Native when absent), `view`,
 //! `camera` and `overlay` (repeatable). A Points plot's settings (`points.rs`) apply just
 //! before `plot`. Values are what the actions take:
 //! ISO dates, numbers in the coordinate's units, labels, `#n` positions.
@@ -157,7 +157,7 @@ pub fn parse_share(text: &str) -> Option<Vec<AppAction>> {
         let (dim, value) = (Some(dim.clone()), value.clone());
         actions.push(AppAction::SetDim { dim, value });
     }
-    // Before the plot, so its first table is built in the link's display; lon/lat
+    // Before the plot, so its first table is built in the link's display; Native
     // when absent (links leave out the default).
     actions.push(AppAction::SetProjection {
         projection: projection(&pairs).to_string(),
@@ -219,9 +219,9 @@ fn look_actions(pairs: &[(String, String)]) -> Vec<AppAction> {
     actions
 }
 
-/// The display a link names (`proj`), lon/lat when it names none.
+/// The display a link names (`proj`), Native when it names none.
 fn projection(pairs: &[(String, String)]) -> &str {
-    last_value(pairs, "proj").map_or("lonlat", String::as_str)
+    last_value(pairs, "proj").map_or("native", String::as_str)
 }
 
 /// The value of the last `key` in `pairs`.
