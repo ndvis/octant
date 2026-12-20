@@ -5,7 +5,7 @@ When developing and reviewing code in this repository:
 1. **Rust Quality & Checks**:
    - Adhere to idiomatic Rust (Rust 2024 edition).
    - Enforce borrow-over-clone (`&[T]` over `&Vec<T>`, `&str` over `&String`).
-   - Forbid `unwrap()` and `expect()` in production code (use `?`, `let Some(...) = ... else`, or `f32::total_cmp`). The one exception is `expect()` on a value the app cannot run without and nothing could recover from, such as building the shared Tokio runtime at startup (`utils/executor.rs`); never on data, files, the network or user input.
+   - Forbid `unwrap()` and `expect()` in production code (use `?`, `let Some(...) = ... else`, or `f32::total_cmp`). The one exception is `expect()` on a value the app cannot run without and nothing could recover from, such as building the shared Tokio runtime at startup (`crates/octant-data/src/utils/executor.rs`); never on data, files, the network or user input.
    - Use poison-resilient lock handling (`if let Ok(guard) = ...` or `.unwrap_or_else(|p| p.into_inner())`).
    - Always use checked arithmetic when computing multi-dimensional tensor shape volumes (`shape.iter().try_fold(...)`).
    - Treat file, network, and user offsets/lengths as untrusted: use `.get()` / `.get_mut()`, checked arithmetic, and `usize::try_from` (never raw `u64 as usize`) so 32-bit `wasm32` never truncates or panics.
@@ -15,7 +15,7 @@ When developing and reviewing code in this repository:
    - In tests, assert the exact error variant or message (and full expected values) rather than bare `assert!(r.is_err())` or `assert!(r.is_ok())`.
    - Run `cargo fmt --all -- --check` and `cargo clippy --all-targets -- -D warnings`.
    - Development tools kept though nothing calls them: `utils/diagnostics.rs` (`log_gpu_diagnostics`, `log_lod_tile_upload`, called by hand while debugging). Dead-code audits leave it alone.
-   - Future work kept though nothing uses it yet: `utils/error.rs` `OctantError`, the typed error meant to replace `BlockStoreError` (`Box<dyn Error>`) and `Result<_, String>`; adopt it backend by backend, starting where callers need to tell failures apart.
+   - Future work kept though nothing uses it yet: `crates/octant-data/src/utils/error.rs` `OctantError`, the typed error meant to replace `BlockStoreError` (`Box<dyn Error>`) and `Result<_, String>`; adopt it backend by backend, starting where callers need to tell failures apart.
    - For C-library/FFI test suites (e.g. NetCDF), serialize file creation with static mutex test locks to prevent concurrent non-reentrant IO collisions.
    - Release profile, `wasm-opt` flags and the CI's wasm size budgets: `.agents/skills/rust-workflows/build.md`; raise a budget only in a dedicated commit that explains the growth.
 
@@ -24,10 +24,10 @@ When developing and reviewing code in this repository:
    - Each subsystem's files, types and behaviour are described in the skills under `.agents/skills/` (section 5). Read the reference file for the code you touch, and update it with the code.
    - Rules from them that most tasks need:
      - Store tensor values in `Arc<[f32]>` for $O(1)$ zero-copy sharing between cache and render pipelines.
-     - Code indexing a block in stored order goes through `src/data/block_orientation.rs` (`oriented_range`, `slab_destination`).
+     - Code indexing a block in stored order goes through `crates/octant-data/src/block_orientation.rs` (`oriented_range`, `slab_destination`).
      - Coordinates may be missing until they arrive: read them through `get_dim_coords` and fall back to indices. Read coordinates by index (`get`, `number_for`, `range_bounds`); never iterate them in per-frame UI code.
      - Caches of data derived from loaded metadata key on `VariableSelection::metadata_generation` and `coordinates_revision`, never on the metadata's address.
-     - To add a reader: one `DataSourceKind` variant per format (no catch-all), matched in `dataset/factory.rs`, `app/state/store_kind.rs`, `ui/dataset/manager.rs` `source_kind_icon`, `utils/path.rs` and the browser's `backends/web.rs` `WebFormat::of`.
+     - To add a reader: one `DataSourceKind` variant per format (no catch-all), matched in `crates/octant-data/src/dataset/factory.rs`, `crates/octant-data/src/store_kind.rs`, `src/ui/dataset/manager.rs` `source_kind_icon`, `crates/octant-data/src/utils/path.rs` and the browser's `crates/octant-data/src/backends/web.rs` `WebFormat::of`.
      - Never hand-write colormap formulas in Rust or WGSL: add maps to the catalog or registry instead. Tests that add or remove custom maps or depend on row ids take `registry::test_lock()`.
      - Never compute the 3D camera's projection in a shader or the hover by hand; read the camera (`src/plots/camera.rs`). Map projections run on the GPU where they can (`shaders/common/display.wgsl`, mirrored for the hover by `src/plots/display_projection.rs`; keep the two in step).
      - Uniform parameter structs (such as `Mesh3DUniformParams`) must be zero-allocation `Copy` structs; never clone large coordinate vectors or data structures inside paint loops.
@@ -51,7 +51,7 @@ When developing and reviewing code in this repository:
    - Regenerate `assets/licenses/THIRD_PARTY_LICENSES.md` (`scripts/third_party_licenses.sh`) whenever `Cargo.lock` changes; CI fails when it is stale. Clarified licenses, packaging and where the notices ship: `.agents/skills/rust-workflows/build.md`.
 
 5. **Skills** (`.agents/skills/`, each with its reference files):
-   - `octant-data-engine`: `src/data/`; `data.md` (blocks, prefetch, data workers, backends, OME-Zarr, CRS, multiscale, codecs, coordinates, slicing, orientation), `gallery.md` (`src/gallery/`).
+   - `octant-data-engine`: `crates/octant-data/src/`; `data.md` (blocks, prefetch, data workers, backends, OME-Zarr, CRS, multiscale, codecs, coordinates, slicing, orientation), `gallery.md` (`src/gallery/`).
    - `octant-rendering-wgpu`: `src/plots/`; `plots.md` (renderers, volume raymarcher, OIT, camera, slicer shaders, buffer limits), `colormaps.md` (`src/utils/colormap/`), `export.md` (`src/export/`), `volume_lod.md` (bricked multiresolution volumes, `src/app/volume_lod/`).
    - `octant-ui-egui`: `src/ui/` and `src/app/`; `ui.md`, `app.md` (state, actions, share links, controllers, canvas, pipeline, layers, block loading), `i18n.md` (translations and fonts).
    - `rust-workflows`: build, test, lint, clippy and WASM commands; `build.md` (release profile, size budgets, licensing).
@@ -59,7 +59,7 @@ When developing and reviewing code in this repository:
 
 6. **VS Code extension** (`editors/vscode/`, TypeScript):
    - No runtime npm dependencies (Node and VS Code APIs only), so the `.vsix` ships no npm code; dev tools stay in `devDependencies`.
-   - The server binds `127.0.0.1` only, serves datasets under the random `/t/<token>/fs/` prefix (never cached), is read-only (`GET`/`HEAD`/`OPTIONS`) and checks every path stays inside its root; keep the tests in `server.test.ts` covering that. A dataset folder's URL with `?octant=list` answers its entries (`[{ name, is_dir, size }]`), which Octant walks to build the consolidated metadata unconsolidated Zarr lacks (`src/data/backends/zarr/wasm/listing.rs`); `tools/octant-serve` (the headless server for HPC hosts, its own crate) answers the same, under `/t/<token>/fs/<name>/`; keep the three in step.
+   - The server binds `127.0.0.1` only, serves datasets under the random `/t/<token>/fs/` prefix (never cached), is read-only (`GET`/`HEAD`/`OPTIONS`) and checks every path stays inside its root; keep the tests in `server.test.ts` covering that. A dataset folder's URL with `?octant=list` answers its entries (`[{ name, is_dir, size }]`), which Octant walks to build the consolidated metadata unconsolidated Zarr lacks (`crates/octant-data/src/backends/zarr/wasm/listing.rs`); `tools/octant-serve` (the headless server for HPC hosts, its own crate) answers the same, under `/t/<token>/fs/<name>/`; keep the three in step.
    - The app (public web build) is served under `/app/<build id>/` as immutable, from Brotli copies (`scripts/compress.js`, run by `build:web`), decompressed for clients without Brotli. The server listens on `PREFERRED_PORT` when free (else any port) so the app's URLs, and the webview's cache, survive sessions; the webview uses the server's real port (`portMapping` to itself: it does not remap the iframe's requests to another port).
    - Octant is loaded from the server in an iframe, never from `vscode-webview://`; datasets open through `?src=` (`icechunk+` before an Icechunk repository's URL, `icechunk.ts`, with the marks Octant's local folders use). Locally the iframe uses `portMapping`; remote it uses `externalBase` (`asExternalUri`), which waits for the port forward and may return another local port.
    - The extension's version is Octant's version (set from the release tag); it bundles that tag's web build, made with `--public-url ./`.
