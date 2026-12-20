@@ -9,7 +9,7 @@ const GRIP_DOT_R: f32 = 1.9 * 14.0 / 24.0;
 
 fn app() -> OctantApp {
     let mut app = OctantApp::default();
-    app.layout.show_dataset_panel = true;
+    app.ui.layout.show_dataset_panel = true;
     app
 }
 
@@ -26,17 +26,17 @@ fn dataset_panel_renders_at_docked_origin_when_open() {
     let panel_rect = h.area(Id::unique("octant_dataset_area"));
     let expected_origin = panel_layout::origin(&app, Panel::Dataset, CANVAS);
     assert_eq!(panel_rect.min, expected_origin);
-    assert!(app.layout.dataset_overlay_width > 0.0);
+    assert!(app.ui.layout.dataset_overlay_width > 0.0);
 }
 
 #[test]
 fn dataset_panel_hidden_when_flag_is_false() {
     let mut app = app();
-    app.layout.show_dataset_panel = false;
+    app.ui.layout.show_dataset_panel = false;
     let mut h = Harness::new(CANVAS);
     h.settle(3, &mut run(&mut app));
 
-    assert_eq!(app.layout.dataset_overlay_width, 0.0);
+    assert_eq!(app.ui.layout.dataset_overlay_width, 0.0);
     assert!(
         h.ctx
             .memory(|m| m.area_rect(Id::unique("octant_dataset_area")))
@@ -64,7 +64,7 @@ fn grip_drags_dataset_panel_and_double_click_docks_it() {
 
     let delta = Vec2::new(240.0, 160.0);
     h.drag(grip, delta, &mut run(&mut app));
-    assert!(app.layout.panel_positions.dataset.is_some());
+    assert!(app.ui.layout.panel_positions.dataset.is_some());
     let moved = panel(&h).min - docked.min;
     assert!((moved - delta).length() < 12.0, "moved by {moved:?}");
 
@@ -72,7 +72,7 @@ fn grip_drags_dataset_panel_and_double_click_docks_it() {
     h.click(grip, &mut run(&mut app));
     h.click(grip, &mut run(&mut app));
     h.frame(Vec::new(), &mut run(&mut app));
-    assert_eq!(app.layout.panel_positions.dataset, None);
+    assert_eq!(app.ui.layout.panel_positions.dataset, None);
     assert_eq!(panel(&h).min, docked.min);
 }
 

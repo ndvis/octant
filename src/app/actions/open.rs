@@ -25,7 +25,7 @@ impl OctantApp {
                 if self.gallery_entry_refused(entry) {
                     return Err(Failure::Refused);
                 }
-                self.layout.show_gallery_window = false;
+                self.ui.layout.show_gallery_window = false;
                 // Its view (a share link) runs next, as this command: its
                 // `OpenSource` waits for the store, and the commands after
                 // it wait for the view.

@@ -10,7 +10,7 @@ use crate::ui::number_input::LocalizedInput;
 pub(crate) fn show_points_options(app: &mut OctantApp, ui: &mut egui::Ui) {
     // The plotted file's attributes (`PointsState::attributes`), borrowed beside the settings.
     let attrs = (app.layers.base.data.scattered.as_ref()).map_or(&[][..], |s| &s.attributes[..]);
-    let cfg = &mut app.plot_configs.points;
+    let cfg = &mut app.view.plot_configs.points;
     ui.horizontal(|ui| {
         ui.label(tr(SettingsKey::Color));
         egui::ComboBox::from_id_salt("points_color_by")

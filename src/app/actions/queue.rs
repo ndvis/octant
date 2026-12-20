@@ -231,7 +231,7 @@ impl OctantApp {
         }
         if origin == Origin::Voice && outcome.is_ok() {
             let Heard { number, words, .. } = &self.commands.heard;
-            self.voice.command_ran(*number, words, action);
+            self.ui.voice.command_ran(*number, words, action);
         }
         Some(outcome)
     }

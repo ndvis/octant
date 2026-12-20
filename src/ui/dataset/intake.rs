@@ -128,7 +128,7 @@ fn show_intake_actions(app: &mut OctantApp, ui: &mut egui::Ui, has_input: bool) 
             .icon_button(Icon::Gallery, tr(DatasetKey::GalleryEllipsis))
             .clicked()
         {
-            app.layout.show_gallery_window = true;
+            app.ui.layout.show_gallery_window = true;
         }
 
         let samples_btn = ui.icon_button(Icon::FolderOpen, tr(DatasetKey::SampleDatasets));

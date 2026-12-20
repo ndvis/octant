@@ -48,7 +48,7 @@ fn round_trip(store: &str, var: &str, edit: impl Fn(&mut OctantApp)) {
     let mut receiver = OctantApp::default();
     receiver.submit_or_activate_source(&link, None);
     settle(&mut receiver, plotted);
-    assert!(receiver.toasts.is_empty(), "a command failed");
+    assert!(receiver.ui.toasts.is_empty(), "a command failed");
     let (a, b) = (&sender.layers.base, &receiver.layers.base);
     assert_eq!(b.composite, a.composite);
     // Roles and ranges; an expanded dimension reads its range, not its index.

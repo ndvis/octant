@@ -29,22 +29,23 @@ impl OctantApp {
         let is_new_variable = follow_variable(layer, "2d", Layer::clear_3d, step, range);
         let total_elements = data.width.saturating_mul(data.height);
         if is_base && data.height == 1 {
-            let line = &mut self.plot_configs.line;
+            let line = &mut self.view.plot_configs.line;
             line.all_series = false;
             line.profile_dim_idx = 0;
             line.profile_slice_idx = 0;
         }
         // Decided per layer: only this layer's own size forces resampling.
-        let resample = needs_pyramid(self.enable_pyramid_resampling, total_elements);
-        let pyramid = resample.then_some(self.pyramid_aggregation_op);
-        let shown = shown_data(layer, &data, pyramid, &self.nav);
+        let resample = needs_pyramid(self.view.enable_pyramid_resampling, total_elements);
+        let pyramid = resample.then_some(self.view.pyramid_aggregation_op);
+        let shown = shown_data(layer, &data, pyramid, &self.view.nav);
         let mut base_rebuilt = false;
         if let Some(rs) = &self.wgpu_render_state {
             // Coastlines follow the base layer's grid.
             let coastline = is_base.then_some(&mut self.geo.coastline_3d_renderer);
             let base = coastline.map(|slot| (slot, self.geo.coastline_current_lod));
             let reuse = !is_new_variable;
-            let mesh_budget = mesh_budget(self.plot_configs.mesh.detail, self.layout.canvas_px);
+            let mesh_budget =
+                mesh_budget(self.view.plot_configs.mesh.detail, self.ui.layout.canvas_px);
             let rebuilt = sync_renderers(layer, rs, base, (&shown, &data), mesh_budget, reuse);
             base_rebuilt = rebuilt && is_base;
             if rebuilt && data.height == 1 {

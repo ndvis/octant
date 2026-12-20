@@ -10,7 +10,7 @@ impl OctantApp {
     /// still count as settled for a frame or two.
     #[cfg(any(test, not(target_arch = "wasm32")))]
     pub(crate) fn view_settled(&self) -> bool {
-        self.nav.pending_view.is_none()
+        self.view.nav.pending_view.is_none()
             && !self.layers.iter().any(|l| l.data.detail.busy())
             && !self.layers.base.data.volume_lod.busy()
             && !(self.layers.base.data.scattered.as_ref()).is_some_and(|p| p.is_loading)

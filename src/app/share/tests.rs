@@ -198,7 +198,7 @@ pub(super) fn app_of(
 /// is left, none failing.
 pub(super) fn apply(app: &mut crate::app::OctantApp, link: &str) {
     replay(app, link);
-    assert!(app.toasts.is_empty(), "a command failed");
+    assert!(app.ui.toasts.is_empty(), "a command failed");
 }
 
 /// `apply`, whatever its commands' outcome.
@@ -263,7 +263,7 @@ fn a_local_store_has_no_link() {
 fn a_multiscale_plot_s_link_names_level_0() {
     use crate::app::test_support::{poll_until, pyramid_app, selection_of};
     let (mut app, meta) = pyramid_app();
-    app.layout.canvas_px = [20, 20];
+    app.ui.layout.canvas_px = [20, 20];
     app.selected = selection_of(&mut app, &meta, "0/t2m");
     app.plot_selection();
     poll_until(&mut app, |app| app.layers.base.data.matrix.is_some());

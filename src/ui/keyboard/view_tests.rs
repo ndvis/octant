@@ -20,7 +20,7 @@ fn run(app: &mut OctantApp) -> impl FnMut(&mut Ui) + '_ {
 #[test]
 fn h_toggles_the_landing_screen_and_escape_leaves_it() {
     let mut app = plotted(PlotType::Heatmap);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     let mut h = Harness::new(SCREEN);
     h.key(Key::H, Modifiers::NONE, &mut run(&mut app));
     assert!(app.hero_shown());
@@ -36,17 +36,20 @@ fn escape_stays_on_the_landing_screen_without_a_plot() {
     let mut app = OctantApp::default();
     let mut h = Harness::new(SCREEN);
     h.key(Key::Escape, Modifiers::NONE, &mut run(&mut app));
-    assert!(app.layout.show_hero);
+    assert!(app.ui.layout.show_hero);
 }
 
 #[test]
 fn cmd_enter_plots_the_staged_variable() {
     let mut app = plotted(PlotType::Heatmap);
-    app.layout.show_hero = true;
-    app.layout.show_variable_controls = true;
-    app.layout.show_settings_panel = false;
+    app.ui.layout.show_hero = true;
+    app.ui.layout.show_variable_controls = true;
+    app.ui.layout.show_settings_panel = false;
     let mut h = Harness::new(SCREEN);
     h.key(Key::Enter, Modifiers::COMMAND, &mut run(&mut app));
-    assert!(!app.layout.show_hero, "plotting leaves the landing screen");
-    assert!(app.layout.show_settings_panel, "as Plot Data does");
+    assert!(
+        !app.ui.layout.show_hero,
+        "plotting leaves the landing screen"
+    );
+    assert!(app.ui.layout.show_settings_panel, "as Plot Data does");
 }

@@ -19,8 +19,8 @@ use crate::ui::keyboard::windows;
 /// Render the responsive, centered Dataset Gallery modal dialog.
 pub fn show_gallery_window(app: &mut OctantApp, ctx: &egui::Context) {
     let modal_id = egui::Id::unique("gallery_modal_dialog");
-    let opened = windows::follow_window(ctx, modal_id, app.layout.show_gallery_window);
-    if !app.layout.show_gallery_window {
+    let opened = windows::follow_window(ctx, modal_id, app.ui.layout.show_gallery_window);
+    if !app.ui.layout.show_gallery_window {
         return;
     }
 
@@ -81,6 +81,6 @@ pub fn show_gallery_window(app: &mut OctantApp, ctx: &egui::Context) {
         });
 
     if should_close {
-        app.layout.show_gallery_window = false;
+        app.ui.layout.show_gallery_window = false;
     }
 }

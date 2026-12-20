@@ -36,7 +36,7 @@ fn volume_app_from(mut app: OctantApp) -> OctantApp {
     app.selected.store_kind = StoreKind::RemoteZarr;
     app.selected.store_target = TARGET.to_string();
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.variable_idx = 0;
     app.selected.plot_type = PlotType::Volume;
     crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);

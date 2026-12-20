@@ -23,7 +23,7 @@ fn meta(names: &[&str]) -> DatasetMetadata {
 /// App with the overlay open on a dataset holding `names`.
 fn open_app(names: &[&str]) -> OctantApp {
     let mut app = OctantApp::default();
-    app.layout.show_variables_overlay = true;
+    app.ui.layout.show_variables_overlay = true;
     app.set_active_metadata(meta(names));
     app
 }
@@ -88,9 +88,9 @@ fn reopening_the_overlay_refocuses_search() {
     run(&ctx, &mut app);
     drop_focus(&ctx);
 
-    app.layout.show_variables_overlay = false;
+    app.ui.layout.show_variables_overlay = false;
     run(&ctx, &mut app);
-    app.layout.show_variables_overlay = true;
+    app.ui.layout.show_variables_overlay = true;
     run(&ctx, &mut app);
     assert!(search_focused(&ctx));
 }
@@ -113,11 +113,14 @@ fn a_lookalike_dataset_still_counts_as_new() {
 fn clearing_the_search_releases_the_cached_results() {
     let ctx = egui::Context::default();
     let mut app = open_app(&["ocean/sst", "land/lai"]);
-    app.layout.variable_search = "sst".into();
+    app.ui.layout.variable_search = "sst".into();
     run(&ctx, &mut app);
-    assert!(app.cached_search.is_some(), "searching caches the results");
+    assert!(
+        app.ui.cached_search.is_some(),
+        "searching caches the results"
+    );
 
-    app.layout.variable_search.clear();
+    app.ui.layout.variable_search.clear();
     run(&ctx, &mut app);
-    assert!(app.cached_search.is_none(), "an empty search drops them");
+    assert!(app.ui.cached_search.is_none(), "an empty search drops them");
 }

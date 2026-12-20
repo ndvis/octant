@@ -25,6 +25,7 @@ impl Camera3D {
         Self {
             rect,
             orbit: app
+                .view
                 .nav
                 .orbit_camera(app.effective_canvas_plot_type(), aspect),
         }

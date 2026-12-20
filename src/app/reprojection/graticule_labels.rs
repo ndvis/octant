@@ -164,6 +164,7 @@ impl OctantApp {
         let label = Labels {
             painter: ui.painter().with_clip_rect(visible),
             backdrop: self
+                .ui
                 .layout
                 .axis_style
                 .label_backdrop

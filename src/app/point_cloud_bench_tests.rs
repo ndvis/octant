@@ -67,8 +67,8 @@ fn thinned(device: &wgpu::Device, queue: &wgpu::Queue, resources: &mut CallbackR
     eprintln!("the 45 x {H} x {W} stack thinned for a 1920 x 1080 canvas");
     for detail in MeshDetail::ALL {
         let mut app = OctantApp::default();
-        app.layout.canvas_px = [1920, 1080];
-        app.plot_configs.mesh.detail = detail;
+        app.ui.layout.canvas_px = [1920, 1080];
+        app.view.plot_configs.mesh.detail = detail;
         let Some(g) = app.point_grid([W, H, d]) else {
             eprintln!("{detail:?}: every voxel");
             continue;

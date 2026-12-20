@@ -36,14 +36,14 @@ pub fn intake_row(ui: &mut egui::Ui, app: &mut OctantApp) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = ICON_GAP;
             ui.icon_toned(Icon::Prompt, IconSize::Sm, IconTone::Strong);
-            let has_input = !app.layout.hero_state.input.trim().is_empty();
+            let has_input = !app.ui.layout.hero_state.input.trim().is_empty();
             let right_reserve = if has_input { 64.0 } else { 38.0 };
             let desired_w = (ui.available_width() - right_reserve).max(30.0);
 
             // The field's own margin narrows the visible text area.
             let hint_text = intake_hint(ui, desired_w - 2.0 * f32::from(EDIT_MARGIN_X));
 
-            let edit = egui::TextEdit::singleline(&mut app.layout.hero_state.input)
+            let edit = egui::TextEdit::singleline(&mut app.ui.layout.hero_state.input)
                 .id(super::focus::intake_id())
                 .hint_text(hint_text)
                 .font(egui::FontId::monospace(BODY_FONT))
@@ -60,7 +60,7 @@ pub fn intake_row(ui: &mut egui::Ui, app: &mut OctantApp) {
                 response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
 
             if has_input && ui.close_button(tr(DatasetKey::ClearInputHover)).clicked() {
-                app.layout.hero_state.input.clear();
+                app.ui.layout.hero_state.input.clear();
             }
 
             if load_button(ui) || enter_pressed {
@@ -135,11 +135,11 @@ fn load_button(ui: &mut egui::Ui) -> bool {
 
 /// Load the typed source, or the current store target when the field is empty.
 fn submit_intake(app: &mut OctantApp) {
-    let typed = app.layout.hero_state.input.trim();
+    let typed = app.ui.layout.hero_state.input.trim();
     // "catalog", the gallery's earlier name, still opens it.
     let word = typed.trim_start_matches('/');
     if word.eq_ignore_ascii_case("gallery") || word.eq_ignore_ascii_case("catalog") {
-        app.layout.show_gallery_window = true;
+        app.ui.layout.show_gallery_window = true;
         return;
     }
     let target = if typed.is_empty() {

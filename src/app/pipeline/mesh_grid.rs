@@ -38,10 +38,10 @@ impl OctantApp {
     /// the shown one again.
     pub fn record_canvas_size(&mut self, px: egui::Vec2) {
         let canvas_px = [px.x.round() as u32, px.y.round() as u32];
-        if px.x < 1.0 || px.y < 1.0 || canvas_px == self.layout.canvas_px {
+        if px.x < 1.0 || px.y < 1.0 || canvas_px == self.ui.layout.canvas_px {
             return;
         }
-        self.layout.canvas_px = canvas_px;
+        self.ui.layout.canvas_px = canvas_px;
         match self.effective_canvas_plot_type() {
             PlotType::Surface | PlotType::Sphere => self.rethin_meshes(),
             // The point cloud is built with the volume, so a volume shown
@@ -55,7 +55,7 @@ impl OctantApp {
     /// setting or the canvas size changed, when that changes their stride:
     /// overlays keep the base's grid, which their heights are read from.
     pub fn rethin_meshes(&mut self) {
-        let budget = mesh_budget(self.plot_configs.mesh.detail, self.layout.canvas_px);
+        let budget = mesh_budget(self.view.plot_configs.mesh.detail, self.ui.layout.canvas_px);
         let Some(rs) = &self.wgpu_render_state else {
             return;
         };

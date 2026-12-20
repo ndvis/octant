@@ -37,7 +37,7 @@ const ALL_ITEMS: [TopBarItem; ITEM_COUNT] = [
 
 pub fn show_top_bar(app: &mut OctantApp, ui: &mut egui::Ui) {
     // Local copy: the panel closure borrows all of `app`.
-    let mut expanded = app.layout.show_top_bar;
+    let mut expanded = app.ui.layout.show_top_bar;
     let mut request_expand = false;
     egui::Panel::show_switched(
         ui,
@@ -57,7 +57,7 @@ pub fn show_top_bar(app: &mut OctantApp, ui: &mut egui::Ui) {
             }
         },
     );
-    app.layout.show_top_bar = expanded || request_expand;
+    app.ui.layout.show_top_bar = expanded || request_expand;
 }
 
 fn show_contents(app: &mut OctantApp, ui: &mut egui::Ui) {
@@ -88,7 +88,7 @@ fn show_contents(app: &mut OctantApp, ui: &mut egui::Ui) {
     });
     // Not while sliding away hidden, so focus asked for the top bar goes to
     // the strip.
-    if app.layout.show_top_bar {
+    if app.ui.layout.show_top_bar {
         nav.finish(ui, Region::TopBar);
     }
 }

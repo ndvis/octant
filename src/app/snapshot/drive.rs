@@ -63,7 +63,7 @@ impl OctantApp {
         }
         egui::Popup::close_all(ctx);
         for panel in Panel::ALL {
-            self.show_panel(panel, false);
+            self.ui.layout.show_panel(panel, false);
         }
         if !s.request.colorbar {
             for layer in self.layers.iter_mut() {
@@ -94,7 +94,7 @@ impl OctantApp {
         if s.reshaped >= RESHAPES || !self.has_plot() {
             return;
         }
-        let [px_w, px_h] = self.layout.canvas_px.map(|p| p as f32);
+        let [px_w, px_h] = self.ui.layout.canvas_px.map(|p| p as f32);
         let canvas = egui::vec2(px_w, px_h) / ctx.pixels_per_point();
         let shape = w as f32 / h as f32;
         let inner = ctx.input(|i| i.viewport().inner_rect);
@@ -102,7 +102,7 @@ impl OctantApp {
             return;
         };
         // The canvas follows a resize a frame late: act on sizes that held.
-        let seen = (self.layout.canvas_px, inner.size());
+        let seen = (self.ui.layout.canvas_px, inner.size());
         if s.measured.replace(seen) != Some(seen) {
             return;
         }
@@ -148,7 +148,7 @@ impl OctantApp {
     /// text, which ends the snapshot.
     fn read_new_toasts(&self, s: &mut Snapshot) -> Option<String> {
         let seen = s.next_toast;
-        for toast in self.toasts.items().iter().filter(|t| t.id >= seen) {
+        for toast in self.ui.toasts.items().iter().filter(|t| t.id >= seen) {
             s.next_toast = toast.id + 1;
             let notice = &toast.notice;
             let sep = if notice.detail.is_empty() { "" } else { ": " };

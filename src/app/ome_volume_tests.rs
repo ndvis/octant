@@ -82,7 +82,7 @@ fn a_z_the_pyramid_downsamples_stays_pinned_so_coarse_levels_read() {
     let mut app = OctantApp::default();
     app.selected.metadata = Some(meta);
     crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
-    app.layout.canvas_px = [1024, 1024];
+    app.ui.layout.canvas_px = [1024, 1024];
     assert_eq!(app.selected.animated_dim(), None, "neither z nor c");
     assert_eq!(app.selected.dim_config[1].range, (10, 10), "defaultZ");
     assert_eq!(app.selection_level(&app.selected), Some(1));
@@ -97,7 +97,7 @@ fn a_volume_keeps_its_z_range_and_reads_a_level_that_fits() {
     app.selected.metadata = Some(meta);
     crate::app::state::dimension_defaults::init_variable_dimension_defaults(&mut app, &var);
     crate::app::state::dimension_defaults::init_composite_defaults(&mut app, &var);
-    app.layout.canvas_px = [4096, 4096];
+    app.ui.layout.canvas_px = [4096, 4096];
     *app.layers.base.selection_mut() = app.selected.clone();
 
     app.switch_plot_type(PlotType::Volume);
@@ -145,7 +145,7 @@ fn a_volume_keeps_its_z_range_and_reads_a_level_that_fits() {
     // the level of its pixels as the heatmap does.
     app.selected.dim_config[1].range = (10, 10);
     app.selected.dim_config[1].active = false;
-    app.layout.canvas_px = [512, 512];
+    app.ui.layout.canvas_px = [512, 512];
     assert_eq!(calculate_selected_2d_elements(&app), 512 * 512);
     assert_eq!(calculate_selected_surface_elements(&app), 512 * 512);
     app.selected.plot_type = PlotType::Volume;
@@ -155,13 +155,13 @@ fn a_volume_keeps_its_z_range_and_reads_a_level_that_fits() {
         "volumes: every voxel"
     );
     app.selected.plot_type = PlotType::Heatmap;
-    app.layout.canvas_px = [4096, 4096];
+    app.ui.layout.canvas_px = [4096, 4096];
     app.selected.dim_config[1].range = (0, 63);
     app.selected.dim_config[1].active = true;
 
     // A resampled heatmap blocks no 3D type of a multiscale variable: those
     // read their own level.
-    app.enable_pyramid_resampling = true;
+    app.view.enable_pyramid_resampling = true;
     assert_eq!(blocked(&mut app, PlotType::Volume), None, "not aggregated");
     assert_eq!(blocked(&mut app, PlotType::Surface), None, "not aggregated");
 }

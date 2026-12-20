@@ -90,12 +90,12 @@ pub(super) fn dial_rect(canvas_rect: egui::Rect, pos: Option<egui::Pos2>) -> Opt
 /// was dragged (the loading chip keeps left of it).
 pub fn shown_dial(app: &OctantApp, canvas_rect: egui::Rect) -> Option<egui::Rect> {
     (!app.hero_shown() && compass_visible(app, app.effective_canvas_plot_type()))
-        .then(|| dial_rect(canvas_rect, app.layout.compass_pos))
+        .then(|| dial_rect(canvas_rect, app.ui.layout.compass_pos))
         .flatten()
 }
 
 fn compass_visible(app: &OctantApp, plot_type: PlotType) -> bool {
-    app.layout.compass_shown(plot_type) && is_georeferenced_plot(app, plot_type)
+    app.ui.layout.compass_shown(plot_type) && is_georeferenced_plot(app, plot_type)
 }
 
 /// Pointer position only when the canvas or compass layer is topmost under it
@@ -133,7 +133,7 @@ pub fn is_hovered(
     if controls::is_dragging(ui) || controls::is_turning(ui) {
         return true;
     }
-    let Some(dial) = dial_rect(canvas_rect, app.layout.compass_pos) else {
+    let Some(dial) = dial_rect(canvas_rect, app.ui.layout.compass_pos) else {
         return false;
     };
     let box_rect = controls::controls_rect(dial);
@@ -159,7 +159,7 @@ pub fn interact(
     if canvas_response.dragged() {
         return false;
     }
-    let Some(dial) = dial_rect(canvas_rect, app.layout.compass_pos) else {
+    let Some(dial) = dial_rect(canvas_rect, app.ui.layout.compass_pos) else {
         return false;
     };
     let pos = pointer_on_compass(ui, canvas_response.layer_id);
@@ -182,7 +182,7 @@ pub fn draw_compass(
     if !compass_visible(app, plot_type) {
         return;
     }
-    let Some(dial) = dial_rect(canvas_rect, app.layout.compass_pos) else {
+    let Some(dial) = dial_rect(canvas_rect, app.ui.layout.compass_pos) else {
         return;
     };
     let box_rect = controls::controls_rect(dial);
@@ -199,7 +199,7 @@ pub fn draw_compass(
         dial,
         box_rect,
         plot_type,
-        state: compass_state(plot_type, app.nav.sphere_rotation_y),
+        state: compass_state(plot_type, app.view.nav.sphere_rotation_y),
         hovered_controls,
         hovered_dial,
         dragging,

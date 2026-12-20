@@ -88,10 +88,10 @@ impl OctantApp {
         let screen = crate::plots::common::compute_aspect_ratio(&view.plot_rect);
         let (ax, ay, az) = self.get_3d_aspect_ratio();
         let key = ViewKey {
-            camera: self.nav.orbit_camera(PlotType::Volume, screen),
+            camera: self.view.nav.orbit_camera(PlotType::Volume, screen),
             aspect: [ax, ay, az],
-            px: self.layout.canvas_px,
-            quality: self.plot_configs.volume.quality,
+            px: self.ui.layout.canvas_px,
+            quality: self.view.plot_configs.volume.quality,
             shown: self.shown_values(),
             occluding: self.occluding(),
         };
@@ -132,7 +132,7 @@ impl OctantApp {
     /// The CPU visibility guess's opacity rule (`occlusion.rs`), `None` in
     /// the modes rays read through.
     pub(super) fn occluding(&self) -> Option<occlusion::Opacity> {
-        let volume = &self.plot_configs.volume;
+        let volume = &self.view.plot_configs.volume;
         // DVR, and opaque label surfaces (stopping at the first value in
         // range, as opaque DVR does; clip colors only stop rays earlier).
         let opaque_labels = volume.algorithm == 4 && !volume.transparency;
@@ -153,7 +153,7 @@ impl OctantApp {
     /// color values outside the range in the colormap's end colors.
     pub(super) fn shown_values(&self) -> Shown {
         let c = self.get_color_params(&self.layers.base);
-        let all_drawn = matches!(self.plot_configs.volume.algorithm, 1 | 2 | 5 | 6 | 7);
+        let all_drawn = matches!(self.view.plot_configs.volume.algorithm, 1 | 2 | 5 | 6 | 7);
         let all = all_drawn || c.use_lowclip != 0 || c.use_highclip != 0;
         let (lo, hi) = match all {
             true => (f32::NEG_INFINITY, f32::INFINITY),

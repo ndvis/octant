@@ -122,7 +122,7 @@ fn a_well_is_picked_by_its_name() {
 #[test]
 fn plot_plots_even_with_the_add_overlay_toggle_on() {
     let mut app = plotted_app();
-    app.layout.plot_as_overlay = true;
+    app.ui.layout.plot_as_overlay = true;
     let outcomes = app.run_utterance("plot sst");
     assert!(
         matches!(outcomes.last(), Some(Ok(Done::Plotted { .. }))),

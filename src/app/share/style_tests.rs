@@ -194,7 +194,7 @@ fn a_log_scale_over_a_range_through_zero_stays_linear() {
         (0.5, true),
         "the rest applies"
     );
-    let warned = app.toasts.items().iter().map(|t| t.notice.severity);
+    let warned = app.ui.toasts.items().iter().map(|t| t.notice.severity);
     assert!(
         warned.eq([crate::data::notice::Severity::Warning]),
         "and says why"

@@ -67,7 +67,7 @@ impl OctantApp {
         let mut ctx = self.get_common_3d_spatial_context(layer);
         // Classic modes (1-7) keep their original opacity; label surfaces
         // take the layer's with Transparency on.
-        if !matches!(self.plot_configs.volume.algorithm, 0 | 4) {
+        if !matches!(self.view.plot_configs.volume.algorithm, 0 | 4) {
             ctx.color.opacity = 1.0;
             ctx.color.alpha_row = crate::utils::colormap::NO_ALPHA_ROW;
         }
@@ -75,28 +75,34 @@ impl OctantApp {
         crate::plots::VolumeUniformParams {
             color: ctx.color,
             camera: self
+                .view
                 .nav
                 .orbit_camera(PlotType::Volume, screen_aspect)
                 .uniform(),
             // The unit box's y runs up and z toward the viewer.
             slice: self
+                .view
                 .plot_configs
                 .slice
                 .uniform_in(crate::plots::slice::VOLUME_FLIP, None),
             aspect_x: ctx.aspect_x,
             aspect_y: ctx.aspect_y,
             aspect_z: ctx.aspect_z,
-            opacity_scale: self.plot_configs.volume.opacity,
-            quality: self.plot_configs.volume.quality,
-            algorithm: self.plot_configs.volume.algorithm,
-            surface: self.plot_configs.volume.surface as u32,
-            isovalue: self.plot_configs.volume.isovalue_in(layer.color.extent()),
-            attenuation: self.plot_configs.volume.attenuation,
+            opacity_scale: self.view.plot_configs.volume.opacity,
+            quality: self.view.plot_configs.volume.quality,
+            algorithm: self.view.plot_configs.volume.algorithm,
+            surface: self.view.plot_configs.volume.surface as u32,
+            isovalue: self
+                .view
+                .plot_configs
+                .volume
+                .isovalue_in(layer.color.extent()),
+            attenuation: self.view.plot_configs.volume.attenuation,
             shift_x: ctx.shift_x,
             shift_y: ctx.shift_y,
             shift_z: ctx.shift_z,
-            transparency: self.plot_configs.volume.transparency,
-            lighting: self.plot_configs.volume.lighting,
+            transparency: self.view.plot_configs.volume.transparency,
+            lighting: self.view.plot_configs.volume.lighting,
         }
     }
 
@@ -111,15 +117,16 @@ impl OctantApp {
         crate::plots::PointCloudUniformParams {
             color: ctx.color,
             camera: self
+                .view
                 .nav
                 .orbit_camera(PlotType::PointCloud, screen_aspect)
                 .uniform(),
-            slice: self.plot_configs.slice.uniform(),
+            slice: self.view.plot_configs.slice.uniform(),
             aspect_x: ctx.aspect_x,
             aspect_y: ctx.aspect_y,
             aspect_z: ctx.aspect_z,
-            point_size: self.plot_configs.point_cloud.point_size,
-            scale_by_value: self.plot_configs.point_cloud.scale_by_value,
+            point_size: self.view.plot_configs.point_cloud.point_size,
+            scale_by_value: self.view.plot_configs.point_cloud.scale_by_value,
             // A thinned cloud's own grid (`PointGrid`).
             width: layer.data.points.map_or(ctx.width, |g| g.width as u32),
             height: layer.data.points.map_or(ctx.height, |g| g.height as u32),
@@ -138,7 +145,8 @@ impl OctantApp {
         sphere: bool,
         aspect_ratio: f32,
     ) -> crate::plots::Mesh3DUniformParams {
-        let (mode, displacement_strength, flip_height) = self.plot_configs.mesh.heights(sphere);
+        let (mode, displacement_strength, flip_height) =
+            self.view.plot_configs.mesh.heights(sphere);
         let plot_type = if sphere {
             PlotType::Sphere
         } else {
@@ -167,7 +175,11 @@ impl OctantApp {
         let heights = (mode, displacement_strength, flip_height);
         crate::plots::Mesh3DUniformParams {
             color,
-            camera: self.nav.orbit_camera(plot_type, aspect_ratio).uniform(),
+            camera: self
+                .view
+                .nav
+                .orbit_camera(plot_type, aspect_ratio)
+                .uniform(),
             slice: self.mesh_slice(base, sphere, heights),
             displacement_strength,
             mode,
@@ -300,9 +312,10 @@ impl OctantApp {
                             lat_max,
                             // Cut with the heatmap only when the user asks.
                             slice: self
+                                .view
                                 .plot_configs
                                 .slice
-                                .for_coastlines(self.plot_configs.slice.uniform()),
+                                .for_coastlines(self.view.plot_configs.slice.uniform()),
                         },
                     );
                     ui.painter().add(cb);

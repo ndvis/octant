@@ -83,7 +83,7 @@ impl OctantApp {
             self.geo.orthographic = OrthoCentre::default();
         }
         // A pan left from another display would turn the globe off this centre.
-        self.nav.heatmap_pan = egui::Vec2::ZERO;
+        self.view.nav.heatmap_pan = egui::Vec2::ZERO;
         self.geo.display_projection = D::Orthographic;
     }
 
@@ -98,7 +98,7 @@ impl OctantApp {
         plot_rect: egui::Rect,
         plot_type: PlotType,
     ) -> bool {
-        let panned = self.nav.heatmap_pan != egui::Vec2::ZERO;
+        let panned = self.view.nav.heatmap_pan != egui::Vec2::ZERO;
         // A typed-in `+proj=ortho` is drawn on the GPU too, but not turned.
         let chosen = self.geo.display_projection == super::DisplayProjection::Orthographic;
         let Some(r) = self.base_reprojection().filter(|_| panned && chosen) else {
@@ -119,7 +119,7 @@ impl OctantApp {
         let lon = lon0 + (x * shrink).asin().to_degrees();
         let lat = lat0 + (y * shrink).asin().to_degrees();
         self.geo.orthographic = OrthoCentre::new(lon, lat);
-        self.nav.heatmap_pan = egui::Vec2::ZERO;
+        self.view.nav.heatmap_pan = egui::Vec2::ZERO;
         true
     }
 }

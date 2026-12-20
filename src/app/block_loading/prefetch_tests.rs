@@ -26,7 +26,7 @@ fn heatmap_app() -> OctantApp {
     app.selected.store_kind = StoreKind::ProceduralVolume4D;
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = PlotType::Heatmap;
     assert_eq!(app.selected.animated_dim(), Some(0));
     assert_eq!(app.selected.dim_config[0].spatial, SpatialRole::None);

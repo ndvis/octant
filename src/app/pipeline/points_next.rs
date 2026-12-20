@@ -14,7 +14,7 @@ impl OctantApp {
         if state.is_loading {
             return None;
         }
-        let cfg = &self.plot_configs.points;
+        let cfg = &self.view.plot_configs.points;
         // Attributes another file had fall back: its colour to `Z`, its size to none.
         let has = |a: &String| state.attributes.is_empty() || state.attributes.contains(a);
         let color = if has(&cfg.color_by) {
@@ -67,7 +67,7 @@ impl OctantApp {
 
     /// The camera to refine for, unless it is moving.
     pub(super) fn refine_view(&self) -> Option<RefineView> {
-        let nav = &self.nav;
+        let nav = &self.view.nav;
         let view = (
             nav.sphere_rotation_x,
             nav.sphere_rotation_y,
@@ -79,16 +79,17 @@ impl OctantApp {
 
     /// What a refinement needs of the view: the camera, the scene, the pixel size.
     fn point_view_query(&self, ctx: &egui::Context, state: &PointsState) -> PointViewQuery {
-        let [cw, ch] = self.layout.canvas_px;
+        let [cw, ch] = self.ui.layout.canvas_px;
         let aspect = (cw.max(1) as f32 / ch.max(1) as f32).max(0.1);
         // `canvas_px` is physical: per logical pixel, so HiDPI screens load no more points.
         let height_points = f64::from(ch.max(1)) / f64::from(ctx.pixels_per_point().max(0.5));
         PointViewQuery {
             camera: self
+                .view
                 .nav
                 .orbit_camera(PlotType::Points, aspect)
                 .to_point_camera(),
-            scene: state.scene(self.plot_configs.points.vertical_exaggeration),
+            scene: state.scene(self.view.plot_configs.points.vertical_exaggeration),
             pixel_at_unit_distance: 2.0
                 / (f64::from(crate::plots::camera::FOV_SCALE) * height_points),
         }

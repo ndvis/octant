@@ -29,9 +29,9 @@ pub(super) fn run(app: &mut OctantApp) -> impl FnMut(&mut Ui) + '_ {
 /// or not, and the window settled over it.
 pub(super) fn window(panels_open: bool) -> (OctantApp, Harness) {
     let mut app = plotted(PlotType::Heatmap);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     for panel in Panel::ALL {
-        *app.layout.panel_shown_mut(panel) = panels_open;
+        *app.ui.layout.panel_shown_mut(panel) = panels_open;
     }
     let mut h = Harness::new(SCREEN);
     h.settle(4, &mut run(&mut app));

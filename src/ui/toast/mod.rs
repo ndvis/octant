@@ -30,7 +30,7 @@ pub fn show_toasts(app: &mut OctantApp, ctx: &egui::Context, canvas: egui::Rect)
     if app.export.pending_export.is_some() {
         return;
     }
-    let action = paint::show(ctx, &mut app.toasts, canvas, web_time::Instant::now());
+    let action = paint::show(ctx, &mut app.ui.toasts, canvas, web_time::Instant::now());
     match action {
         Some(ToastAction::RevealFile(path)) => crate::export::reveal_in_file_manager(&path),
         None => {}

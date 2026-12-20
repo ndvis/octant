@@ -88,7 +88,7 @@ impl OctantApp {
     /// Whether the base layer is drawn through a pyramid: Resampling is
     /// ticked, or its data is too large for one GPU buffer.
     pub fn base_resampled(&self) -> bool {
-        self.enable_pyramid_resampling || self.layers.base.data.pyramid.is_some()
+        self.view.enable_pyramid_resampling || self.layers.base.data.pyramid.is_some()
     }
 
     /// Builds each layer's 2D renderers again from the matrix it holds (no

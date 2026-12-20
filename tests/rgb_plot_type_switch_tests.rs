@@ -70,7 +70,7 @@ fn setup_rgb_app() -> OctantApp {
     });
 
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     // A Zarr band dimension opens on one band; the composite reads the bands
     // the slider selects, never widened for it.
     app.selected.dim_config[0].range = (0, 2);

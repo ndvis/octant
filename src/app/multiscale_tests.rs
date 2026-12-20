@@ -12,7 +12,7 @@ use crate::plots::PlotType;
 
 /// Stages `name` of the pyramid (level 0) on a canvas of `px` pixels.
 fn stage(app: &mut OctantApp, meta: &DatasetMetadata, name: &str, px: u32) {
-    app.layout.canvas_px = [px, px];
+    app.ui.layout.canvas_px = [px, px];
     app.selected = selection_of(app, meta, name);
 }
 
@@ -191,7 +191,7 @@ fn a_block_arriving_after_a_resize_plots_its_own_level() {
     app.plot_selection();
     // The canvas grows while level 2's block is fetched: Auto would now
     // read level 0, but the block that arrives is level 2's.
-    app.layout.canvas_px = [500, 500];
+    app.ui.layout.canvas_px = [500, 500];
     poll_until(&mut app, |app| app.layers.base.data.matrix.is_some());
     assert_eq!(plotted_name(&app), "2/t2m");
 }

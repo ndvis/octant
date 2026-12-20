@@ -26,7 +26,7 @@ fn points_app() -> OctantApp {
 #[test]
 fn the_points_settings_are_written_for_a_points_plot() {
     let mut app = OctantApp::default();
-    let cfg = &mut app.plot_configs.points;
+    let cfg = &mut app.view.plot_configs.points;
     cfg.color_by = "Intensity".to_owned();
     cfg.size_by = Some("Classification".to_owned());
     (cfg.point_size, cfg.vertical_exaggeration) = (3.0, 2.5);
@@ -80,7 +80,7 @@ fn the_settings_apply_to_the_selected_points_and_refuse_unknown_attributes() {
     };
     let done = app.dispatch(AppAction::SetPointsStyle { points });
     assert_eq!(done, Ok(Done::ColorStyleSet));
-    let cfg = &app.plot_configs.points;
+    let cfg = &app.view.plot_configs.points;
     assert_eq!(cfg.color_by, "Intensity");
     assert_eq!(cfg.size_by.as_deref(), Some("Classification"));
     assert_eq!(cfg.point_size, 16.0, "clamped to the slider's range");
@@ -96,5 +96,8 @@ fn the_settings_apply_to_the_selected_points_and_refuse_unknown_attributes() {
         value: "Temperature".to_owned(),
     };
     assert_eq!(failed, Err(no_value));
-    assert_eq!(app.plot_configs.points.color_by, "Intensity", "unchanged");
+    assert_eq!(
+        app.view.plot_configs.points.color_by, "Intensity",
+        "unchanged"
+    );
 }

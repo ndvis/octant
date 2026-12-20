@@ -44,8 +44,8 @@ impl OctantApp {
         let plot_type = self.effective_canvas_plot_type();
         LineColoring::for_plot(
             plot_type,
-            self.plot_configs.line.use_custom_color,
-            self.plot_configs.line.all_series,
+            self.view.plot_configs.line.use_custom_color,
+            self.view.plot_configs.line.all_series,
         )
     }
 

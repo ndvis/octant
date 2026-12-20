@@ -71,8 +71,9 @@ pub(super) fn show_chip(
 ) {
     // Stop is in reach of the bar's arrow keys only while the bar shows,
     // not from its hidden strip.
-    let focused =
-        loading.cancellable && app.layout.show_top_bar && regions::holds_focus(ctx, Region::TopBar);
+    let focused = loading.cancellable
+        && app.ui.layout.show_top_bar
+        && regions::holds_focus(ctx, Region::TopBar);
     if !(slow || hovered(ctx, canvas) || focused) {
         return hide(ctx);
     }

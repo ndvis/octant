@@ -118,10 +118,10 @@ fn hidden_overlays_skip_steps_and_load_when_shown() {
 fn removing_the_picked_overlay_drops_its_preview() {
     let (mut app, meta) = plotted_app();
     let id = app.add_overlay(index_of(&meta, "sst")).expect("overlay");
-    app.colormaps.target = Some(id);
-    app.preview_colormap = Some(0);
+    app.ui.colormaps.target = Some(id);
+    app.ui.preview_colormap = Some(0);
     app.remove_overlay(id);
-    assert_eq!(app.preview_colormap, None);
+    assert_eq!(app.ui.preview_colormap, None);
     assert_eq!(app.picker_layer(), LayerId::BASE);
 }
 
@@ -165,7 +165,7 @@ fn following_the_base_window_ignores_playback_steps() {
 fn translucent_overlays_blend_with_plot_transparency_off() {
     use crate::plots::oit::Transparency;
     let (mut app, meta) = plotted_app();
-    app.plot_configs.plot_transparency = false;
+    app.view.plot_configs.plot_transparency = false;
     let id = app.add_overlay(index_of(&meta, "sst")).expect("overlay");
     let overlay = app.layers.get(id).expect("overlay");
     assert!(

@@ -13,7 +13,7 @@ impl OctantApp {
         let scale = |idx: usize| var.and_then(|v| v.ome_scale(idx)).map_or(1.0, |s| s as f32);
         let (scale_x, scale_y, scale_z) = (scale(x_idx), scale(y_idx), scale(z_idx));
 
-        let z_mult = self.plot_configs.volume.z_scale.clamp(0.01, 50.0);
+        let z_mult = self.view.plot_configs.volume.z_scale.clamp(0.01, 50.0);
 
         if let Some(vdata) = &self.layers.base.data.volume {
             let w = vdata.width as f32 * scale_x;
@@ -149,7 +149,7 @@ impl OctantApp {
 
     /// Computes data aspect scaling factors [scale_x, scale_y] to preserve proportional aspect framing.
     pub fn compute_aspect_scale(&self, canvas_size: egui::Vec2) -> [f32; 2] {
-        if self.layout.enforce_data_aspect_ratio && self.layers.base.data.matrix.is_some() {
+        if self.ui.layout.enforce_data_aspect_ratio && self.layers.base.data.matrix.is_some() {
             let data_aspect = self.data_aspect_ratio_2d();
             let canvas_aspect = canvas_size.x / canvas_size.y.max(1.0);
             if canvas_aspect > data_aspect {

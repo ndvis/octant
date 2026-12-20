@@ -55,14 +55,14 @@ impl OctantApp {
                     tr(K::PrefsUnreadable),
                     filled(tr(K::PrefsBackedUp), &[&UNREADABLE_KEY]),
                 );
-                self.colormaps.unreadable_prefs = Some(raw);
+                self.ui.colormaps.unreadable_prefs = Some(raw);
             }
             return;
         };
         for spec in prefs.custom {
             match spec.to_entry() {
                 Ok(entry) => {
-                    self.register_custom(spec, entry);
+                    self.ui.colormaps.register_custom(spec, entry);
                 }
                 Err(e) => {
                     self.notify(
@@ -71,27 +71,12 @@ impl OctantApp {
                         filled(tr(K::CustomDoesNotBuild), &[&spec.name, &e]),
                     );
                     // A map that builds wins over a broken one with the same name.
-                    if !self.has_custom_name(&spec.name) {
-                        self.colormaps.unloaded.push(spec);
+                    if !self.ui.colormaps.has_custom_name(&spec.name) {
+                        self.ui.colormaps.unloaded.push(spec);
                     }
                 }
             }
         }
-    }
-
-    pub fn save_colormap_prefs(&self, storage: &mut dyn eframe::Storage) {
-        if let Some(raw) = &self.colormaps.unreadable_prefs {
-            back_up_unreadable(storage, raw);
-        }
-        let prefs = ColormapPrefsRef {
-            custom: self
-                .colormaps
-                .custom
-                .iter()
-                .chain(&self.colormaps.unloaded)
-                .collect(),
-        };
-        eframe::set_value(storage, STORAGE_KEY, &prefs);
     }
 
     #[cfg(test)]
@@ -104,6 +89,7 @@ impl OctantApp {
     /// Atlas row `layer` draws; the picker previews on the layer it edits.
     pub fn layer_colormap(&self, layer: &Layer) -> u32 {
         let preview = self
+            .ui
             .preview_colormap
             .filter(|_| layer.id() == self.picker_layer());
         layer
@@ -119,7 +105,8 @@ impl OctantApp {
     /// The layer the colormap picker edits: its target overlay while that
     /// exists, else the base layer.
     pub fn picker_layer(&self) -> LayerId {
-        self.colormaps
+        self.ui
+            .colormaps
             .target
             .filter(|&id| self.layers.get(id).is_some())
             .unwrap_or(LayerId::BASE)
@@ -139,40 +126,6 @@ impl OctantApp {
         self.layers.get_mut(id).map(|layer| &mut layer.color)
     }
 
-    /// Whether a saved custom map (built or not) is named `name` (trimmed).
-    pub fn has_custom_name(&self, name: &str) -> bool {
-        let name = name.trim();
-        let colormaps = &self.colormaps;
-        colormaps
-            .custom
-            .iter()
-            .chain(&colormaps.unloaded)
-            .any(|s| s.name.trim() == name)
-    }
-
-    /// Registers (or replaces) a custom colormap and returns its id.
-    pub fn add_custom_colormap(&mut self, spec: CustomColormapSpec) -> Result<u32, String> {
-        let entry = spec.to_entry()?;
-        Ok(self.register_custom(spec, entry))
-    }
-
-    /// Registers `entry` built from `spec`, replacing a map with the same name.
-    fn register_custom(&mut self, spec: CustomColormapSpec, entry: ColormapEntry) -> u32 {
-        let id = registry::upsert_custom(entry);
-        let name = spec.name.trim();
-        self.colormaps.unloaded.retain(|s| s.name.trim() != name);
-        match self
-            .colormaps
-            .custom
-            .iter_mut()
-            .find(|s| s.name.trim() == name)
-        {
-            Some(existing) => *existing = spec,
-            None => self.colormaps.custom.push(spec),
-        }
-        id
-    }
-
     /// Saves `spec`, replacing the custom map keyed `replaces` when it was
     /// renamed, and returns the saved map's id.
     pub fn save_custom_colormap(
@@ -181,7 +134,7 @@ impl OctantApp {
         replaces: Option<&str>,
     ) -> Result<u32, String> {
         let key = spec.key();
-        let id = self.add_custom_colormap(spec)?;
+        let id = self.ui.colormaps.add_custom_colormap(spec)?;
         match replaces.filter(|old| *old != key) {
             // Removing a map shifts the ids after it, so look the new one up again.
             Some(old) => {
@@ -201,14 +154,14 @@ impl OctantApp {
             .map(|l| registry::key_of(l.color.colormap))
             .collect();
         registry::remove_custom(key);
-        self.colormaps.custom.retain(|s| !s.has_key(key));
-        self.colormaps.unloaded.retain(|s| !s.has_key(key));
+        self.ui.colormaps.custom.retain(|s| !s.has_key(key));
+        self.ui.colormaps.unloaded.retain(|s| !s.has_key(key));
         for (layer, active_key) in self.layers.iter_mut().zip(&active_keys) {
             layer.color.colormap = registry::find(active_key).unwrap_or_else(registry::default_id);
         }
-        self.preview_colormap = None;
+        self.ui.preview_colormap = None;
         // Ids after the removed row shifted, so a remembered hover is stale.
-        self.colormaps.picker.last_hovered = None;
+        self.ui.colormaps.picker.last_hovered = None;
     }
 }
 
@@ -234,6 +187,42 @@ fn back_up_unreadable(storage: &mut dyn eframe::Storage, raw: &str) {
         tr(K::PrefsNotBackedUp),
         filled(tr(K::BackupsFull), &[&MAX_UNREADABLE_BACKUPS]),
     );
+}
+
+impl ColormapState {
+    /// Registers (or replaces) a custom colormap and returns its id.
+    pub fn add_custom_colormap(&mut self, spec: CustomColormapSpec) -> Result<u32, String> {
+        let entry = spec.to_entry()?;
+        Ok(self.register_custom(spec, entry))
+    }
+
+    pub fn save_colormap_prefs(&self, storage: &mut dyn eframe::Storage) {
+        if let Some(raw) = &self.unreadable_prefs {
+            back_up_unreadable(storage, raw);
+        }
+        let prefs = ColormapPrefsRef {
+            custom: self.custom.iter().chain(&self.unloaded).collect(),
+        };
+        eframe::set_value(storage, STORAGE_KEY, &prefs);
+    }
+
+    /// Whether a saved custom map (built or not) is named `name` (trimmed).
+    pub fn has_custom_name(&self, name: &str) -> bool {
+        let name = name.trim();
+        (self.custom.iter().chain(&self.unloaded)).any(|s| s.name.trim() == name)
+    }
+
+    /// Registers `entry` built from `spec`, replacing a map with the same name.
+    fn register_custom(&mut self, spec: CustomColormapSpec, entry: ColormapEntry) -> u32 {
+        let id = registry::upsert_custom(entry);
+        let name = spec.name.trim();
+        self.unloaded.retain(|s| s.name.trim() != name);
+        match self.custom.iter_mut().find(|s| s.name.trim() == name) {
+            Some(existing) => *existing = spec,
+            None => self.custom.push(spec),
+        }
+        id
+    }
 }
 
 #[cfg(test)]

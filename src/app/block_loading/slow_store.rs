@@ -93,7 +93,7 @@ pub(super) fn unplotted_app(
     app.selected.store_kind = kind;
     app.selected.store_target = TARGET.to_string();
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = PlotType::Heatmap;
     app.data.prefetch_threads = 1;
     app

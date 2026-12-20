@@ -98,7 +98,12 @@ fn label_images_overlay_no_sphere() {
         .position(|v| v.name == "labels/cells/0");
     assert_eq!(app.add_overlay(idx.expect("label variable")), None);
     assert!(app.layers.overlays().is_empty());
-    let said = app.toasts.items().last().map(|t| t.notice.detail.clone());
+    let said = app
+        .ui
+        .toasts
+        .items()
+        .last()
+        .map(|t| t.notice.detail.clone());
     let why = crate::i18n::tr(crate::i18n::PlotKey::LabelsHeatmapOnly);
     assert!(
         said.is_some_and(|s| s.ends_with(why)),

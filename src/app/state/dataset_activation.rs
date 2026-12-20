@@ -30,7 +30,7 @@ impl OctantApp {
             self.selected.store_kind = kind;
             if let Some(meta) = meta {
                 self.follow_plate(&meta);
-                self.show_panel(
+                self.ui.layout.show_panel(
                     crate::ui::panel_layout::Panel::Variables,
                     !meta.variables.is_empty(),
                 );

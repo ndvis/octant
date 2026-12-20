@@ -144,8 +144,8 @@ impl OctantApp {
         }
         let sphere = self.effective_canvas_plot_type() == crate::plots::PlotType::Sphere;
         let budget = crate::app::pipeline::mesh_grid::mesh_budget(
-            self.plot_configs.mesh.detail,
-            self.layout.canvas_px,
+            self.view.plot_configs.mesh.detail,
+            self.ui.layout.canvas_px,
         );
         let rs = self.wgpu_render_state.clone();
         let Some(layer) = self.layers.get_mut(pending.layer) else {

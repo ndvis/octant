@@ -19,8 +19,8 @@ fn built() -> Option<OctantApp> {
         ..Default::default()
     };
     app.selected.plot_type = PlotType::PointCloud;
-    app.plot_configs.mesh.detail = crate::app::MeshDetail::Screen;
-    app.layout.canvas_px = [512, 512];
+    app.view.plot_configs.mesh.detail = crate::app::MeshDetail::Screen;
+    app.ui.layout.canvas_px = [512, 512];
     let (w, h, d) = SIZE;
     let values = (0..w * h * d).map(|i| i as f32).collect();
     let volume = VolumeData::new(w, h, d, values, 0.0, (w * h * d) as f32, "v".into());
@@ -56,7 +56,7 @@ fn large_volumes_draw_thinned_point_clouds() {
     assert_eq!(sampler.width, 200, "the hover reads every voxel");
 
     // A canvas showing every voxel draws them all.
-    app.layout.canvas_px = [4000, 4000];
+    app.ui.layout.canvas_px = [4000, 4000];
     app.rethin_points();
     assert_eq!(app.layers.base.data.points, None);
     assert_eq!(instances(&app), Some(200 * 100 * 40));
@@ -71,7 +71,7 @@ fn rethinning_keeps_the_planes_still_to_upload() {
     // Planes arrived this frame, before a resize thins the cloud again: the
     // new renderer still gets them (with a GPU blend's channels).
     app.layers.base.renderers.mark_volume_dirty(3..5);
-    app.layout.canvas_px = [4000, 4000];
+    app.ui.layout.canvas_px = [4000, 4000];
     app.rethin_points();
     assert_eq!(app.layers.base.data.points, None, "thinned again");
     assert_eq!(app.layers.base.renderers.point_cloud_dirty, Some(3..5));

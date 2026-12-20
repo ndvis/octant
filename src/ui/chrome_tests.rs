@@ -16,7 +16,7 @@ const SCREEN: Rect = Rect::from_min_max(pos2(0.0, 0.0), pos2(1400.0, 1000.0));
 /// panels and colorbars draw.
 fn run(app: &mut OctantApp) -> impl FnMut(&mut Ui) + '_ {
     |ui| {
-        app.preview_colormap = None;
+        app.ui.preview_colormap = None;
         crate::ui::chrome::show_floating_panels(app, ui.ctx(), SCREEN, true);
     }
 }
@@ -73,7 +73,7 @@ fn hovering_a_colormap_in_an_overlay_picker_previews_on_its_colorbar() {
     // Other tests add custom maps, which would change the colors compared.
     let _registry = crate::utils::colormap::registry::test_lock();
     let mut app = OctantApp::default();
-    app.layout.show_settings_panel = true;
+    app.ui.layout.show_settings_panel = true;
     let overlay = app.layers.push(Source::default());
     let mut h = Harness::new(SCREEN);
     // Past the areas' fade-in, so colors compare at full opacity.
@@ -84,7 +84,7 @@ fn hovering_a_colormap_in_an_overlay_picker_previews_on_its_colorbar() {
     // Swatches painted before the picker opened are not its rows.
     let earlier = painted.swatches;
     h.click(bar.center(), &mut run(&mut app));
-    assert_eq!(app.colormaps.target, Some(overlay));
+    assert_eq!(app.ui.colormaps.target, Some(overlay));
     let mut painted = Painted::of(&h.settle(SETTLE_FRAMES, &mut run(&mut app)));
 
     // Hover the picker's rows until one other than the overlay's own previews.
@@ -98,8 +98,8 @@ fn hovering_a_colormap_in_an_overlay_picker_previews_on_its_colorbar() {
     let mut previewed = None;
     for row in rows {
         painted = Painted::of(&h.pointer(row.center(), None, &mut run(&mut app)));
-        if app.preview_colormap.is_some() && app.preview_colormap != own {
-            previewed = app.preview_colormap;
+        if app.ui.preview_colormap.is_some() && app.ui.preview_colormap != own {
+            previewed = app.ui.preview_colormap;
             break;
         }
     }

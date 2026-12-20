@@ -146,10 +146,10 @@ impl super::app_state::OctantApp {
     /// staged selection) and the windows.
     pub fn open_only_settings_panel(&mut self) {
         for panel in [Panel::Dataset, Panel::Variables, Panel::Dimensions] {
-            self.show_panel(panel, false);
+            self.ui.layout.show_panel(panel, false);
         }
-        self.show_panel(Panel::Settings, true);
-        let layout = &mut self.layout;
+        self.ui.layout.show_panel(Panel::Settings, true);
+        let layout = &mut self.ui.layout;
         layout.show_gallery_window = false;
         layout.show_about_window = false;
         layout.show_shortcuts = false;

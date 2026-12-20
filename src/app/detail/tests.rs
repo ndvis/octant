@@ -18,7 +18,7 @@ pub(super) fn plotted_with(
     adjust: impl FnOnce(&mut OctantApp, &mut crate::app::layers::VariableSelection),
 ) -> OctantApp {
     let (mut app, meta) = pyramid_app();
-    app.layout.canvas_px = [20, 20];
+    app.ui.layout.canvas_px = [20, 20];
     let mut sel = selection_of(&mut app, &meta, "0/t2m");
     adjust(&mut app, &mut sel);
     app.selected = sel;
@@ -105,14 +105,14 @@ fn zooming_in_reads_the_visible_window_finer() {
 #[test]
 fn moving_views_and_other_plots_ask_for_nothing() {
     let mut app = plotted();
-    app.nav.view_interacting = true;
+    app.view.nav.view_interacting = true;
     frame_at(&mut app, PlotType::Heatmap, 4.0, 1.0);
     frame_at(&mut app, PlotType::Heatmap, 4.0, 1.0);
     assert!(
         app.layers.base.data.detail.pending.is_none(),
         "not while zooming"
     );
-    app.nav.view_interacting = false;
+    app.view.nav.view_interacting = false;
 
     app.playback.is_playing = true;
     rest_at(&mut app, 4.0);
@@ -133,9 +133,9 @@ fn sphere_zooming_in_reads_the_visible_cap_finer() {
         sel.plot_type = PlotType::Sphere;
     });
     let rest_sphere = |app: &mut OctantApp, distance: f32| {
-        app.nav.sphere_rotation_x = 0.0;
-        app.nav.sphere_rotation_y = 0.0;
-        app.nav.sphere_zoom = distance;
+        app.view.nav.sphere_rotation_x = 0.0;
+        app.view.nav.sphere_rotation_y = 0.0;
+        app.view.nav.sphere_zoom = distance;
         frame_at(app, PlotType::Sphere, 1.0, 1.0);
         frame_at(app, PlotType::Sphere, 1.0, 1.0);
         if app.layers.base.data.detail.pending.is_some() {
@@ -149,7 +149,7 @@ fn sphere_zooming_in_reads_the_visible_cap_finer() {
     // 4x closer to the surface (`1.0 + 1.5 / 4.0 = 1.375`): reads level 0.
     let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(20.0, 20.0));
     let center = rect.center();
-    app.nav.sphere_zoom = 1.375;
+    app.view.nav.sphere_zoom = 1.375;
     let key_before = crate::ui::hover::hit_cache::mesh_hit_key(&app, rect, center);
     rest_sphere(&mut app, 1.375);
     assert_eq!(tile_level(&app), Some(0));
@@ -170,7 +170,7 @@ fn sphere_zooming_in_reads_the_visible_cap_finer() {
     assert_eq!(tile_level(&app), Some(1));
 
     // Auto-rotating sphere drops the detail tile.
-    app.nav.sphere_auto_rotate = true;
+    app.view.nav.sphere_auto_rotate = true;
     rest_sphere(&mut app, 1.375);
     assert_eq!(tile_level(&app), None);
 }

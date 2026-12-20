@@ -19,7 +19,7 @@ impl VolumeSampler<'_> {
         let scale = if is_half_scale { 0.5 } else { 1.0 };
         let (min_b, max_b) = if is_half_scale {
             // The slicer's box, as the shaders cut.
-            super::slice_hit::cut_bounds(&app.plot_configs.slice, aspects)
+            super::slice_hit::cut_bounds(&app.view.plot_configs.slice, aspects)
         } else {
             (
                 [-scale * aspect_x, -scale * aspect_y, -scale * aspect_z],
@@ -34,7 +34,7 @@ impl VolumeSampler<'_> {
         if total_len <= 0.0 {
             return None;
         }
-        if is_half_scale && app.plot_configs.slice.mode == crate::app::SliceMode::Planes {
+        if is_half_scale && app.view.plot_configs.slice.mode == crate::app::SliceMode::Planes {
             return self.plane_hit(app, ray, (t_start, t_end), aspects);
         }
 
@@ -52,15 +52,15 @@ impl VolumeSampler<'_> {
         let canvas_plot_type = app.effective_canvas_plot_type();
         let is_mip = is_half_scale
             && canvas_plot_type == PlotType::Volume
-            && app.plot_configs.volume.algorithm == 1;
+            && app.view.plot_configs.volume.algorithm == 1;
         let is_minip = is_half_scale
             && canvas_plot_type == PlotType::Volume
-            && app.plot_configs.volume.algorithm == 2;
+            && app.view.plot_configs.volume.algorithm == 2;
         let is_label = is_half_scale
             && canvas_plot_type == PlotType::Volume
-            && app.plot_configs.volume.algorithm == 4;
+            && app.view.plot_configs.volume.algorithm == 4;
         // A Value surface is drawn where values reach the isovalue.
-        let volume = &app.plot_configs.volume;
+        let volume = &app.view.plot_configs.volume;
         let isovalue = (is_half_scale
             && canvas_plot_type == PlotType::Volume
             && volume.draws_value_surface(app.layers.base.composite.enabled))

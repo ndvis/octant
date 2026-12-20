@@ -251,9 +251,9 @@ fn test_line_profile_along_z_and_xyz() {
     ));
 
     // 1. Along Z (dim 2) single profile at pixel 0 (x=0, y=0)
-    app.plot_configs.line.profile_dim_idx = 2;
-    app.plot_configs.line.profile_slice_idx = 0;
-    app.plot_configs.line.all_series = false;
+    app.view.plot_configs.line.profile_dim_idx = 2;
+    app.view.plot_configs.line.profile_slice_idx = 0;
+    app.view.plot_configs.line.all_series = false;
 
     // Each drawn line is its index followed by the bits of its samples.
     let p = app.line_payload();
@@ -269,14 +269,14 @@ fn test_line_profile_along_z_and_xyz() {
     assert_eq!(floats(&p.words[1..]), [0.0, 6.0, 12.0, 18.0]);
 
     // 2. Along Z single profile at pixel 1 (x=1, y=0)
-    app.plot_configs.line.profile_slice_idx = 1;
+    app.view.plot_configs.line.profile_slice_idx = 1;
     let p = app.line_payload();
     assert_eq!((p.shape.profile_length, p.shape.drawn_lines), (4, 1));
     assert_eq!(floats(&p.words[1..]), [1.0, 7.0, 13.0, 19.0]);
 
     // 3. Along X (dim 0) - extracted from the layer's matrix (timestep slice)
-    app.plot_configs.line.profile_dim_idx = 0;
-    app.plot_configs.line.profile_slice_idx = 0;
+    app.view.plot_configs.line.profile_dim_idx = 0;
+    app.view.plot_configs.line.profile_slice_idx = 0;
     app.layers.base.data.matrix = Some(octant::data::MatrixData::new(
         2,
         3,
@@ -309,8 +309,8 @@ fn test_line_profile_along_z_and_xyz() {
 #[test]
 fn all_lines_series_skip_empty_lines_but_keep_their_index() {
     let mut app = OctantApp::default();
-    app.plot_configs.line.all_series = true;
-    app.plot_configs.line.profile_dim_idx = 0;
+    app.view.plot_configs.line.all_series = true;
+    app.view.plot_configs.line.profile_dim_idx = 0;
     app.layers.base.data.matrix = Some(octant::data::MatrixData::new(
         2,
         3,
@@ -890,28 +890,28 @@ fn test_volume_dynamic_vs_locked_color_bounds() {
 #[test]
 fn test_volume_transparency_setting_default_and_toggle() {
     let mut app = OctantApp::default();
-    assert!(app.plot_configs.volume.transparency);
+    assert!(app.view.plot_configs.volume.transparency);
 
-    app.plot_configs.volume.transparency = false;
-    assert!(!app.plot_configs.volume.transparency);
+    app.view.plot_configs.volume.transparency = false;
+    assert!(!app.view.plot_configs.volume.transparency);
 
-    app.plot_configs.volume.transparency = true;
-    assert!(app.plot_configs.volume.transparency);
+    app.view.plot_configs.volume.transparency = true;
+    assert!(app.view.plot_configs.volume.transparency);
 }
 
 #[test]
 fn test_volume_attenuation_and_advanced_algorithms() {
     let mut app = OctantApp::default();
-    assert_eq!(app.plot_configs.volume.algorithm, 0);
-    assert_eq!(app.plot_configs.volume.attenuation, 0.0);
+    assert_eq!(app.view.plot_configs.volume.algorithm, 0);
+    assert_eq!(app.view.plot_configs.volume.attenuation, 0.0);
 
-    app.plot_configs.volume.attenuation = 1.5;
-    assert_eq!(app.plot_configs.volume.attenuation, 1.5);
+    app.view.plot_configs.volume.attenuation = 1.5;
+    assert_eq!(app.view.plot_configs.volume.attenuation, 1.5);
 
     // Test algorithm IDs: 0..=7
     for algo_id in 0..=7 {
-        app.plot_configs.volume.algorithm = algo_id;
-        assert_eq!(app.plot_configs.volume.algorithm, algo_id);
+        app.view.plot_configs.volume.algorithm = algo_id;
+        assert_eq!(app.view.plot_configs.volume.algorithm, algo_id);
     }
 }
 

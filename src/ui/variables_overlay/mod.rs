@@ -36,19 +36,20 @@ const MIN_LIST_HEIGHT: f32 = 120.0;
 
 pub fn show_variables_overlay(app: &mut OctantApp, ctx: &egui::Context, canvas_rect: egui::Rect) {
     let shown = app
+        .ui
         .layout
         .show_variables_overlay
         .then(|| dataset_key(app))
         .flatten();
     focus::note_shown(ctx, shown);
-    if !app.layout.show_variables_overlay {
+    if !app.ui.layout.show_variables_overlay {
         return;
     }
 
     let screen_size = ctx.input(|i| i.viewport_rect().size());
     let width = (screen_size.x * 0.28).clamp(280.0, 520.0);
     let list_height = (screen_size.y * 0.65).clamp(250.0, 750.0);
-    app.layout.variables_overlay_width =
+    app.ui.layout.variables_overlay_width =
         panel_layout::show(app, ctx, Panel::Variables, canvas_rect, |app, ui| {
             ui.set_width(width);
             show_panel(ui, app, list_height, canvas_rect)
@@ -78,7 +79,7 @@ fn show_panel(
         })
         .body(|ui| {
             let search = ui.search_field_response(
-                &mut app.layout.variable_search,
+                &mut app.ui.layout.variable_search,
                 tr(VariablesKey::SearchVariables),
                 None,
             );

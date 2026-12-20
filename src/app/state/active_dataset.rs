@@ -8,7 +8,7 @@ impl OctantApp {
     /// Make `meta` the active dataset: rebuild the variable tree and count a
     /// new load, so per-dataset caches and focus reset.
     pub fn set_active_metadata(&mut self, meta: DatasetMetadata) {
-        self.cached_variable_tree = Some(meta.build_variable_tree());
+        self.ui.cached_variable_tree = Some(meta.build_variable_tree());
         self.selected.metadata = Some(meta);
         self.bump_metadata_generation();
     }
@@ -16,7 +16,7 @@ impl OctantApp {
     /// Activate a freshly loaded or re-activated dataset: clear the search,
     /// apply the first variable's dimension defaults and select it.
     pub fn load_new_metadata(&mut self, meta: DatasetMetadata) {
-        self.layout.variable_search.clear();
+        self.ui.layout.variable_search.clear();
         let first = meta.variables.first().cloned();
         if let Some(var_info) = &first {
             crate::app::state::dimension_defaults::init_variable_dimension_defaults(self, var_info);
@@ -33,8 +33,8 @@ impl OctantApp {
     /// Drop the active dataset (loading, failed, removed or cleared).
     pub fn clear_active_metadata(&mut self) {
         self.selected.metadata = None;
-        self.cached_variable_tree = None;
-        self.layout.variable_search.clear();
+        self.ui.cached_variable_tree = None;
+        self.ui.layout.variable_search.clear();
         // No plate field is shown until one arrives (`follow_plate`).
         if let Some(plate) = &mut self.data.plate {
             plate.opened = None;
@@ -44,6 +44,6 @@ impl OctantApp {
 
     fn bump_metadata_generation(&mut self) {
         self.selected.metadata_generation = self.selected.metadata_generation.wrapping_add(1);
-        self.cached_search = None;
+        self.ui.cached_search = None;
     }
 }

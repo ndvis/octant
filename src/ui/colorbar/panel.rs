@@ -33,7 +33,7 @@ pub fn show(app: &mut OctantApp, ctx: &egui::Context, id: LayerId, canvas: Rect)
     let width = layout::panel_width(orientation, canvas);
     let bar_len = layout::bar_length(orientation, width, canvas);
 
-    let frame = panel_frame(ctx, app.layout.colorbar_transparency);
+    let frame = panel_frame(ctx, app.ui.layout.colorbar_transparency);
     let shown = egui::Area::new(super::area_id(id))
         .order(egui::Order::Middle)
         .pivot(pivot)

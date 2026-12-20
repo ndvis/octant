@@ -49,10 +49,10 @@ fn picking_orthographic_with_nothing_reprojected_starts_at_0_0() {
     let mut app = crate::app::OctantApp::default();
     app.geo.orthographic = OrthoCentre::new(100.0, 10.0);
     // A pan left from the previous display must not turn the new globe.
-    app.nav.heatmap_pan = egui::vec2(40.0, -20.0);
+    app.view.nav.heatmap_pan = egui::vec2(40.0, -20.0);
     app.pick_projection(D::Orthographic);
     assert_eq!(app.geo.orthographic, OrthoCentre::default());
-    assert_eq!(app.nav.heatmap_pan, egui::Vec2::ZERO);
+    assert_eq!(app.view.nav.heatmap_pan, egui::Vec2::ZERO);
 }
 
 #[test]
@@ -65,11 +65,11 @@ fn dragging_turns_by_angles_and_stops_at_a_pole() {
         let mut app = crate::app::OctantApp::default();
         app.geo.display_projection = D::Orthographic;
         app.layers.base.data.reprojection.ready = Some(std::sync::Arc::new(globe));
-        app.nav.heatmap_pan = vec2(0.0, 1.0);
+        app.view.nav.heatmap_pan = vec2(0.0, 1.0);
         let plot = Rect::from_min_size(pos2(0.0, 0.0), vec2(100.0, 100.0));
         let canvas = Rect::from_center_size(pos2(100.0 * u, 100.0 * v), vec2(10.0, 10.0));
         let turned = app.recentre_orthographic(canvas, plot, crate::plots::PlotType::Heatmap);
-        assert!(turned && app.nav.heatmap_pan == egui::Vec2::ZERO);
+        assert!(turned && app.view.nav.heatmap_pan == egui::Vec2::ZERO);
         (app.geo.orthographic.lon, app.geo.orthographic.lat)
     };
     let near = |(lon, lat): (f64, f64), want: (f64, f64)| {
@@ -102,9 +102,9 @@ fn a_typed_in_orthographic_is_not_turned() {
     let globe = moved_to(&era5_in(&D::EqualEarth), ortho_at(0.0, 0.0));
     let mut app = crate::app::OctantApp::default();
     app.layers.base.data.reprojection.ready = Some(std::sync::Arc::new(globe));
-    app.nav.heatmap_pan = vec2(5.0, 0.0);
+    app.view.nav.heatmap_pan = vec2(5.0, 0.0);
     let plot = Rect::from_min_size(pos2(0.0, 0.0), vec2(100.0, 100.0));
     let canvas = Rect::from_center_size(pos2(60.0, 50.0), vec2(10.0, 10.0));
     let turned = app.recentre_orthographic(canvas, plot, crate::plots::PlotType::Heatmap);
-    assert_eq!((turned, app.nav.heatmap_pan), (false, vec2(5.0, 0.0)));
+    assert_eq!((turned, app.view.nav.heatmap_pan), (false, vec2(5.0, 0.0)));
 }

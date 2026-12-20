@@ -15,10 +15,10 @@ impl OctantApp {
     /// its store, shown in the intake field.
     pub fn open_sample(&mut self, uri: &str) {
         if uri == GALLERY_SAMPLE {
-            self.layout.show_gallery_window = true;
+            self.ui.layout.show_gallery_window = true;
             return;
         }
-        self.layout.hero_state.input = uri.to_string();
+        self.ui.layout.hero_state.input = uri.to_string();
         self.submit_or_activate_source(uri, None);
     }
 
@@ -29,7 +29,7 @@ impl OctantApp {
             return false;
         }
         self.submit_or_activate_source(&entry.link(), None);
-        self.layout.show_gallery_window = false;
+        self.ui.layout.show_gallery_window = false;
         true
     }
 

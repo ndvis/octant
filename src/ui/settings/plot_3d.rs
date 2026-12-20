@@ -19,7 +19,7 @@ const ALGORITHMS: [(u32, K); 8] = [
 
 pub(crate) fn show_volume_options(app: &mut OctantApp, ui: &mut egui::Ui) {
     algorithm_row(app, ui);
-    let volume = &app.plot_configs.volume;
+    let volume = &app.view.plot_configs.volume;
     if volume.algorithm == 0 && !volume.transparency && !app.layers.base.composite.enabled {
         surface_row(app, ui);
     }
@@ -29,29 +29,29 @@ pub(crate) fn show_volume_options(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui,
         "quality",
         SliderLabel::After(tr(K::Quality)),
-        egui::Slider::new(&mut app.plot_configs.volume.quality, 0.25..=2.0)
+        egui::Slider::new(&mut app.view.plot_configs.volume.quality, 0.25..=2.0)
             .localized()
             .logarithmic(true),
     )
     .on_hover_text(tr(K::QualityHover));
-    ui.checkbox(&mut app.plot_configs.volume.lod, tr(K::ViewDetail))
+    ui.checkbox(&mut app.view.plot_configs.volume.lod, tr(K::ViewDetail))
         .on_hover_text(tr(K::ViewDetailHover));
 
-    if app.plot_configs.volume.algorithm == 0 || app.plot_configs.volume.algorithm >= 5 {
+    if app.view.plot_configs.volume.algorithm == 0 || app.view.plot_configs.volume.algorithm >= 5 {
         labeled_slider(
             ui,
             "density",
             SliderLabel::After(tr(K::Density)),
-            egui::Slider::new(&mut app.plot_configs.volume.opacity, 0.1..=10.0).localized(),
+            egui::Slider::new(&mut app.view.plot_configs.volume.opacity, 0.1..=10.0).localized(),
         );
     }
 
-    if app.plot_configs.volume.algorithm == 1 {
+    if app.view.plot_configs.volume.algorithm == 1 {
         labeled_slider(
             ui,
             "attenuation",
             SliderLabel::After(tr(K::Attenuation)),
-            egui::Slider::new(&mut app.plot_configs.volume.attenuation, 0.0..=5.0).localized(),
+            egui::Slider::new(&mut app.view.plot_configs.volume.attenuation, 0.0..=5.0).localized(),
         );
     }
 
@@ -60,7 +60,7 @@ pub(crate) fn show_volume_options(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui,
         "volume_z_scale",
         SliderLabel::After(tr(K::ZScale)),
-        egui::Slider::new(&mut app.plot_configs.volume.z_scale, 0.05..=10.0)
+        egui::Slider::new(&mut app.view.plot_configs.volume.z_scale, 0.05..=10.0)
             .localized()
             .logarithmic(true),
     );
@@ -70,7 +70,7 @@ pub(crate) fn show_volume_options(app: &mut OctantApp, ui: &mut egui::Ui) {
 /// within the data's extent (its middle until one is chosen).
 fn surface_row(app: &mut OctantApp, ui: &mut egui::Ui) {
     let (lo, hi) = app.layers.base.color.extent();
-    let config = &mut app.plot_configs.volume;
+    let config = &mut app.view.plot_configs.volume;
     ui.horizontal_wrapped(|ui| {
         ui.label(tr(K::Surface)).on_hover_text(tr(K::SurfaceHover));
         let choices = [
@@ -104,7 +104,7 @@ fn algorithm_row(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui,
         "volume_algorithm",
         K::Algorithm,
-        &mut app.plot_configs.volume.algorithm,
+        &mut app.view.plot_configs.volume.algorithm,
         &ALGORITHMS,
     );
 }
@@ -140,20 +140,23 @@ pub(crate) fn show_sphere_options(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui,
         "sphere_mode",
         K::Mode,
-        &mut app.plot_configs.mesh.sphere_mode,
+        &mut app.view.plot_configs.mesh.sphere_mode,
         &modes,
     );
 
-    if app.plot_configs.mesh.sphere_mode > 0 {
+    if app.view.plot_configs.mesh.sphere_mode > 0 {
         ui.add_space(GROUP_GAP);
         labeled_slider(
             ui,
             "sphere_height",
             SliderLabel::After(tr(K::Height)),
-            egui::Slider::new(&mut app.plot_configs.mesh.sphere_displacement, 0.0..=5.0)
-                .localized(),
+            egui::Slider::new(
+                &mut app.view.plot_configs.mesh.sphere_displacement,
+                0.0..=5.0,
+            )
+            .localized(),
         );
-        flip_height_checkbox(ui, &mut app.plot_configs.mesh.sphere_flip_height);
+        flip_height_checkbox(ui, &mut app.view.plot_configs.mesh.sphere_flip_height);
     }
     detail_select(app, ui);
 }
@@ -165,7 +168,7 @@ pub(crate) fn show_surface_options(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui,
         "surface_mode",
         K::Mode,
-        &mut app.plot_configs.mesh.surface_mode,
+        &mut app.view.plot_configs.mesh.surface_mode,
         &modes,
     );
 
@@ -174,16 +177,20 @@ pub(crate) fn show_surface_options(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui,
         "surface_height",
         SliderLabel::After(tr(K::Height)),
-        egui::Slider::new(&mut app.plot_configs.mesh.surface_displacement, 0.0..=5.0).localized(),
+        egui::Slider::new(
+            &mut app.view.plot_configs.mesh.surface_displacement,
+            0.0..=5.0,
+        )
+        .localized(),
     );
-    flip_height_checkbox(ui, &mut app.plot_configs.mesh.surface_flip_height);
+    flip_height_checkbox(ui, &mut app.view.plot_configs.mesh.surface_flip_height);
     detail_select(app, ui);
 }
 
 /// How many cells large grids draw (`MeshDetail`), thinning the plotted
 /// sphere, surface or point cloud again when it changes.
 fn detail_select(app: &mut OctantApp, ui: &mut egui::Ui) {
-    let before = app.plot_configs.mesh.detail;
+    let before = app.view.plot_configs.mesh.detail;
     ui.horizontal(|ui| {
         ui.label(tr(K::MeshDetail))
             .on_hover_text(tr(K::MeshDetailHover));
@@ -192,14 +199,14 @@ fn detail_select(app: &mut OctantApp, ui: &mut egui::Ui) {
             .show_ui(ui, |ui| {
                 for detail in MeshDetail::ALL {
                     ui.selectable_value(
-                        &mut app.plot_configs.mesh.detail,
+                        &mut app.view.plot_configs.mesh.detail,
                         detail,
                         tr(detail_name(detail)),
                     );
                 }
             });
     });
-    if app.plot_configs.mesh.detail != before {
+    if app.view.plot_configs.mesh.detail != before {
         app.rethin_meshes();
         app.rethin_points();
     }
@@ -225,10 +232,14 @@ pub(crate) fn show_point_cloud_options(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui,
         "point_size",
         SliderLabel::After(tr(K::Size)),
-        egui::Slider::new(&mut app.plot_configs.point_cloud.point_size, 0.01..=5.0).localized(),
+        egui::Slider::new(
+            &mut app.view.plot_configs.point_cloud.point_size,
+            0.01..=5.0,
+        )
+        .localized(),
     );
     ui.checkbox(
-        &mut app.plot_configs.point_cloud.scale_by_value,
+        &mut app.view.plot_configs.point_cloud.scale_by_value,
         tr(K::ScaleByValue),
     );
     ui.add_space(GROUP_GAP);
@@ -236,7 +247,7 @@ pub(crate) fn show_point_cloud_options(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui,
         "point_cloud_z_scale",
         SliderLabel::After(tr(K::ZScale)),
-        egui::Slider::new(&mut app.plot_configs.volume.z_scale, 0.05..=10.0)
+        egui::Slider::new(&mut app.view.plot_configs.volume.z_scale, 0.05..=10.0)
             .localized()
             .logarithmic(true),
     );

@@ -36,10 +36,10 @@ pub fn handle_canvas_interactions(
     canvas_plot_type: PlotType,
 ) {
     let controller = controller_for(canvas_plot_type);
-    app.nav.view_interacting = false;
+    app.view.nav.view_interacting = false;
 
     if response.double_clicked() {
-        controller.reset_view(&mut app.nav);
+        controller.reset_view(&mut app.view.nav);
         ui.ctx().request_repaint();
     }
 
@@ -47,15 +47,15 @@ pub fn handle_canvas_interactions(
         pointer_interactions(app, controller, response, canvas_rect);
     }
 
-    if app.nav.view_interacting {
+    if app.view.nav.view_interacting {
         // Smoothed scrolling can end without another frame: schedule one so the
         // settled view renders at full resolution.
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_millis(120));
     }
 
-    if app.nav.sphere_auto_rotate && canvas_plot_type.is_3d() {
-        app.nav.sphere_rotation_y += ui.ctx().input(|i| i.stable_dt).min(0.1) * 0.15;
+    if app.view.nav.sphere_auto_rotate && canvas_plot_type.is_3d() {
+        app.view.nav.sphere_rotation_y += ui.ctx().input(|i| i.stable_dt).min(0.1) * 0.15;
         ui.ctx().request_repaint();
     }
 }
@@ -86,7 +86,7 @@ fn touch_interactions(
             && ui.ctx().layer_id_at(t.start_pos) == Some(response.layer_id)
     }) else {
         if gesture.is_none() {
-            ui.data_mut(|d| d.insert_temp(id, TouchGesture::Started(app.nav.clone())));
+            ui.data_mut(|d| d.insert_temp(id, TouchGesture::Started(app.view.nav.clone())));
         }
         return matches!(gesture, Some(TouchGesture::Pinched)) || touch.is_some();
     };
@@ -94,11 +94,11 @@ fn touch_interactions(
         if let Some(TouchGesture::Started(view)) = gesture
             && landed.is_some_and(|t| now - t <= PINCH_GRACE)
         {
-            app.nav = view;
+            app.view.nav = view;
         }
         ui.data_mut(|d| d.insert_temp(id, TouchGesture::Pinched));
     }
-    let nav = &mut app.nav;
+    let nav = &mut app.view.nav;
     if pinch.zoom_delta != 1.0 {
         controller.handle_zoom(nav, pinch.zoom_delta, pinch.center_pos, canvas_rect);
     }
@@ -120,7 +120,7 @@ fn pointer_interactions(
     let (zoom, scroll, shift) = response
         .ctx
         .input(|i| (i.zoom_delta(), i.smooth_scroll_delta.y, i.modifiers.shift));
-    let nav = &mut app.nav;
+    let nav = &mut app.view.nav;
     if response.dragged() {
         nav.view_interacting = true;
         let delta = response.drag_delta();

@@ -24,9 +24,9 @@ pub fn show_bottom_bar(app: &mut OctantApp, ui: &mut egui::Ui) {
         return;
     }
 
-    // Local copy avoids holding `&mut app.layout.show_bottom_bar` while the panel
+    // Local copy avoids holding `&mut app.ui.layout.show_bottom_bar` while the panel
     // closure borrows all of `app`.
-    let mut expanded = app.layout.show_bottom_bar;
+    let mut expanded = app.ui.layout.show_bottom_bar;
     let mut request_expand = false;
 
     egui::Panel::show_switched(
@@ -49,7 +49,7 @@ pub fn show_bottom_bar(app: &mut OctantApp, ui: &mut egui::Ui) {
         },
     );
 
-    app.layout.show_bottom_bar = expanded || request_expand;
+    app.ui.layout.show_bottom_bar = expanded || request_expand;
 }
 
 /// Thin collapsed strip; returns `true` when clicked or dragged up.

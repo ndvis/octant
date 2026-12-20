@@ -92,7 +92,7 @@ impl VolumeSampler<'_> {
     /// positions): the largest value it considers, attenuated as it is.
     pub(super) fn mip_hit(&self, app: &OctantApp, a: [f32; 3], b: [f32; 3]) -> Option<VoxelHit> {
         let color = &app.layers.base.color;
-        let attenuation = app.plot_configs.volume.attenuation;
+        let attenuation = app.view.plot_configs.volume.attenuation;
         let (cmin, cmax) = (color.range_min, color.range_max);
         let highclip_visible = color.highclip_color[3] > 0.0;
         let range = (cmax - cmin).max(1e-4);

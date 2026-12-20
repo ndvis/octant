@@ -28,7 +28,7 @@ fn open_remote(target: &str, kind: StoreKind) -> (OctantApp, DatasetMetadata) {
     app.selected.store_kind = kind;
     app.selected.store_target = target.to_string();
     app.load_new_metadata(meta.clone());
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     (app, meta)
 }
 

@@ -9,7 +9,7 @@ const SCREEN: Rect = Rect::from_min_max(pos2(0.0, 0.0), pos2(1200.0, 1400.0));
 
 fn app(plot_type: PlotType) -> OctantApp {
     let mut app = OctantApp::default();
-    app.layout.show_settings_panel = true;
+    app.ui.layout.show_settings_panel = true;
     app.selected.plot_type = plot_type;
     app
 }
@@ -69,12 +69,12 @@ fn a_plot_reveals_the_layers_menu_once() {
     let mut app = app(PlotType::Heatmap);
     app.plot_from_panel();
     assert!(
-        app.layout.reveal_layers_menu,
+        app.ui.layout.reveal_layers_menu,
         "plotting asks for the Layers menu"
     );
     settled_height(&egui::Context::default(), &mut app, SCREEN);
     assert!(
-        !app.layout.reveal_layers_menu,
+        !app.ui.layout.reveal_layers_menu,
         "the settings panel opened it"
     );
 }

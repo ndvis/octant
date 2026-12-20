@@ -46,7 +46,7 @@ fn small_layers_have_no_pyramid_until_resampling_is_ticked() {
     assert!(!has_pyramid(&app, LayerId::BASE));
     assert!(!has_pyramid(&app, overlay));
 
-    app.enable_pyramid_resampling = true;
+    app.view.enable_pyramid_resampling = true;
     app.rebuild_layer_pyramids();
     assert!(has_pyramid(&app, LayerId::BASE));
     assert!(has_pyramid(&app, overlay));
@@ -55,9 +55,12 @@ fn small_layers_have_no_pyramid_until_resampling_is_ticked() {
     let level0 = base.pyramid.as_ref().and_then(|p| p.levels.first());
     assert!(level0.is_some_and(|l| l.values.is_empty()), "no copy of it");
 
-    app.enable_pyramid_resampling = false;
+    app.view.enable_pyramid_resampling = false;
     app.rebuild_layer_pyramids();
     assert!(!has_pyramid(&app, LayerId::BASE));
     assert!(!has_pyramid(&app, overlay));
-    assert!(!app.enable_pyramid_resampling, "rebuilds never tick it");
+    assert!(
+        !app.view.enable_pyramid_resampling,
+        "rebuilds never tick it"
+    );
 }

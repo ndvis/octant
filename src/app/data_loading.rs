@@ -107,12 +107,12 @@ impl OctantApp {
 
         if self.try_activate_dataset(trimmed) {
             if let Some(meta) = &self.selected.metadata {
-                self.layout.hero_state.source_label = meta.name.clone();
+                self.ui.layout.hero_state.source_label = meta.name.clone();
             }
-            self.layout.hero_state.loaded = true;
-            self.layout.hero_state.loading = false;
+            self.ui.layout.hero_state.loaded = true;
+            self.ui.layout.hero_state.loading = false;
         } else {
-            self.layout.hero_state.begin_submit(trimmed);
+            self.ui.layout.hero_state.begin_submit(trimmed);
             self.selected.store_target = trimmed.to_string();
             self.inspect_active_store();
         }
@@ -138,11 +138,11 @@ impl OctantApp {
         };
         self.data.metadata_rx = None;
         self.data.is_loading = false;
-        self.layout.hero_state.loading = false;
+        self.ui.layout.hero_state.loading = false;
         match result {
             Ok((metadata, handle)) => self.activate_inspected(metadata, handle),
             Err(err) => {
-                self.layout.hero_state.loaded = false;
+                self.ui.layout.hero_state.loaded = false;
                 self.clear_active_metadata();
                 self.notify(Severity::Error, tr(N::CouldntOpenDataset), &err);
             }
@@ -155,9 +155,9 @@ impl OctantApp {
         if metadata.variables.is_empty() && !is_plate {
             self.notify(Severity::Warning, tr(N::NoVariablesFound), &metadata.name);
         }
-        self.layout.hero_state.loaded = true;
-        self.layout.hero_state.source_label = metadata.name.clone();
-        self.show_panel(
+        self.ui.layout.hero_state.loaded = true;
+        self.ui.layout.hero_state.source_label = metadata.name.clone();
+        self.ui.layout.show_panel(
             crate::ui::panel_layout::Panel::Variables,
             !metadata.variables.is_empty(),
         );

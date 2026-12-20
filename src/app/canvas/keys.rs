@@ -33,7 +33,7 @@ pub fn handle_canvas_keys(
 ) {
     let ctx = ui.ctx();
     // The probe drives the hover card: gone with it, or once the mouse moves.
-    if !app.layout.show_hover_card || ctx.input(|i| i.pointer.delta() != Vec2::ZERO) {
+    if !app.ui.layout.show_hover_card || ctx.input(|i| i.pointer.delta() != Vec2::ZERO) {
         probe::stop(ctx);
     }
     let gate = Gate::new(app, ctx, true);
@@ -48,7 +48,7 @@ pub fn handle_canvas_keys(
     }
     let take = |action| keymap::take_action(ctx, Action::Canvas(action), |s| gate.allows(s));
     let probe_at = probe::position(ctx);
-    if take(CanvasAction::ToggleProbe).is_some() && app.layout.show_hover_card {
+    if take(CanvasAction::ToggleProbe).is_some() && app.ui.layout.show_hover_card {
         probe::toggle(ctx, response.hover_pos().unwrap_or_else(|| rect.center()));
     }
     if take(CanvasAction::LeaveProbe).is_some() {
@@ -66,7 +66,7 @@ pub fn handle_canvas_keys(
     }
     let anchor = probe_at.unwrap_or_else(|| rect.center());
     moved |= zoom_keys(app, take, anchor, rect, plot_type);
-    app.nav.view_interacting |= moved;
+    app.view.nav.view_interacting |= moved;
     ctx.request_repaint();
 }
 
@@ -87,12 +87,12 @@ fn zoom_keys(
     ];
     for (action, factor) in zooms {
         if take(action).is_some() {
-            controller.handle_zoom(&mut app.nav, factor, anchor, rect);
+            controller.handle_zoom(&mut app.view.nav, factor, anchor, rect);
             moved = true;
         }
     }
     if take(CanvasAction::ResetView).is_some() {
-        controller.reset_view(&mut app.nav);
+        controller.reset_view(&mut app.view.nav);
         moved = true;
     }
     moved
@@ -120,11 +120,11 @@ fn arrow(
         false
     } else if plot_type.is_3d() && !alt {
         // The view turns toward the arrow, as dragging the other way.
-        controller.handle_drag(&mut app.nav, -direction * STEP);
+        controller.handle_drag(&mut app.view.nav, -direction * STEP);
         true
     } else {
         let far = if alt && !plot_type.is_3d() { FAST } else { 1.0 };
-        controller.handle_pan(&mut app.nav, -direction * STEP * far, rect);
+        controller.handle_pan(&mut app.view.nav, -direction * STEP * far, rect);
         true
     }
 }

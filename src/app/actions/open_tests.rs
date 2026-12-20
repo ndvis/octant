@@ -122,5 +122,5 @@ fn open_gallery_shows_it() {
         app.run_utterance("open the gallery"),
         vec![Ok(Done::GalleryOpened)]
     );
-    assert!(app.layout.show_gallery_window);
+    assert!(app.ui.layout.show_gallery_window);
 }

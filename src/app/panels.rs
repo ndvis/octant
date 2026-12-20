@@ -9,30 +9,35 @@ impl OctantApp {
     /// Opens or closes `panel`. Closing the last of Variables and
     /// Dimensions drops the staged, unplotted selection.
     pub fn set_panel_open(&mut self, panel: Panel, open: bool) {
-        if !self.show_panel(panel, open) || open {
+        if !self.ui.layout.show_panel(panel, open) || open {
             return;
         }
         let exploring = matches!(panel, Panel::Variables | Panel::Dimensions);
-        if exploring && !self.layout.show_variables_overlay && !self.layout.show_variable_controls {
+        if exploring
+            && !self.ui.layout.show_variables_overlay
+            && !self.ui.layout.show_variable_controls
+        {
             self.revert_selected_state_to_plotted();
         }
     }
 
+    pub fn toggle_panel(&mut self, panel: Panel) {
+        let open = !self.ui.layout.panel_shown(panel);
+        self.set_panel_open(panel, open);
+    }
+}
+
+impl crate::app::state::UiLayoutState {
     /// Opens or closes `panel`, keeping a staged selection (plotting closes
     /// the panels while its block loads); whether it changed. Keyboard focus
     /// follows when the chrome next draws (`ui::chrome::follow_panel_focus`).
     pub fn show_panel(&mut self, panel: Panel, open: bool) -> bool {
-        let shown = self.layout.panel_shown_mut(panel);
+        let shown = self.panel_shown_mut(panel);
         if *shown == open {
             return false;
         }
         *shown = open;
-        self.layout.panel_focus.push((panel, open));
+        self.panel_focus.push((panel, open));
         true
-    }
-
-    pub fn toggle_panel(&mut self, panel: Panel) {
-        let open = !self.layout.panel_shown(panel);
-        self.set_panel_open(panel, open);
     }
 }

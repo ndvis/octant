@@ -53,7 +53,7 @@ impl OctantApp {
     /// The colour range of the plotted points' colour attribute (`None` for RGB or no points).
     pub(crate) fn point_color_extent(&self) -> Option<(f32, f32)> {
         let state = self.layers.base.data.scattered.as_ref()?;
-        let var = (state.color_var()).unwrap_or(self.plot_configs.points.color_by.as_str());
+        let var = (state.color_var()).unwrap_or(self.view.plot_configs.points.color_by.as_str());
         color_range(&state.batches, var).map(|(lo, hi, _)| (lo, hi))
     }
 }

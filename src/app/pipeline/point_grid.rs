@@ -28,7 +28,7 @@ impl OctantApp {
         ) {
             return None;
         }
-        let budget = mesh_budget(self.plot_configs.mesh.detail, self.layout.canvas_px);
+        let budget = mesh_budget(self.view.plot_configs.mesh.detail, self.ui.layout.canvas_px);
         let stride = stride_for(w, h, (budget / d.max(1)).max(1));
         (stride > 1).then(|| PointGrid {
             stride,

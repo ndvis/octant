@@ -44,8 +44,8 @@ fn plotted() -> (OctantApp, Duration) {
     app.selected.store_kind = kind;
     app.selected.store_target = BEECHNUT.to_string();
     app.load_new_metadata(meta.clone());
-    app.layout.show_hero = false;
-    app.layout.canvas_px = PX;
+    app.ui.layout.show_hero = false;
+    app.ui.layout.canvas_px = PX;
     let idx = meta
         .variables
         .iter()
@@ -149,8 +149,8 @@ fn volume_lod_beechnut_timed() {
         .and_then(|v| v.multiscale.as_ref())
         .map(|r| r.level);
     eprintln!("plotted level {level:?} in {:.1} s", plotted.as_secs_f64());
-    app.plot_configs.volume.lod = true;
-    app.plot_configs.volume.opacity = 3.0;
+    app.view.plot_configs.volume.lod = true;
+    app.view.plot_configs.volume.opacity = 3.0;
     // The range the nut was explored in: air below it draws nothing.
     app.layers.base.color.set_range(1.33e4, 3.37e4, true);
     let mut clock = 0.0;
@@ -160,10 +160,10 @@ fn volume_lod_beechnut_timed() {
     compare_images(&app, "roots");
 
     // Close in on the middle of the front face from just outside.
-    app.nav.sphere_rotation_x = 0.0;
-    app.nav.sphere_rotation_y = 0.0;
-    app.nav.orbit_target = [0.0, 0.0, 0.0];
-    app.nav.sphere_zoom = 0.75;
+    app.view.nav.sphere_rotation_x = 0.0;
+    app.view.nav.sphere_rotation_y = 0.0;
+    app.view.nav.orbit_target = [0.0, 0.0, 0.0];
+    app.view.nav.sphere_zoom = 0.75;
     let outside = settle(&mut app, &mut clock);
     report(&outside, "close-up outside");
     diagnose(&app, "close-up outside");
@@ -171,7 +171,7 @@ fn volume_lod_beechnut_timed() {
     report_feedback(&mut app, &mut clock, "close-up outside");
 
     // From inside, near the center.
-    app.nav.sphere_zoom = 0.15;
+    app.view.nav.sphere_zoom = 0.15;
     let inside = settle(&mut app, &mut clock);
     report(&inside, "inside");
     diagnose(&app, "inside");

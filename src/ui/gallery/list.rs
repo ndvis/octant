@@ -17,8 +17,8 @@ pub fn render_entries_list(
     above: Above,
 ) {
     gallery_status(ui, gallery);
-    let query = app.layout.gallery_search_query.trim();
-    let (domain, format) = (app.layout.gallery_domain, app.layout.gallery_format);
+    let query = app.ui.layout.gallery_search_query.trim();
+    let (domain, format) = (app.ui.layout.gallery_domain, app.ui.layout.gallery_format);
     let is_match = |e: &&GalleryEntry| -> bool {
         shown(e, domain, format)
             && (query.is_empty()
@@ -93,9 +93,9 @@ fn no_matches(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui.label(egui::RichText::new(tr(DatasetKey::NoGalleryMatches)).strong());
         ui.add_space(8.0);
         if ui.button(tr(DatasetKey::ClearSearch)).clicked() {
-            app.layout.gallery_search_query.clear();
-            app.layout.gallery_domain = None;
-            app.layout.gallery_format = None;
+            app.ui.layout.gallery_search_query.clear();
+            app.ui.layout.gallery_domain = None;
+            app.ui.layout.gallery_format = None;
         }
     });
 }

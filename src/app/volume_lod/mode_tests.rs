@@ -7,13 +7,13 @@ use crate::app::OctantApp;
 #[test]
 fn opaque_label_surfaces_hide_what_lies_behind() {
     let mut app = plotted();
-    let volume = &mut app.plot_configs.volume;
+    let volume = &mut app.view.plot_configs.volume;
     volume.algorithm = 4;
     volume.transparency = false;
     assert!(app.occluding().is_some_and(|o| o.opaque), "opaque labels");
-    app.plot_configs.volume.transparency = true;
+    app.view.plot_configs.volume.transparency = true;
     assert!(app.occluding().is_none(), "see-through labels hide nothing");
-    app.plot_configs.volume.algorithm = 1;
+    app.view.plot_configs.volume.algorithm = 1;
     assert!(app.occluding().is_none(), "MIP reads every voxel");
 }
 

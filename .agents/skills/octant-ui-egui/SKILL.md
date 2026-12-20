@@ -28,10 +28,10 @@ UI and application files are decomposed into focused submodules (< 250 lines per
   - Controllers: `planar.rs` `HeatmapController` and `LineController`, `orbit.rs` `Orbit3DController` (surface, sphere, volume, point cloud).
   - `mod.rs`: `controller_for(plot_type) -> &'static dyn PlotController` singleton dispatcher.
 - **Modular App State (`src/app/state/`)**:
-  - `navigation.rs` (`app.nav`): 2D pan/zoom, 3D camera orbit/zoom, `view_interacting`.
+  - `navigation.rs` (`app.view.nav`): 2D pan/zoom, 3D camera orbit/zoom, `view_interacting`.
   - `playback.rs` (`app.playback`): Animation timer, FPS, looping, `current_timestep`.
-  - `plot_configs.rs` (`app.plot_configs`): Plot options, `plot_transparency`, DVR raymarching parameters, line settings.
-  - `ui_layout.rs` (`app.layout`): Layout flags (`panel_positions`, `plot_as_overlay`, `reveal_layers_menu`, modal dialogs).
+  - `plot_configs.rs` (`app.view.plot_configs`): Plot options, `plot_transparency`, DVR raymarching parameters, line settings.
+  - `ui_layout.rs` (`app.ui.layout`): Layout flags (`panel_positions`, `plot_as_overlay`, `reveal_layers_menu`, modal dialogs).
 - **Export Lifecycle (`src/app/export_lifecycle.rs`)**:
   - `process_pending_export`: Processes in-flight raster/vector figure captures, ensuring UI overlays and tooltips are suppressed during capture passes.
 - **About Modal (`src/ui/about/`)**:

@@ -99,7 +99,7 @@ fn a_step_pressed_while_a_new_plot_loads_keeps_the_new_plot() {
 #[test]
 fn a_multiscale_plot_steps_on_its_level_while_another_variable_is_staged() {
     let (mut app, meta) = crate::app::test_support::pyramid_app();
-    app.layout.canvas_px = [20, 20];
+    app.ui.layout.canvas_px = [20, 20];
     app.selected = selection_of(&mut app, &meta, "0/t2m");
     app.plot_selection();
     poll_until(&mut app, |app| app.layers.base.data.matrix.is_some());

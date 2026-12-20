@@ -33,21 +33,25 @@ fn stored(raw: &str) -> MemoryStorage {
 }
 
 fn has_custom(app: &OctantApp, name: &str) -> bool {
-    app.colormaps.custom.iter().any(|s| s.name == name)
+    app.ui.colormaps.custom.iter().any(|s| s.name == name)
 }
 
 #[test]
 fn only_custom_colormaps_survive_a_restart() {
     let _registry = registry::test_lock();
     let mut app = OctantApp::default();
-    let Ok(custom_id) = app.add_custom_colormap(spec("persist_test_map", "black, white")) else {
+    let Ok(custom_id) = app
+        .ui
+        .colormaps
+        .add_custom_colormap(spec("persist_test_map", "black, white"))
+    else {
         panic!("valid spec rejected");
     };
     app.layers.base.color.colormap = custom_id;
     app.layers.base.color.reversed = true;
 
     let mut storage = MemoryStorage::default();
-    app.save_colormap_prefs(&mut storage);
+    app.ui.colormaps.save_colormap_prefs(&mut storage);
 
     let mut restarted = OctantApp::default();
     restarted.load_colormap_prefs(Some(&storage));
@@ -95,7 +99,7 @@ fn specs_that_no_longer_build_are_kept_on_save() {
     assert!(has_custom(&app, "fine_test_map"));
     assert_eq!(registry::find("custom:broken_test_map"), None);
 
-    app.save_colormap_prefs(&mut storage);
+    app.ui.colormaps.save_colormap_prefs(&mut storage);
     let saved = storage.get_string(STORAGE_KEY).unwrap_or_default();
     assert!(saved.contains("broken_test_map"), "saved: {saved}");
     assert!(saved.contains("fine_test_map"), "saved: {saved}");
@@ -109,7 +113,7 @@ fn unreadable_prefs_are_backed_up_before_being_replaced() {
     let mut storage = stored(raw);
     let mut app = OctantApp::default();
     app.load_colormap_prefs(Some(&storage));
-    app.save_colormap_prefs(&mut storage);
+    app.ui.colormaps.save_colormap_prefs(&mut storage);
     assert_eq!(storage.get_string(UNREADABLE_KEY).as_deref(), Some(raw));
 }
 
@@ -119,13 +123,13 @@ fn later_unreadable_prefs_get_their_own_backup() {
     let mut storage = stored("first broken {");
     let mut app = OctantApp::default();
     app.load_colormap_prefs(Some(&storage));
-    app.save_colormap_prefs(&mut storage);
-    app.save_colormap_prefs(&mut storage);
+    app.ui.colormaps.save_colormap_prefs(&mut storage);
+    app.ui.colormaps.save_colormap_prefs(&mut storage);
 
     storage.set_string(STORAGE_KEY, "second broken {".into());
     let mut later = OctantApp::default();
     later.load_colormap_prefs(Some(&storage));
-    later.save_colormap_prefs(&mut storage);
+    later.ui.colormaps.save_colormap_prefs(&mut storage);
     let second_key = format!("{UNREADABLE_KEY}.1");
     assert_eq!(
         storage.get_string(UNREADABLE_KEY).as_deref(),
@@ -149,7 +153,7 @@ fn a_map_that_builds_wins_over_a_broken_one_with_its_name() {
         let mut app = OctantApp::default();
         app.load_colormap_prefs(Some(&stored(raw)));
         assert!(has_custom(&app, "dup_test_map"), "{raw}");
-        assert!(app.colormaps.unloaded.is_empty(), "{raw}");
+        assert!(app.ui.colormaps.unloaded.is_empty(), "{raw}");
         registry::remove_custom("custom:dup_test_map");
     }
 }
@@ -159,15 +163,17 @@ fn saving_an_edit_as_new_keeps_the_original() {
     let _registry = registry::test_lock();
     let mut app = OctantApp::default();
     assert!(
-        app.add_custom_colormap(spec("copy_from_test_map", "red, blue"))
+        app.ui
+            .colormaps
+            .add_custom_colormap(spec("copy_from_test_map", "red, blue"))
             .is_ok()
     );
     assert!(
         app.save_custom_colormap(spec("copy_to_test_map", "red, blue"), None)
             .is_ok()
     );
-    assert!(app.has_custom_name(" copy_from_test_map "));
-    assert!(app.has_custom_name("copy_to_test_map"));
+    assert!(app.ui.colormaps.has_custom_name(" copy_from_test_map "));
+    assert!(app.ui.colormaps.has_custom_name("copy_to_test_map"));
     registry::remove_custom("custom:copy_from_test_map");
     registry::remove_custom("custom:copy_to_test_map");
 }
@@ -178,7 +184,7 @@ fn renaming_while_editing_replaces_the_original() {
     let mut app = OctantApp::default();
     let original = spec("rename_from_test_map", "red, blue");
     let old_key = original.key();
-    assert!(app.add_custom_colormap(original).is_ok());
+    assert!(app.ui.colormaps.add_custom_colormap(original).is_ok());
     let Ok(id) = app.save_custom_colormap(spec("rename_to_test_map", "red, blue"), Some(&old_key))
     else {
         panic!("rename rejected");
@@ -194,12 +200,16 @@ fn renaming_while_editing_replaces_the_original() {
 fn removing_a_map_forgets_the_hovered_row() {
     let _registry = registry::test_lock();
     let mut app = OctantApp::default();
-    let Ok(id) = app.add_custom_colormap(spec("hover_test_map", "red, blue")) else {
+    let Ok(id) = app
+        .ui
+        .colormaps
+        .add_custom_colormap(spec("hover_test_map", "red, blue"))
+    else {
         panic!("valid spec rejected");
     };
-    app.colormaps.picker.last_hovered = Some(id);
+    app.ui.colormaps.picker.last_hovered = Some(id);
     app.remove_custom_colormap("custom:hover_test_map");
-    assert_eq!(app.colormaps.picker.last_hovered, None);
+    assert_eq!(app.ui.colormaps.picker.last_hovered, None);
 }
 
 #[test]
@@ -233,6 +243,6 @@ fn hidden_smooth_toggle_does_not_change_the_preview() {
     let set1 = registry::find("colorbrewer:Set1").unwrap_or(0);
     app.layers.base.color.colormap = registry::default_id();
     app.layers.base.color.smooth = true;
-    app.preview_colormap = Some(set1);
+    app.ui.preview_colormap = Some(set1);
     assert_eq!(app.effective_colormap(), set1);
 }

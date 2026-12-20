@@ -21,12 +21,12 @@ const MIN_BODY_HEIGHT: f32 = 120.0;
 
 /// Anchored to the canvas area, docked or positioned according to [`panel_layout`].
 pub fn show_dataset_window(app: &mut OctantApp, ctx: &egui::Context, canvas_rect: egui::Rect) {
-    if !app.layout.show_dataset_panel {
-        app.layout.dataset_overlay_width = 0.0;
+    if !app.ui.layout.show_dataset_panel {
+        app.ui.layout.dataset_overlay_width = 0.0;
         return;
     }
 
-    app.layout.dataset_overlay_width =
+    app.ui.layout.dataset_overlay_width =
         panel_layout::show(app, ctx, Panel::Dataset, canvas_rect, |app, ui| {
             show_panel(app, ui, canvas_rect)
         });

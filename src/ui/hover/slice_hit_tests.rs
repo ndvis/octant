@@ -13,7 +13,7 @@ fn hit(slice: Slicer) -> Option<(usize, usize, usize, f32)> {
     let mut app = OctantApp::default();
     app.layers.base.color.range_min = 0.0;
     app.layers.base.color.range_max = 10.0;
-    app.plot_configs.slice = slice;
+    app.view.plot_configs.slice = slice;
     let values = vec![5.0; N * N * N];
     let sampler = VolumeSampler {
         width: N,

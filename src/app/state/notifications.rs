@@ -12,13 +12,13 @@ impl OctantApp {
     /// Shows and logs a prepared notice (e.g. one carrying an action).
     pub fn push_notice(&mut self, notice: Notice) {
         notice.severity.log(&notice.title, &notice.detail);
-        self.toasts.push(notice);
+        self.ui.toasts.push(notice);
     }
 
     /// Moves the notices reported outside the app (`data::notice::report`) onto the canvas.
     pub(crate) fn drain_reported_notices(&mut self) {
         for notice in crate::ui::toast::drain_reports() {
-            self.toasts.push(notice);
+            self.ui.toasts.push(notice);
         }
     }
 }

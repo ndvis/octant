@@ -115,20 +115,20 @@ mod keys {
         let mut h = Harness::new(SCREEN);
         h.settle(2, &mut run(&mut app));
         press(&mut h, &mut app, Key::T);
-        assert!(!app.layout.show_top_bar);
+        assert!(!app.ui.layout.show_top_bar);
         let focused = press(&mut h, &mut app, Key::F10);
-        assert!(app.layout.show_top_bar);
+        assert!(app.ui.layout.show_top_bar);
         assert!(focused.is_some(), "focus enters the bar shown again");
     }
 
     #[test]
     fn clicking_the_strip_shows_the_bar() {
         let mut app = OctantApp::default();
-        app.layout.show_top_bar = false;
+        app.ui.layout.show_top_bar = false;
         let mut h = Harness::new(SCREEN);
         h.settle(2, &mut run(&mut app));
         h.click(pos2(700.0, 7.0), &mut run(&mut app));
-        assert!(app.layout.show_top_bar);
+        assert!(app.ui.layout.show_top_bar);
     }
 
     /// A one-value block of `variable` in the block cache, so the Cache
@@ -198,20 +198,20 @@ mod keys {
             egui::vec2(0.0, -30.0),
             &mut run(&mut app),
         );
-        assert!(!app.layout.show_top_bar);
+        assert!(!app.ui.layout.show_top_bar);
         h.settle(10, &mut run(&mut app));
         h.drag(pos2(700.0, 10.0), egui::vec2(0.0, 30.0), &mut run(&mut app));
-        assert!(app.layout.show_top_bar);
+        assert!(app.ui.layout.show_top_bar);
     }
 
     #[test]
     fn t_keeps_focus_in_the_bar_or_its_strip() {
         let (mut app, mut h) = entered();
         let on_strip = press(&mut h, &mut app, Key::T);
-        assert!(!app.layout.show_top_bar);
+        assert!(!app.ui.layout.show_top_bar);
         assert!(on_strip.is_some(), "focus moves to the strip");
         let in_bar = press(&mut h, &mut app, Key::T);
-        assert!(app.layout.show_top_bar);
+        assert!(app.ui.layout.show_top_bar);
         assert!(in_bar.is_some(), "focus moves into the bar");
     }
 
@@ -221,7 +221,7 @@ mod keys {
         // its output on.
         let edge_cursor = |shown: bool, edge_y: f32| {
             let mut app = OctantApp::default();
-            app.layout.show_top_bar = shown;
+            app.ui.layout.show_top_bar = shown;
             let mut cursor = egui::CursorIcon::Default;
             let mut run = |ui: &mut Ui| {
                 super::super::show_top_bar(&mut app, ui);
@@ -240,7 +240,7 @@ mod keys {
     #[test]
     fn the_strips_tooltip_is_centered_wherever_it_is_hovered() {
         let mut app = OctantApp::default();
-        app.layout.show_top_bar = false;
+        app.ui.layout.show_top_bar = false;
         let mut h = Harness::new(SCREEN);
         h.settle(2, &mut run(&mut app));
         h.pointer(pos2(100.0, 10.0), None, &mut run(&mut app));

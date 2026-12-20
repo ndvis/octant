@@ -233,7 +233,7 @@ impl OctantApp {
         self.place_arrivals(now);
         let lod = self.layers.base.data.volume_lod.lod.as_ref()?;
         let placing = (!lod.arrived.is_empty()).then_some(fetch::PLACE_EVERY);
-        if self.nav.view_interacting {
+        if self.view.nav.view_interacting {
             return placing.or(recolor);
         }
         let reading = self.take_ray_feedback(view);

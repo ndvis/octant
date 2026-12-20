@@ -27,7 +27,7 @@ fn text_center(shapes: &[ClippedShape], label: &str) -> Option<Pos2> {
 fn sliders_scroll_on_a_short_canvas_and_the_panel_stays_docked() {
     let (mut app, meta) = memory_app();
     app.selected = selection_of(&mut app, &meta, "t2m");
-    app.layout.show_variable_controls = true;
+    app.ui.layout.show_variable_controls = true;
     let origin = panel_layout::origin(&app, Panel::Dimensions, SHORT);
 
     let mut h = Harness::new(SHORT);
@@ -89,7 +89,7 @@ fn unticking_a_dimension_clears_its_roles() {
     use crate::app::{AnimationRole, SpatialRole};
     let (mut app, meta) = memory_app();
     app.selected = selection_of(&mut app, &meta, "t2m");
-    app.layout.show_variable_controls = true;
+    app.ui.layout.show_variable_controls = true;
     let lon = 2;
     assert_ne!(app.selected.dim_config[lon].spatial, SpatialRole::None);
     let mut run = |ui: &mut Ui| show_variable_controls(&mut app, ui.ctx(), SCREEN);

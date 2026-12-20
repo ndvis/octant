@@ -95,7 +95,7 @@ fn panel_fits_its_height_with_the_editor_open_or_closed() {
         // Below 600 px the list is at its minimum with the editor open and the
         // panel scrolls instead.
         for max_height in [600.0_f32, 700.0, 900.0] {
-            app.colormaps.picker.below_list_height = 0.0;
+            app.ui.colormaps.picker.below_list_height = 0.0;
             let mut last_total = 0.0;
             // A few frames: the editor's open animation and the height measured
             // below the list settle after the first frames.

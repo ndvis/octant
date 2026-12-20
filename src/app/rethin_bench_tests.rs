@@ -32,14 +32,14 @@ fn rethin_timed() {
             ..Default::default()
         };
         app.selected.plot_type = PlotType::Surface;
-        app.plot_configs.mesh.detail = crate::app::MeshDetail::Screen;
-        app.layout.canvas_px = CANVASES[0];
+        app.view.plot_configs.mesh.detail = crate::app::MeshDetail::Screen;
+        app.ui.layout.canvas_px = CANVASES[0];
         let values: Vec<f32> = (0..w * h).map(|i| (i % 1000) as f32).collect();
         let matrix = MatrixData::new(w, h, values, 0.0, 999.0, "m".into(), 1);
         app.rebuild_pipeline_with_matrix_data(LayerId::BASE, matrix);
         let times = (0..RUNS)
             .map(|run| {
-                app.layout.canvas_px = CANVASES[(run + 1) % 2];
+                app.ui.layout.canvas_px = CANVASES[(run + 1) % 2];
                 let start = Instant::now();
                 app.rethin_meshes();
                 let _ = rs.device.poll(wgpu::PollType::wait_indefinitely());

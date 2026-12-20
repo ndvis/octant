@@ -20,7 +20,7 @@ fn new_volume_app() -> OctantApp {
     app.selected.store_kind = StoreKind::ProceduralVolume4D;
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = PlotType::Volume;
     app
 }
@@ -171,7 +171,7 @@ fn new_depth_animated_app(chunk: u64) -> OctantApp {
     app.selected.store_kind = StoreKind::ProceduralVolume4D;
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = PlotType::Volume;
     let role = |spatial, animation, range| DimConfig {
         spatial,

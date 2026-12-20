@@ -16,7 +16,7 @@ pub(super) fn plotted(gpu: bool) -> Option<OctantApp> {
     if gpu {
         app.wgpu_render_state = Some(render_state()?);
     }
-    app.layout.canvas_px = [20, 20];
+    app.ui.layout.canvas_px = [20, 20];
     let mut sel = selection_of(&mut app, &meta, "0/t2m");
     sel.dim_config[0].animation = AnimationRole::None;
     sel.dim_config[0].range = (0, 2);

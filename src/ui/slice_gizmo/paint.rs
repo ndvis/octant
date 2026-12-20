@@ -30,7 +30,7 @@ pub fn draw(app: &OctantApp, ui: &egui::Ui, response: &egui::Response) {
     let Some(space) = active_space(app, response.rect) else {
         return;
     };
-    let slice = &app.plot_configs.slice;
+    let slice = &app.view.plot_configs.slice;
     let hovered = slice.guides.then(|| state(ui, response).hovered).flatten();
     let painter = ui.painter().with_clip_rect(response.rect);
     let visuals = ui.visuals();

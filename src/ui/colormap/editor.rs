@@ -35,7 +35,7 @@ pub fn show(app: &mut OctantApp, ui: &mut egui::Ui) {
     )
     .show_header(ui, |ui| ui.label(tr(K::CustomColormap)))
     .body(|ui| {
-        edit_spec(ui, &mut app.colormaps.picker.editor);
+        edit_spec(ui, &mut app.ui.colormaps.picker.editor);
         show_actions(app, ui);
         show_saved(app, ui);
     });
@@ -117,13 +117,13 @@ fn refresh_preview(ctx: &egui::Context, editor: &mut EditorState) {
 }
 
 fn show_actions(app: &mut OctantApp, ui: &mut egui::Ui) {
-    let editor = &app.colormaps.picker.editor;
+    let editor = &app.ui.colormaps.picker.editor;
     let renames = editor
         .editing_key
         .as_deref()
         .is_some_and(|key| !editor.spec.has_key(key));
     // Saving an edited map under another saved map's name would replace that map.
-    let clashes = renames && app.has_custom_name(&editor.spec.name);
+    let clashes = renames && app.ui.colormaps.has_custom_name(&editor.spec.name);
     let can_save = editor.error.is_none() && !editor.spec.name.trim().is_empty() && !clashes;
     let label = tr(if renames {
         K::RenameAndApply
@@ -154,17 +154,17 @@ fn show_actions(app: &mut OctantApp, ui: &mut egui::Ui) {
 
 /// Saves the editor's spec and applies it; `rename` replaces the map being edited.
 fn save(app: &mut OctantApp, rename: bool) {
-    let editor = &app.colormaps.picker.editor;
+    let editor = &app.ui.colormaps.picker.editor;
     let spec = editor.spec.clone();
     let key = spec.key();
     let replaces = editor.editing_key.clone().filter(|_| rename);
     match app.save_custom_colormap(spec, replaces.as_deref()) {
         Ok(id) => {
             // Later saves keep editing the map just saved.
-            app.colormaps.picker.editor.editing_key = Some(key);
+            app.ui.colormaps.picker.editor.editing_key = Some(key);
             super::select_colormap(app, id);
         }
-        Err(e) => app.colormaps.picker.editor.error = Some(e),
+        Err(e) => app.ui.colormaps.picker.editor.error = Some(e),
     }
 }
 
@@ -178,7 +178,7 @@ fn warning(ui: &mut egui::Ui, text: &str) {
 /// Saved custom maps: click a name to edit it, trash to delete it. Maps that no
 /// longer build are listed after them with a warning, to fix or delete.
 fn show_saved(app: &mut OctantApp, ui: &mut egui::Ui) {
-    let colormaps = &app.colormaps;
+    let colormaps = &app.ui.colormaps;
     if colormaps.custom.is_empty() && colormaps.unloaded.is_empty() {
         return;
     }
@@ -208,11 +208,11 @@ fn show_saved(app: &mut OctantApp, ui: &mut egui::Ui) {
         });
     }
     if let Some(spec) = edit {
-        app.colormaps.picker.editor.editing_key = Some(spec.key());
-        app.colormaps.picker.editor.spec = spec;
+        app.ui.colormaps.picker.editor.editing_key = Some(spec.key());
+        app.ui.colormaps.picker.editor.spec = spec;
     }
     if let Some(key) = delete {
-        let editor = &mut app.colormaps.picker.editor;
+        let editor = &mut app.ui.colormaps.picker.editor;
         if editor.editing_key.as_deref() == Some(key.as_str()) {
             editor.editing_key = None;
         }

@@ -112,7 +112,7 @@ impl OctantApp {
         let (x, y, z) = crate::app::DimConfig::resolve_spatial_dims(var, &plotted.dim_config);
         let spatial = [x?, y?, z?];
         let animated_space = plotted.animated_dim().is_some_and(|a| spatial.contains(&a));
-        let volume = &self.plot_configs.volume;
+        let volume = &self.view.plot_configs.volume;
         let bricked = volume.lod
             && plot_type == PlotType::Volume
             && !self.playback.is_playing

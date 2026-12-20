@@ -120,25 +120,25 @@ fn arrows_move_from_intake_through_the_chips_and_back() {
 fn clicking_gallery_chip_opens_gallery_window() {
     let ctx = egui::Context::default();
     let mut app = OctantApp::default();
-    assert!(!app.layout.show_gallery_window);
+    assert!(!app.ui.layout.show_gallery_window);
     frame(&ctx, &mut app, Vec::new(), true);
 
     press(&ctx, &mut app, Key::ArrowDown);
     press(&ctx, &mut app, Key::End);
     assert_eq!(focused(&ctx), Some(chip_id(3)));
     press(&ctx, &mut app, Key::Enter);
-    assert!(app.layout.show_gallery_window);
+    assert!(app.ui.layout.show_gallery_window);
 }
 
 #[test]
 fn typing_gallery_in_intake_opens_gallery_window() {
     let ctx = egui::Context::default();
     let mut app = OctantApp::default();
-    assert!(!app.layout.show_gallery_window);
-    app.layout.hero_state.input = "/gallery".to_string();
+    assert!(!app.ui.layout.show_gallery_window);
+    app.ui.layout.hero_state.input = "/gallery".to_string();
     frame(&ctx, &mut app, Vec::new(), true);
     press(&ctx, &mut app, Key::Enter);
-    assert!(app.layout.show_gallery_window);
+    assert!(app.ui.layout.show_gallery_window);
 }
 
 #[test]

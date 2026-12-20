@@ -15,7 +15,7 @@ const CANVAS: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::
 /// The pyramid's `0/t2m` plotted at its coarsest level (a 20 px canvas).
 fn plotted_pyramid() -> OctantApp {
     let (mut app, meta) = pyramid_app();
-    app.layout.canvas_px = [20, 20];
+    app.ui.layout.canvas_px = [20, 20];
     app.selected = selection_of(&mut app, &meta, "0/t2m");
     app.plot_selection();
     poll_until(&mut app, |app| app.layers.base.data.matrix.is_some());
@@ -25,10 +25,10 @@ fn plotted_pyramid() -> OctantApp {
 /// What the heatmap shows on `CANVAS`, as `render_canvas` records it.
 fn shown(app: &OctantApp) -> ((f64, f64), (f64, f64)) {
     let (w, h) = (CANVAS.width(), CANVAS.height());
-    let pan = app.nav.heatmap_pan;
+    let pan = app.view.nav.heatmap_pan;
     let gpu = [pan.x / (0.5 * w), -pan.y / (0.5 * h)];
     let aspect = app.compute_aspect_scale(CANVAS.size());
-    ViewportResampler::compute_visible_data_bounds(gpu, app.nav.heatmap_zoom, aspect)
+    ViewportResampler::compute_visible_data_bounds(gpu, app.view.nav.heatmap_zoom, aspect)
 }
 
 #[test]
@@ -56,8 +56,8 @@ fn a_zoomed_plot_s_link_shows_the_same_window() {
     sender.layers.base.selection_mut().store_target = "https://x.org/p.zarr".into();
     // A quarter of each axis, on level-0 cell edges (64 cells).
     let window = ((0.25, 0.5), (0.5, 0.75));
-    sender.nav.heatmap_zoom = 4.0;
-    sender.nav.visible_uv = window;
+    sender.view.nav.heatmap_zoom = 4.0;
+    sender.view.nav.visible_uv = window;
     let link = sender.share_link().unwrap_or_default();
     assert!(link.contains("&view="), "{link}");
 
@@ -66,7 +66,7 @@ fn a_zoomed_plot_s_link_shows_the_same_window() {
     let actions = parse_share(&link).unwrap_or_default();
     receiver.queue_actions(actions[1..].to_vec(), Origin::Link);
     let deadline = web_time::Instant::now() + std::time::Duration::from_secs(10);
-    while receiver.nav.pending_view.is_none() {
+    while receiver.view.nav.pending_view.is_none() {
         assert!(web_time::Instant::now() < deadline, "the view never came");
         receiver.poll_block_prefetch_results();
         receiver.poll_coordinate_results();
@@ -74,7 +74,7 @@ fn a_zoomed_plot_s_link_shows_the_same_window() {
         std::thread::yield_now();
     }
     receiver.apply_pending_view(CANVAS, PlotType::Heatmap);
-    assert!(receiver.nav.pending_view.is_none(), "applied");
+    assert!(receiver.view.nav.pending_view.is_none(), "applied");
     let (u, v) = shown(&receiver);
     let cell = 1.0 / 64.0;
     for (got, want) in [(u, window.0), (v, window.1)] {
@@ -88,13 +88,13 @@ fn a_zoomed_plot_s_link_shows_the_same_window() {
 #[test]
 fn a_view_waiting_for_a_replaced_plot_is_dropped() {
     let mut app = plotted_pyramid();
-    app.nav.pending_view = Some(crate::app::state::navigation::PendingView {
+    app.view.nav.pending_view = Some(crate::app::state::navigation::PendingView {
         window: ((0.0, 0.5), (0.0, 0.5)),
         plot: (u64::MAX, 0),
     });
     app.apply_pending_view(CANVAS, PlotType::Heatmap);
-    assert!(app.nav.pending_view.is_none());
-    assert_eq!(app.nav.heatmap_zoom, 1.0, "nothing applied");
+    assert!(app.view.nav.pending_view.is_none());
+    assert_eq!(app.view.nav.heatmap_zoom, 1.0, "nothing applied");
 }
 
 #[test]
@@ -112,8 +112,8 @@ fn a_view_at_the_edge_of_an_odd_level_0_names_its_last_cell() {
             Arc::make_mut(&mut r.set).levels[0].shape[2] = 63;
         }
     }
-    sender.nav.heatmap_zoom = 4.0;
-    sender.nav.visible_uv = ((0.75, 1.0), (0.5, 0.75));
+    sender.view.nav.heatmap_zoom = 4.0;
+    sender.view.nav.visible_uv = ((0.75, 1.0), (0.5, 0.75));
     let link = sender.share_link().unwrap_or_default();
     let actions = parse_share(&link).unwrap_or_default();
     let Some(AppAction::SetView { x_to, .. }) = actions.last() else {

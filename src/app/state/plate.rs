@@ -165,7 +165,9 @@ impl crate::app::OctantApp {
                         Some(PlateState::new(&target, self.selected.store_kind, plate))
                 }
             }
-            self.show_panel(crate::ui::panel_layout::Panel::Dataset, true);
+            self.ui
+                .layout
+                .show_panel(crate::ui::panel_layout::Panel::Dataset, true);
             return true;
         }
         match &mut self.data.plate {

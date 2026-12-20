@@ -41,10 +41,10 @@ fn plate_metadata() -> DatasetMetadata {
 #[test]
 fn the_plate_stays_while_its_fields_open_and_goes_after() {
     let mut app = OctantApp::default();
-    app.layout.show_dataset_panel = false;
+    app.ui.layout.show_dataset_panel = false;
     app.selected.store_target = "https://x/plate.zarr".into();
     assert!(app.follow_plate(&plate_metadata()));
-    assert!(app.layout.show_dataset_panel, "the browser shows");
+    assert!(app.ui.layout.show_dataset_panel, "the browser shows");
     app.selected.store_target = "https://x/plate.zarr/A/1/0".into();
     assert!(!app.follow_plate(&DatasetMetadata::default()));
     assert!(app.data.plate.is_some(), "a field keeps the plate");

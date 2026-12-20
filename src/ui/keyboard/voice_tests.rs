@@ -8,7 +8,7 @@ fn m_opens_the_command_field_and_enter_runs_what_is_typed() {
     let (mut app, mut h) = window(false);
     let focused = press(&mut h, &mut app, Key::M, Modifiers::NONE);
     assert!(
-        app.voice.is_open() && !app.voice.is_listening(),
+        app.ui.voice.is_open() && !app.ui.voice.is_listening(),
         "open, microphone off"
     );
     assert_eq!(

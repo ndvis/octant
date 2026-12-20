@@ -39,7 +39,7 @@ pub(crate) fn show_transparency_settings(
     if support.transparency != Support::No {
         transparency_toggle(
             ui,
-            &mut app.plot_configs.plot_transparency,
+            &mut app.view.plot_configs.plot_transparency,
             support.transparency,
         )
         .on_hover_text(tr(K::TransparencyHover));
@@ -47,11 +47,12 @@ pub(crate) fn show_transparency_settings(
     if support.volume_transparency != Support::No {
         transparency_toggle(
             ui,
-            &mut app.plot_configs.volume.transparency,
+            &mut app.view.plot_configs.volume.transparency,
             support.volume_transparency,
         );
-        if app.plot_configs.volume.algorithm == 0 && app.plot_configs.volume.transparency {
-            ui.checkbox(&mut app.plot_configs.volume.lighting, tr(K::Lighting))
+        if app.view.plot_configs.volume.algorithm == 0 && app.view.plot_configs.volume.transparency
+        {
+            ui.checkbox(&mut app.view.plot_configs.volume.lighting, tr(K::Lighting))
                 .on_hover_text(tr(K::LightingHover));
         }
     }

@@ -71,11 +71,11 @@ fn the_chip_never_takes_focus_while_the_bar_slides_away() {
     let (_, stop) = entered(&mut app, &mut h);
     // A slow load: the chip shows whatever holds focus.
     let started = Instant::now().checked_sub(super::hairline::CHIP_DELAY);
-    app.layout.loading_hairline.started = started;
+    app.ui.layout.loading_hairline.started = started;
     // While the bar slides away it registers nothing: the chip drawn then
     // must not become where focus enters the bar.
     h.press(Key::T, Modifiers::NONE, &mut run(&mut app));
-    assert!(!app.layout.show_top_bar);
+    assert!(!app.ui.layout.show_top_bar);
     for _ in 0..20 {
         h.settle(1, &mut run(&mut app));
         assert_ne!(focus::last(&h.ctx).map(|f| f.id), stop);

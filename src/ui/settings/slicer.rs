@@ -16,7 +16,7 @@ pub(crate) fn show_slicer(app: &mut OctantApp, ui: &mut egui::Ui) {
         SliceMode::Box => (K::SlicerBox, K::SlicerBoxHover),
         SliceMode::Planes => (K::SlicerPlanes, K::SlicerPlanesHover),
     };
-    let mut mode = app.plot_configs.slice.mode;
+    let mut mode = app.view.plot_configs.slice.mode;
     ui.label(tr(K::Slicer));
     egui::ComboBox::from_id_salt("slicer_mode")
         .selected_text(tr(name(mode).0))
@@ -29,18 +29,18 @@ pub(crate) fn show_slicer(app: &mut OctantApp, ui: &mut egui::Ui) {
                 }
             }
         });
-    if mode != app.plot_configs.slice.mode {
-        app.plot_configs.slice.set_mode(mode);
+    if mode != app.view.plot_configs.slice.mode {
+        app.view.plot_configs.slice.set_mode(mode);
     }
     if mode != SliceMode::Off {
-        guides_toggle(&mut app.plot_configs.slice.guides, ui);
+        guides_toggle(&mut app.view.plot_configs.slice.guides, ui);
         let dims = crate::ui::slice_gizmo::active_dims(app);
-        if !app.plot_configs.slice.is_default_cut(dims) {
+        if !app.view.plot_configs.slice.is_default_cut(dims) {
             let reset = ToolbarButton::new(Icon::Reset, tr(CommonKey::Reset))
                 .compact(true)
                 .icon_size(IconSize::Sm);
             if ui.add(reset).clicked() {
-                app.plot_configs.slice.reset_cut();
+                app.view.plot_configs.slice.reset_cut();
             }
         }
     }
@@ -49,18 +49,18 @@ pub(crate) fn show_slicer(app: &mut OctantApp, ui: &mut egui::Ui) {
 /// The mode's own row: the V, H and D planes, the reference bounds toggle, and
 /// whether the box cuts the coastlines (`coastlines`: the plot draws them).
 pub(crate) fn show_slicer_options(app: &mut OctantApp, ui: &mut egui::Ui, coastlines: bool) {
-    match app.plot_configs.slice.mode {
+    match app.view.plot_configs.slice.mode {
         SliceMode::Planes => {
             ui.horizontal_wrapped(|ui| {
                 plane_toggles(app, ui);
-                reference_box_toggle(&mut app.plot_configs.slice.reference_box, ui);
+                reference_box_toggle(&mut app.view.plot_configs.slice.reference_box, ui);
             });
         }
         SliceMode::Box => {
             ui.horizontal_wrapped(|ui| {
-                reference_box_toggle(&mut app.plot_configs.slice.reference_box, ui);
+                reference_box_toggle(&mut app.view.plot_configs.slice.reference_box, ui);
                 if coastlines {
-                    let cut = &mut app.plot_configs.slice.cut_coastlines;
+                    let cut = &mut app.view.plot_configs.slice.cut_coastlines;
                     ui.selectable_label(*cut, tr(K::SlicerCutCoastlines))
                         .on_hover_text(tr(K::SlicerCutCoastlinesHover))
                         .clicked()
@@ -105,7 +105,7 @@ fn plane_toggles(app: &mut OctantApp, ui: &mut egui::Ui) {
         (K::SlicerPlaneD, K::SlicerPlaneDHover),
     ];
     for (k, (label, hover)) in planes.into_iter().enumerate() {
-        let on = app.plot_configs.slice.planes[k].is_some();
+        let on = app.view.plot_configs.slice.planes[k].is_some();
         let dim = app.get_spatial_dim_index(k);
         let name = app
             .effective_variable_info()
@@ -118,7 +118,7 @@ fn plane_toggles(app: &mut OctantApp, ui: &mut egui::Ui) {
             })
             .clicked();
         if clicked {
-            app.plot_configs.slice.planes[k] = if on { None } else { Some(0.5) };
+            app.view.plot_configs.slice.planes[k] = if on { None } else { Some(0.5) };
         }
     }
 }

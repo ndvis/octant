@@ -49,12 +49,12 @@ pub(super) fn plotted(plot_type: PlotType) -> OctantApp {
     app.load_selected_variable_block();
     app.layers.base.selection_mut().plot_type = plot_type;
     app.selected.plot_type = plot_type;
-    app.layout.show_settings_panel = true;
-    app.layout.show_variable_controls = true;
+    app.ui.layout.show_settings_panel = true;
+    app.ui.layout.show_variable_controls = true;
     app.geo.show_coastlines = true;
-    app.plot_configs.line.show_points = true;
-    app.plot_configs.line.use_custom_color = true;
-    app.plot_configs.mesh.sphere_mode = 1;
+    app.view.plot_configs.line.show_points = true;
+    app.view.plot_configs.line.use_custom_color = true;
+    app.view.plot_configs.mesh.sphere_mode = 1;
     let color = &mut app.layers.base.color;
     color.lock_bounds = true;
     color.use_nan_color = true;
@@ -270,7 +270,7 @@ fn dataset_panel_keeps_its_width_in_every_language() {
             } else {
                 OctantApp::default()
             };
-            app.layout.show_dataset_panel = true;
+            app.ui.layout.show_dataset_panel = true;
             app.data.is_loading = loading;
             if case == "plate" {
                 app.data.plate = Some(wide_plate());

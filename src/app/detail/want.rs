@@ -117,7 +117,7 @@ impl OctantApp {
             }
             _ => false,
         };
-        let spinning = plot_type == PlotType::Sphere && self.nav.sphere_auto_rotate;
+        let spinning = plot_type == PlotType::Sphere && self.view.nav.sphere_auto_rotate;
         let readable = matches!(plot_type, PlotType::Heatmap | PlotType::Sphere)
             && regular
             && !self.playback.is_playing

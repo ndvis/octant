@@ -62,7 +62,7 @@ impl OctantApp {
     /// the base tile's heights): an overlay left coarse would part from the
     /// base's finer relief, so every layer stays coarse until they all have.
     pub(crate) fn sphere_tiles_drawn(&self) -> bool {
-        let (mode, disp, _) = self.plot_configs.mesh.heights(true);
+        let (mode, disp, _) = self.view.plot_configs.mesh.heights(true);
         let Some(base) = self.layers.base.data.detail.tile.as_ref() else {
             return true;
         };

@@ -34,7 +34,7 @@ fn with_gallery(app: &mut OctantApp) -> impl FnMut(&mut Ui) + '_ {
 #[test]
 fn panels_draw_over_colorbars_even_after_a_colorbar_click() {
     let mut app = OctantApp::default();
-    app.layout.show_settings_panel = true;
+    app.ui.layout.show_settings_panel = true;
     let at = crate::ui::drag_grip::to_fraction(pos2(300.0, 200.0), SCREEN);
     app.layers.base.colorbar.pos = Some(at);
     let mut h = Harness::new(SCREEN);
@@ -60,12 +60,12 @@ fn the_gallery_backdrop_covers_colorbars() {
     h.settle(3, &mut with_gallery(&mut app));
     let at = h.area(colorbar_id()).center();
     // Open and close the gallery, then click the colorbar, raising it.
-    app.layout.show_gallery_window = true;
+    app.ui.layout.show_gallery_window = true;
     h.settle(1, &mut with_gallery(&mut app));
-    app.layout.show_gallery_window = false;
+    app.ui.layout.show_gallery_window = false;
     h.settle(2, &mut with_gallery(&mut app));
     h.click(at, &mut with_gallery(&mut app));
-    app.layout.show_gallery_window = true;
+    app.ui.layout.show_gallery_window = true;
     h.settle(3, &mut with_gallery(&mut app));
     // The modal dialog takes every hit, so compare stacking order instead.
     let order = h
