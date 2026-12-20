@@ -94,7 +94,7 @@ impl OctantApp {
             view.aspect_scale,
         );
         let visible = [u.0, v.0, u.1, v.1].map(|t| t.clamp(0.0, 1.0) as f32);
-        let (resting, wait) = if self.nav.view_interacting {
+        let (resting, wait) = if self.view.nav.view_interacting {
             self.layers.base.data.reprojection.view_seen = None;
             (false, None)
         } else {

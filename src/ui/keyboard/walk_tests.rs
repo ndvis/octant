@@ -112,7 +112,7 @@ fn escape_in_each_panel_returns_to_its_button() {
             "Enter opens {panel:?} with focus inside"
         );
         let back = press(&mut h, &mut app, Key::Escape, NONE);
-        assert!(!app.layout.panel_shown(panel), "Escape closes {panel:?}");
+        assert!(!app.ui.layout.panel_shown(panel), "Escape closes {panel:?}");
         assert_eq!(
             back.map(|f| f.id),
             button.map(|f| f.id),
@@ -144,7 +144,7 @@ fn single_keys_stay_out_of_text_fields() {
             &mut run(&mut app),
         );
     }
-    assert_eq!(app.layout.variable_search, "c ds");
-    assert!(!app.show_crop_overlay && !app.playback.is_playing);
-    assert!(!app.layout.show_dataset_panel && !app.layout.show_settings_panel);
+    assert_eq!(app.ui.layout.variable_search, "c ds");
+    assert!(!app.export.show_crop_overlay && !app.playback.is_playing);
+    assert!(!app.ui.layout.show_dataset_panel && !app.ui.layout.show_settings_panel);
 }

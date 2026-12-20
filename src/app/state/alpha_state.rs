@@ -45,7 +45,7 @@ impl OctantApp {
     /// blend even with the Transparency toggle off, so the base shows through.
     pub fn transparency_mode(&self, layer: &Layer) -> Transparency {
         let is_base = layer.id() == LayerId::BASE;
-        if (!self.plot_configs.plot_transparency && is_base)
+        if (!self.view.plot_configs.plot_transparency && is_base)
             || layer.composite.enabled
             || !layer.color.is_translucent()
         {

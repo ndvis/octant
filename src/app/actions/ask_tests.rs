@@ -70,7 +70,7 @@ fn a_search_fills_the_variables_panel_search() {
             matches: 1
         })]
     );
-    assert_eq!(app.layout.variable_search, "sst");
+    assert_eq!(app.ui.layout.variable_search, "sst");
 }
 
 #[test]

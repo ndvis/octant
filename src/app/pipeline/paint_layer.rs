@@ -47,14 +47,14 @@ impl OctantApp {
             crate::plots::LineCallback {
                 renderer: line_renderer.clone(),
                 color_params,
-                line_color: self.plot_configs.line.line_color,
-                use_custom_color: self.plot_configs.line.use_custom_color,
-                show_lines: self.plot_configs.line.show_lines,
-                show_points: self.plot_configs.line.show_points,
-                point_size: self.plot_configs.line.point_size,
+                line_color: self.view.plot_configs.line.line_color,
+                use_custom_color: self.view.plot_configs.line.use_custom_color,
+                show_lines: self.view.plot_configs.line.show_lines,
+                show_points: self.view.plot_configs.line.show_points,
+                point_size: self.view.plot_configs.line.point_size,
                 rect: view.canvas_rect,
                 shape,
-                line_mode: if self.plot_configs.line.all_series {
+                line_mode: if self.view.plot_configs.line.all_series {
                     1
                 } else {
                     0
@@ -110,7 +110,7 @@ impl OctantApp {
         let screen_aspect = crate::plots::common::compute_aspect_ratio(&view.plot_rect);
         // A dragged slider changes the frame every frame, as the camera
         // does: drawn whole and coarse, not in bands that never finish.
-        let moving = self.nav.view_interacting || ui.ctx().dragged_id().is_some();
+        let moving = self.view.nav.view_interacting || ui.ctx().dragged_id().is_some();
         // The plotted volume, or its bricks (`app::volume_lod`).
         let Some((renderer, params)) = self.volume_draw(layer, screen_aspect, moving) else {
             return;
@@ -118,7 +118,7 @@ impl OctantApp {
         // A bricked frame at rest can take most of a second: built in bands
         // over the next frames, which this asks for until it shows. An
         // export draws its frame whole, never a moving frame still shown.
-        let resting = !moving && self.pending_export.is_none();
+        let resting = !moving && !self.export.capturing();
         let bands = match renderer.bricks().is_some() && resting {
             true => RESTING_BANDS,
             false => 1,
@@ -136,7 +136,11 @@ impl OctantApp {
                 rect: view.plot_rect,
                 // Half resolution while rotating or zooming; the
                 // frame after the input stops renders in full.
-                scale: if self.nav.view_interacting { 0.5 } else { 1.0 },
+                scale: if self.view.nav.view_interacting {
+                    0.5
+                } else {
+                    1.0
+                },
                 channels: channel_draw(
                     layer,
                     &layer.renderers.channels,
@@ -214,7 +218,7 @@ impl OctantApp {
                         zoom: view.zoom,
                         aspect_scale: view.aspect_scale,
                         coord_mode,
-                        slice: self.plot_configs.slice.uniform(),
+                        slice: self.view.plot_configs.slice.uniform(),
                     },
                     labels,
                     channels,

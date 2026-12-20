@@ -21,6 +21,7 @@ fn frame_time(
     let mut times = Vec::with_capacity(RUNS);
     for run in 0..=RUNS {
         let mut camera = app
+            .view
             .nav
             .orbit_camera(PlotType::Volume, PX[0] as f32 / PX[1] as f32);
         camera.rotation_y += run as f32 * 1e-4;
@@ -53,6 +54,7 @@ fn band_time(
     let mut resources = eframe::egui_wgpu::CallbackResources::default();
     crate::plots::colormap_atlas::prepare(device, queue, &mut resources);
     let mut camera = app
+        .view
         .nav
         .orbit_camera(PlotType::Volume, PX[0] as f32 / PX[1] as f32);
     camera.rotation_y += 0.37;
@@ -189,6 +191,7 @@ pub(super) fn time_visibility(app: &OctantApp) {
         return;
     };
     let camera = app
+        .view
         .nav
         .orbit_camera(PlotType::Volume, PX[0] as f32 / PX[1] as f32);
     let c = app.get_color_params(&app.layers.base);

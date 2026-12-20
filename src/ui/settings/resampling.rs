@@ -11,8 +11,8 @@ const AGGREGATIONS: [(AggregationOp, K, K); 4] = [
 ];
 
 pub(crate) fn show_resampling_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
-    let prev_resampling = app.enable_pyramid_resampling;
-    let prev_op = app.pyramid_aggregation_op;
+    let prev_resampling = app.view.enable_pyramid_resampling;
+    let prev_op = app.view.pyramid_aggregation_op;
 
     // A base layer too large for one GPU buffer is always resampled: shown
     // ticked and locked, without changing the setting other layers follow.
@@ -23,7 +23,7 @@ pub(crate) fn show_resampling_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
         .matrix
         .as_ref()
         .is_some_and(|m| crate::app::needs_pyramid(false, m.width.saturating_mul(m.height)));
-    let mut resampling = app.enable_pyramid_resampling || is_oversized;
+    let mut resampling = app.view.enable_pyramid_resampling || is_oversized;
 
     ui.horizontal(|ui| {
         let checkbox = egui::Checkbox::new(
@@ -41,24 +41,26 @@ pub(crate) fn show_resampling_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
         }
     });
     if !is_oversized {
-        app.enable_pyramid_resampling = resampling;
+        app.view.enable_pyramid_resampling = resampling;
     }
     if resampling {
         ui.horizontal(|ui| {
             ui.label(tr(K::AggregationMode));
             egui::ComboBox::from_id_salt("settings_resampling_mode_dropdown")
-                .selected_text(tr(aggregation_name(app.pyramid_aggregation_op)))
+                .selected_text(tr(aggregation_name(app.view.pyramid_aggregation_op)))
                 .show_ui(ui, |ui| {
                     for (op, name, hover) in AGGREGATIONS {
-                        ui.selectable_value(&mut app.pyramid_aggregation_op, op, tr(name))
+                        ui.selectable_value(&mut app.view.pyramid_aggregation_op, op, tr(name))
                             .on_hover_text(tr(hover));
                     }
                 });
         });
     }
 
-    if app.enable_pyramid_resampling != prev_resampling || app.pyramid_aggregation_op != prev_op {
-        if app.enable_pyramid_resampling {
+    if app.view.enable_pyramid_resampling != prev_resampling
+        || app.view.pyramid_aggregation_op != prev_op
+    {
+        if app.view.enable_pyramid_resampling {
             // Aggregation is heatmap only; keep a staged plot type in line.
             app.switch_plot_type(crate::plots::PlotType::Heatmap);
         }

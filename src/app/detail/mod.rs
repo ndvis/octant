@@ -211,13 +211,16 @@ impl OctantApp {
         let context = self.detail_context(plot_type);
         let pending_lost = self.drop_stale_detail(context);
         let context = context?;
-        if self.nav.view_interacting {
+        if self.view.nav.view_interacting {
             return None;
         }
         let (pan, zoom) = if plot_type == PlotType::Sphere {
             (
-                [self.nav.sphere_rotation_x, self.nav.sphere_rotation_y],
-                self.nav.sphere_zoom,
+                [
+                    self.view.nav.sphere_rotation_x,
+                    self.view.nav.sphere_rotation_y,
+                ],
+                self.view.nav.sphere_zoom,
             )
         } else {
             (view.pan, view.zoom)
@@ -226,7 +229,7 @@ impl OctantApp {
             pan,
             zoom,
             aspect: view.aspect_scale,
-            px: self.layout.canvas_px,
+            px: self.ui.layout.canvas_px,
             context,
         };
         let state = &mut self.layers.base.data.detail;

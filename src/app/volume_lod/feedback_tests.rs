@@ -20,7 +20,7 @@ fn with_gpu() -> Option<OctantApp> {
 
 /// The base layer's frame parameters on the canvas.
 fn drawn(app: &OctantApp) -> VolumeUniformParams {
-    let px = app.layout.canvas_px;
+    let px = app.ui.layout.canvas_px;
     app.get_volume_uniform_params(&app.layers.base, px[0] as f32 / px[1] as f32)
 }
 
@@ -35,7 +35,7 @@ fn render_and_rest(app: &mut OctantApp, frames: &[VolumeUniformParams]) {
     };
     let mut resources = eframe::egui_wgpu::CallbackResources::default();
     crate::plots::colormap_atlas::prepare(&rs.device, &rs.queue, &mut resources);
-    let px = app.layout.canvas_px;
+    let px = app.ui.layout.canvas_px;
     // With nothing shown the renderer draws whole first, not in bands.
     if let Some(p) = frames.first() {
         let mut encoder = rs.device.create_command_encoder(&Default::default());
@@ -92,7 +92,7 @@ fn a_frame_of_another_mode_is_not_taken() {
     };
     // A DVR frame, read back once the plot shows MIP.
     let dvr = drawn(&app);
-    app.plot_configs.volume.algorithm = 1;
+    app.view.plot_configs.volume.algorithm = 1;
     render_and_rest(&mut app, &[dvr]);
     assert!(
         app.layers.base.data.volume_lod.feedback.is_none(),
@@ -116,7 +116,7 @@ fn a_new_step_reuses_the_renderer_without_the_last_steps_frame_or_feedback() {
     let p = drawn(&app);
     let mut resources = eframe::egui_wgpu::CallbackResources::default();
     crate::plots::colormap_atlas::prepare(&rs.device, &rs.queue, &mut resources);
-    let px = app.layout.canvas_px;
+    let px = app.ui.layout.canvas_px;
     for bands in [1, 4, 4, 4, 4] {
         let mut encoder = rs.device.create_command_encoder(&Default::default());
         before.render_frame_banded(

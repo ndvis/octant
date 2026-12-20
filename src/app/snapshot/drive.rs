@@ -39,7 +39,7 @@ impl OctantApp {
             eprintln!("octant: {error}");
             return true;
         }
-        if s.requested && self.pending_export.is_none() {
+        if s.requested && !self.export.capturing() {
             return true;
         }
         let waiting = self.snapshot_waiting_for();
@@ -63,7 +63,7 @@ impl OctantApp {
         }
         egui::Popup::close_all(ctx);
         for panel in Panel::ALL {
-            self.show_panel(panel, false);
+            self.ui.layout.show_panel(panel, false);
         }
         if !s.request.colorbar {
             for layer in self.layers.iter_mut() {
@@ -72,10 +72,10 @@ impl OctantApp {
         }
         let since = *s.ready_since.get_or_insert_with(Instant::now);
         if since.elapsed() > SETTLE {
-            self.export_settings.format = s.request.format;
-            self.export_settings.target = ExportTarget::FullCanvas;
-            self.request_canvas_export(s.request.path.clone(), false);
-            if let Some(export) = self.pending_export.as_mut() {
+            self.export.export_settings.format = s.request.format;
+            self.export.export_settings.target = ExportTarget::FullCanvas;
+            self.export.request(s.request.path.clone(), false);
+            if let Some(export) = self.export.pending_export.as_mut() {
                 export.size = s.request.size;
             }
             s.requested = true;
@@ -94,7 +94,7 @@ impl OctantApp {
         if s.reshaped >= RESHAPES || !self.has_plot() {
             return;
         }
-        let [px_w, px_h] = self.layout.canvas_px.map(|p| p as f32);
+        let [px_w, px_h] = self.ui.layout.canvas_px.map(|p| p as f32);
         let canvas = egui::vec2(px_w, px_h) / ctx.pixels_per_point();
         let shape = w as f32 / h as f32;
         let inner = ctx.input(|i| i.viewport().inner_rect);
@@ -102,7 +102,7 @@ impl OctantApp {
             return;
         };
         // The canvas follows a resize a frame late: act on sizes that held.
-        let seen = (self.layout.canvas_px, inner.size());
+        let seen = (self.ui.layout.canvas_px, inner.size());
         if s.measured.replace(seen) != Some(seen) {
             return;
         }
@@ -127,11 +127,11 @@ impl OctantApp {
             || points.is_some_and(|p| p.first_load_pending())
         {
             Some("the plot's data")
-        } else if self.coordinate_loader.pending_count() > 0 {
+        } else if self.data.coordinate_loader.pending_count() > 0 {
             Some("coordinates")
-        } else if self.metadata_rx.is_some() {
+        } else if self.data.metadata_rx.is_some() {
             Some("metadata")
-        } else if self.coastline_is_loading {
+        } else if self.geo.coastline_is_loading {
             Some("coastlines")
         } else if !self.view_settled() {
             Some("the view's finer detail")
@@ -148,7 +148,7 @@ impl OctantApp {
     /// text, which ends the snapshot.
     fn read_new_toasts(&self, s: &mut Snapshot) -> Option<String> {
         let seen = s.next_toast;
-        for toast in self.toasts.items().iter().filter(|t| t.id >= seen) {
+        for toast in self.ui.toasts.items().iter().filter(|t| t.id >= seen) {
             s.next_toast = toast.id + 1;
             let notice = &toast.notice;
             let sep = if notice.detail.is_empty() { "" } else { ": " };

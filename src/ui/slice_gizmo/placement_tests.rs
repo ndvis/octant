@@ -14,10 +14,10 @@ fn app_with(plot_type: PlotType, m: MatrixData) -> crate::app::OctantApp {
     let mut app = crate::app::OctantApp::default();
     app.layers.base.color.range_min = 0.0;
     app.layers.base.color.range_max = 100.0;
-    app.nav.sphere_rotation_x = 0.2;
+    app.view.nav.sphere_rotation_x = 0.2;
     app.selected.plot_type = plot_type;
-    app.plot_configs.mesh.surface_displacement = 0.0;
-    app.plot_configs.mesh.sphere_mode = 0;
+    app.view.plot_configs.mesh.surface_displacement = 0.0;
+    app.view.plot_configs.mesh.sphere_mode = 0;
     app.layers.base.data.matrix = Some(m);
     app
 }
@@ -84,7 +84,7 @@ fn the_gizmo_has_a_height_axis_where_the_shaders_cut_heights() {
             for disp in [0.0, 0.001, 0.3] {
                 let mut app =
                     app_with(plot_type, grid_matrix(12, 8, CoordinateGrid::GlobalRegular));
-                let mesh = &mut app.plot_configs.mesh;
+                let mesh = &mut app.view.plot_configs.mesh;
                 (mesh.surface_mode, mesh.sphere_mode) = (mode, mode);
                 (mesh.surface_displacement, mesh.sphere_displacement) = (disp, disp);
                 let dims = Space::of(&app, rect()).map(|s| s.dims);

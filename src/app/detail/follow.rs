@@ -24,7 +24,7 @@ impl OctantApp {
                 break;
             };
             let own = self.overlay_context(id);
-            let lost = self.layers.get(id).is_some_and(|l| self.fetch_lost(l));
+            let lost = self.layers.get(id).is_some_and(|l| self.data.fetch_lost(l));
             let Some(state) = self.layers.get_mut(id).map(|l| &mut l.data.detail) else {
                 continue;
             };
@@ -66,7 +66,7 @@ impl OctantApp {
         let layer = self.layers.get(id).filter(|l| l.is_drawn())?;
         Some(plot_hash(
             layer.selection(),
-            self.coordinates_revision,
+            self.data.coordinates_revision,
             self.layer_step(id),
             &layer.data.flipped_dims,
             super::want::styled(layer),

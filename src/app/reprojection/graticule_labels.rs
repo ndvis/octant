@@ -150,7 +150,7 @@ impl OctantApp {
         let Some(r) = self.graticule_reprojection(PlotType::Heatmap) else {
             return;
         };
-        let Some(key) = self.graticule.visible else {
+        let Some(key) = self.geo.graticule.visible else {
             return;
         };
         let visible = plot_rect.intersect(canvas);
@@ -164,6 +164,7 @@ impl OctantApp {
         let label = Labels {
             painter: ui.painter().with_clip_rect(visible),
             backdrop: self
+                .ui
                 .layout
                 .axis_style
                 .label_backdrop

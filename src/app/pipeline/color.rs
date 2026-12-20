@@ -20,7 +20,7 @@ impl OctantApp {
         }
         let active_var = (layer.data.scattered.as_ref())
             .and_then(|s| s.color_var())
-            .unwrap_or(self.plot_configs.points.color_by.as_str());
+            .unwrap_or(self.view.plot_configs.points.color_by.as_str());
         is_direct_point_color_var(active_var)
     }
 

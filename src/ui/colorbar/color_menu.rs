@@ -47,7 +47,7 @@ pub(super) fn show(
     let open = is_open(ctx, id);
     // Focus returns to the cog once the window closes.
     windows::follow_window(ctx, area_id(id), open);
-    if app.pending_export.is_some() || !open {
+    if app.export.capturing() || !open {
         return;
     }
     let (pivot, point, room) = placement(panel, orientation, canvas);

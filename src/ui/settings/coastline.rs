@@ -5,18 +5,18 @@ use crate::ui::number_input::LocalizedInput;
 
 pub(crate) fn show_coastline_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
-        ui.checkbox(&mut app.show_coastlines, tr(K::Coastlines))
+        ui.checkbox(&mut app.geo.show_coastlines, tr(K::Coastlines))
             .on_hover_text(tr(K::CoastlinesHover));
 
-        if app.show_coastlines {
+        if app.geo.show_coastlines {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if app.coastline_color.is_some()
+                if app.geo.coastline_color.is_some()
                     && ui
                         .small_button(tr(K::ResetCoastlineColor))
                         .on_hover_text(tr(K::ResetCoastlineColorHover))
                         .clicked()
                 {
-                    app.coastline_color = None;
+                    app.geo.coastline_color = None;
                 }
 
                 let default_color = if ui.visuals().dark_mode {
@@ -24,7 +24,7 @@ pub(crate) fn show_coastline_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
                 } else {
                     [0.15_f32, 0.15, 0.15, 0.85]
                 };
-                let mut color = app.coastline_color.unwrap_or(default_color);
+                let mut color = app.geo.coastline_color.unwrap_or(default_color);
                 let initial_color = color;
                 crate::ui::color_picker::ShapeColorPicker::new(
                     "settings_coastline_color_picker",
@@ -37,13 +37,13 @@ pub(crate) fn show_coastline_controls(app: &mut OctantApp, ui: &mut egui::Ui) {
                 .show(ui);
 
                 if color != initial_color {
-                    app.coastline_color = Some(color);
+                    app.geo.coastline_color = Some(color);
                 }
             });
         }
     });
 
-    if app.show_coastlines {
+    if app.geo.show_coastlines {
         show_coastline_details(app, ui);
     }
 }
@@ -57,7 +57,7 @@ fn show_coastline_details(app: &mut OctantApp, ui: &mut egui::Ui) {
         );
         ui.spacing_mut().item_spacing.x = 2.0;
 
-        if app.coastline_is_loading {
+        if app.geo.coastline_is_loading {
             ui.spinner();
             ui.label(egui::RichText::new(tr(CommonKey::Loading)).small().weak());
         } else {
@@ -69,7 +69,7 @@ fn show_coastline_details(app: &mut OctantApp, ui: &mut egui::Ui) {
             for (lod, label) in lods {
                 if ui
                     .selectable_label(
-                        app.coastline_current_lod == lod,
+                        app.geo.coastline_current_lod == lod,
                         egui::RichText::new(label).small(),
                     )
                     .on_hover_text(tr(match lod {
@@ -79,7 +79,7 @@ fn show_coastline_details(app: &mut OctantApp, ui: &mut egui::Ui) {
                     }))
                     .clicked()
                 {
-                    app.reload_coastline_lod(lod);
+                    app.geo.reload_coastline_lod(lod);
                 }
             }
         }
@@ -89,11 +89,14 @@ fn show_coastline_details(app: &mut OctantApp, ui: &mut egui::Ui) {
         ui,
         "coastline_width",
         SliderLabel::After(tr(K::LineWidth)),
-        egui::Slider::new(&mut app.coastline_line_width, 1.0..=4.0)
+        egui::Slider::new(&mut app.geo.coastline_line_width, 1.0..=4.0)
             .localized()
             .step_by(0.1),
     );
 
-    ui.checkbox(&mut app.coastline_crop_to_data_domain, tr(K::CropToDomain))
-        .on_hover_text(tr(K::CropToDomainHover));
+    ui.checkbox(
+        &mut app.geo.coastline_crop_to_data_domain,
+        tr(K::CropToDomain),
+    )
+    .on_hover_text(tr(K::CropToDomainHover));
 }

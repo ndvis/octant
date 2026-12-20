@@ -38,7 +38,7 @@ impl OctantApp {
             },
             None => Failure::NoWellPicked,
         };
-        let plate = self.plate.as_mut().ok_or(no_plate)?;
+        let plate = self.data.plate.as_mut().ok_or(no_plate)?;
         let index = match well {
             Some(name) => {
                 let names = well_names(&plate.plate);

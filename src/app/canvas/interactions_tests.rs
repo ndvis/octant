@@ -32,13 +32,17 @@ fn pinch(plot_type: PlotType, spread: (f32, f32), shift: Vec2) -> OctantApp {
 #[test]
 fn pinch_zooms_the_heatmap_about_the_fingers() {
     let app = pinch(PlotType::Heatmap, (100.0, 300.0), Vec2::ZERO);
-    assert!(app.nav.heatmap_zoom > 2.5, "zoom {}", app.nav.heatmap_zoom);
+    assert!(
+        app.view.nav.heatmap_zoom > 2.5,
+        "zoom {}",
+        app.view.nav.heatmap_zoom
+    );
     // Spread about the canvas center: nothing pans, whatever the first
     // finger's pointer did.
     assert!(
-        app.nav.heatmap_pan.length() < 1.0,
+        app.view.nav.heatmap_pan.length() < 1.0,
         "{:?}",
-        app.nav.heatmap_pan
+        app.view.nav.heatmap_pan
     );
 }
 
@@ -47,13 +51,13 @@ fn two_fingers_pan_the_line_plot() {
     let app = pinch(PlotType::Line, (200.0, 200.0), vec2(60.0, -30.0));
     // egui reports a gesture's motion from its second move on: the pan
     // follows the fingers, short of their first of ten steps.
-    let followed = app.nav.line_pan / vec2(60.0, -30.0);
+    let followed = app.view.nav.line_pan / vec2(60.0, -30.0);
     assert!(
         (0.85..=1.0).contains(&followed.x) && (followed.x - followed.y).abs() < 1e-3,
         "{:?}",
-        app.nav.line_pan
+        app.view.nav.line_pan
     );
-    assert!((app.nav.line_zoom - 1.0).abs() < 1e-3);
+    assert!((app.view.nav.line_zoom - 1.0).abs() < 1e-3);
 }
 
 #[test]
@@ -64,8 +68,8 @@ fn pinch_zooms_3d_plots_without_turning_them() {
         PlotType::PointCloud,
         PlotType::Sphere,
     ] {
-        let start = OctantApp::default().nav;
-        let nav = pinch(plot_type, (100.0, 300.0), Vec2::ZERO).nav;
+        let start = OctantApp::default().view.nav;
+        let nav = pinch(plot_type, (100.0, 300.0), Vec2::ZERO).view.nav;
         assert!(nav.sphere_zoom < start.sphere_zoom, "{plot_type:?} zoom");
         assert_eq!(
             nav.sphere_rotation_x, start.sphere_rotation_x,
@@ -81,7 +85,7 @@ fn pinch_zooms_3d_plots_without_turning_them() {
 #[test]
 fn two_fingers_pan_3d_plots() {
     for plot_type in [PlotType::Surface, PlotType::Volume, PlotType::PointCloud] {
-        let nav = pinch(plot_type, (200.0, 200.0), vec2(80.0, 0.0)).nav;
+        let nav = pinch(plot_type, (200.0, 200.0), vec2(80.0, 0.0)).view.nav;
         assert!(
             nav.orbit_target[0] < -0.05,
             "{plot_type:?} {:?}",
@@ -90,7 +94,9 @@ fn two_fingers_pan_3d_plots() {
         assert_eq!(nav.sphere_rotation_y, 0.0, "{plot_type:?}");
     }
     // The sphere keeps its center and turns under the fingers instead.
-    let nav = pinch(PlotType::Sphere, (200.0, 200.0), vec2(80.0, 0.0)).nav;
+    let nav = pinch(PlotType::Sphere, (200.0, 200.0), vec2(80.0, 0.0))
+        .view
+        .nav;
     assert_eq!(nav.orbit_target, [0.0; 3]);
     assert!(nav.sphere_rotation_y > 0.0);
 }
@@ -116,11 +122,11 @@ fn secondary_drag_pans_the_surface() {
     }
     frame(vec![button(from + vec2(60.0, 0.0), false)]);
     assert!(
-        app.nav.orbit_target[0] < -0.05,
+        app.view.nav.orbit_target[0] < -0.05,
         "{:?}",
-        app.nav.orbit_target
+        app.view.nav.orbit_target
     );
-    assert_eq!(app.nav.sphere_rotation_y, 0.0);
+    assert_eq!(app.view.nav.sphere_rotation_y, 0.0);
 }
 
 /// The first finger lands, drags `drag` over `frames` frames, then the
@@ -162,8 +168,8 @@ fn staggered_pinch(plot_type: PlotType, frames: usize, drag: Vec2) -> OctantApp 
 #[test]
 fn pinch_starts_and_ends_in_place() {
     for plot_type in [PlotType::Surface, PlotType::Volume, PlotType::Sphere] {
-        let start = OctantApp::default().nav;
-        let nav = staggered_pinch(plot_type, 6, vec2(30.0, 20.0)).nav;
+        let start = OctantApp::default().view.nav;
+        let nav = staggered_pinch(plot_type, 6, vec2(30.0, 20.0)).view.nav;
         assert_eq!(
             nav.sphere_rotation_x, start.sphere_rotation_x,
             "{plot_type:?}"
@@ -177,7 +183,7 @@ fn pinch_starts_and_ends_in_place() {
     // In 2D only zooming about the fingers' center (`drag` from the canvas
     // center) pans: the first finger's own pan was undone.
     let drag = vec2(30.0, 20.0);
-    let nav = staggered_pinch(PlotType::Heatmap, 6, drag).nav;
+    let nav = staggered_pinch(PlotType::Heatmap, 6, drag).view.nav;
     assert!(nav.heatmap_zoom > 1.5, "{}", nav.heatmap_zoom);
     let expected = drag * (1.0 - nav.heatmap_zoom);
     assert!((nav.heatmap_pan - expected).length() < 0.5, "{nav:?}");
@@ -186,7 +192,9 @@ fn pinch_starts_and_ends_in_place() {
 /// A second finger landing long after the first keeps the turn it made.
 #[test]
 fn late_second_finger_keeps_the_drag() {
-    let start = OctantApp::default().nav;
-    let nav = staggered_pinch(PlotType::Surface, 40, vec2(30.0, 0.0)).nav;
+    let start = OctantApp::default().view.nav;
+    let nav = staggered_pinch(PlotType::Surface, 40, vec2(30.0, 0.0))
+        .view
+        .nav;
     assert!(nav.sphere_rotation_y > start.sphere_rotation_y, "{nav:?}");
 }

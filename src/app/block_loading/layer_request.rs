@@ -66,31 +66,10 @@ impl OctantApp {
         }
     }
 
-    /// The open store `request` reads from (opening it when needed); `None`
-    /// while the dataset can't be opened.
-    pub(crate) fn request_store(&self, request: &LayerRequest) -> Option<StoreHandle> {
-        self.resolve_store_handle(
-            &request.source_id,
-            &request.store_target,
-            request.store_kind,
-        )
-    }
-
     /// Whether the block cache holds step `step` of layer `id`'s shown selection.
     pub(crate) fn layer_step_resident(&self, id: LayerId, step: usize) -> bool {
         self.shown_layer_request(id)
-            .is_some_and(|r| self.request_resident(&r, step))
-    }
-
-    /// Whether the block cache holds step `step` of `request`.
-    pub(crate) fn request_resident(&self, request: &LayerRequest, step: usize) -> bool {
-        self.block_cache.covers(
-            &request.source_id,
-            &request.var.name,
-            &request.request.selections,
-            request.anim_dim,
-            step,
-        )
+            .is_some_and(|r| self.data.request_resident(&r, step))
     }
 
     /// The step layer `id` shows: the shared current step, which an overlay
@@ -158,5 +137,28 @@ impl OctantApp {
         if let Some(l) = self.layers.get_mut(id) {
             l.selection_mut().set_step(anim_dim, step);
         }
+    }
+}
+
+impl crate::app::DataContext {
+    /// The open store `request` reads from (opening it when needed); `None`
+    /// while the dataset can't be opened.
+    pub(crate) fn request_store(&self, request: &LayerRequest) -> Option<StoreHandle> {
+        self.resolve_store_handle(
+            &request.source_id,
+            &request.store_target,
+            request.store_kind,
+        )
+    }
+
+    /// Whether the block cache holds step `step` of `request`.
+    pub(crate) fn request_resident(&self, request: &LayerRequest, step: usize) -> bool {
+        self.block_cache.covers(
+            &request.source_id,
+            &request.var.name,
+            &request.request.selections,
+            request.anim_dim,
+            step,
+        )
     }
 }

@@ -28,8 +28,8 @@ const MAX_WIDTH: f32 = 720.0;
 /// Render the About Octant modal dialog window.
 pub fn show_about_window(app: &mut OctantApp, ctx: &egui::Context) {
     let key = egui::Id::unique("about_window");
-    let opened = windows::follow_window(ctx, key, app.layout.show_about_window);
-    if !app.layout.show_about_window {
+    let opened = windows::follow_window(ctx, key, app.ui.layout.show_about_window);
+    if !app.ui.layout.show_about_window {
         return;
     }
 
@@ -64,8 +64,8 @@ pub fn show_about_window(app: &mut OctantApp, ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(storage_id, active_tab));
     let rect = response.map(|r| r.response.rect);
     let dismissed = rect.is_some_and(|r| windows::dismissed(ctx, r));
-    app.layout.show_about_window = open && !shortcuts && !dismissed;
-    app.layout.show_shortcuts |= shortcuts;
+    app.ui.layout.show_about_window = open && !shortcuts && !dismissed;
+    app.ui.layout.show_shortcuts |= shortcuts;
 }
 
 /// The tab shown last (kept under `storage_id`).

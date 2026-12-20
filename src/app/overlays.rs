@@ -132,13 +132,13 @@ impl OctantApp {
     /// opens the settings.
     pub fn plot_from_panel(&mut self) {
         // The Layers menu shows what was plotted or added.
-        self.layout.reveal_layers_menu = true;
-        if self.layout.plot_as_overlay {
-            self.layout.plot_as_overlay = false;
+        self.ui.layout.reveal_layers_menu = true;
+        if self.ui.layout.plot_as_overlay {
+            self.ui.layout.plot_as_overlay = false;
             self.add_overlay(self.selected.variable_idx);
             return;
         }
-        self.layout.show_hero = false;
+        self.ui.layout.show_hero = false;
         self.plot_selection();
         self.open_only_settings_panel();
     }
@@ -150,9 +150,9 @@ impl OctantApp {
             return;
         }
         registry::set_alpha_curve(id.key(), None);
-        if self.colormaps.target == Some(id) {
-            self.colormaps.target = None;
-            self.preview_colormap = None;
+        if self.ui.colormaps.target == Some(id) {
+            self.ui.colormaps.target = None;
+            self.ui.preview_colormap = None;
         }
     }
 

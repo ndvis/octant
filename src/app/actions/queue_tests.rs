@@ -20,7 +20,7 @@ fn origins(app: &OctantApp) -> Vec<Origin> {
 #[test]
 fn link_commands_run_with_the_voice_bar_closed() {
     let (mut app, _) = active_app();
-    assert!(!app.voice.is_open());
+    assert!(!app.ui.voice.is_open());
     app.queue_actions(plot_t2m(), Origin::Link);
     app.run_commands();
     assert!(app.layers.base.data.matrix.is_some(), "t2m is drawn");
@@ -56,7 +56,7 @@ fn a_failing_link_command_is_a_toast_and_drops_the_rest() {
     actions.extend(plot_t2m());
     app.queue_actions(actions, Origin::Link);
     app.run_commands();
-    assert!(!app.toasts.is_empty());
+    assert!(!app.ui.toasts.is_empty());
     assert!(app.commands.waiting.is_empty());
     assert!(app.layers.base.data.matrix.is_none(), "nothing plotted");
 }
@@ -70,7 +70,10 @@ fn a_link_replacing_one_whose_dataset_fails_still_runs() {
     };
     app.queue_actions(vec![failing, AppAction::Play], Origin::Link);
     app.run_commands();
-    assert!(app.metadata_rx.is_some(), "the first link's dataset loads");
+    assert!(
+        app.data.metadata_rx.is_some(),
+        "the first link's dataset loads"
+    );
     let open = AppAction::OpenSource {
         source: "procedural://volume4d".into(),
     };
@@ -105,21 +108,21 @@ fn only_voice_commands_that_ran_are_kept() {
     app.run_utterance("bananas");
     app.queue_actions(plot_t2m(), Origin::Link);
     app.run_commands();
-    assert_eq!(app.voice.commands_ran(), ["plot t2m"]);
+    assert_eq!(app.ui.voice.commands_ran(), ["plot t2m"]);
 }
 
 #[test]
 fn a_not_understood_command_read_late_goes_beside_the_newer_one() {
     let (mut app, _) = active_app();
-    app.voice.open_for_typing();
-    app.voice.hear("bananas");
+    app.ui.voice.open_for_typing();
+    app.ui.voice.hear("bananas");
     app.run_commands();
     let bananas = "Command not understood: bananas";
-    assert_eq!(app.voice.current_and_action(), (Some(bananas), ""));
+    assert_eq!(app.ui.voice.current_and_action(), (Some(bananas), ""));
     // Read after "play" was heard: "play" stays the line shown.
-    app.voice.hear("cherries");
-    app.voice.hear("play");
+    app.ui.voice.hear("cherries");
+    app.ui.voice.hear("play");
     app.run_commands();
     let cherries = "Command not understood: cherries";
-    assert_eq!(app.voice.current_and_action(), (Some("play"), cherries));
+    assert_eq!(app.ui.voice.current_and_action(), (Some("play"), cherries));
 }

@@ -32,7 +32,7 @@ impl Gate {
         // The landing screen's own widgets (the URL field) let Escape go;
         // its sample chips keep it, and so keep focus.
         let hero = unblocked
-            && app.layout.show_hero
+            && app.ui.layout.show_hero
             && app.has_plot()
             && panel.is_none()
             && focused.is_none();
@@ -84,8 +84,8 @@ pub fn dispatch(app: &mut OctantApp, ctx: &Context, plot_shown: bool) {
 fn run(app: &mut OctantApp, ctx: &Context, gate: Gate, action: Action) {
     match action {
         Action::QuickSave => app.quick_save_canvas(),
-        Action::ExportDialog => app.show_export_modal = true,
-        Action::ToggleCrop => app.show_crop_overlay = !app.show_crop_overlay,
+        Action::ExportDialog => app.export.show_export_modal = true,
+        Action::ToggleCrop => app.export.show_crop_overlay = !app.export.show_crop_overlay,
         Action::GoToPanel(panel) => crate::ui::chrome::go_to_panel(app, ctx, panel),
         Action::GoToColorbar => {
             if !app.hero_shown() {
@@ -108,9 +108,9 @@ fn run(app: &mut OctantApp, ctx: &Context, gate: Gate, action: Action) {
         Action::LastStep => app.step_last(),
         Action::ToggleLoop => app.playback.loop_playback = !app.playback.loop_playback,
         Action::ToggleTopBar => toggle_top_bar(app, ctx),
-        Action::ShowShortcuts => app.layout.show_shortcuts = true,
-        Action::ToggleHero => app.toggle_hero(),
-        Action::LeaveHero => app.layout.show_hero = false,
+        Action::ShowShortcuts => app.ui.layout.show_shortcuts = true,
+        Action::ToggleHero => app.ui.layout.toggle_hero(),
+        Action::LeaveHero => app.ui.layout.show_hero = false,
         Action::TypeCommand => type_command(app, ctx),
         Action::PlotTypePicker => open_plot_picker(app),
         Action::PlotStaged => {
@@ -122,8 +122,8 @@ fn run(app: &mut OctantApp, ctx: &Context, gate: Gate, action: Action) {
         Action::NextRegion | Action::PreviousRegion | Action::FocusTopBar if modal_open(ctx) => {}
         Action::NextRegion => regions::cycle(ctx, true),
         Action::PreviousRegion => regions::cycle(ctx, false),
-        Action::FocusTopBar if !app.layout.show_top_bar => {
-            app.layout.show_top_bar = true;
+        Action::FocusTopBar if !app.ui.layout.show_top_bar => {
+            app.ui.layout.show_top_bar = true;
             regions::enter_when_drawn(ctx, regions::Region::TopBar);
         }
         Action::FocusTopBar => regions::enter(ctx, regions::Region::TopBar),
@@ -135,7 +135,7 @@ fn run(app: &mut OctantApp, ctx: &Context, gate: Gate, action: Action) {
 /// Hides or shows the top bar; focus in the bar or its strip moves to what
 /// replaces it.
 fn toggle_top_bar(app: &mut OctantApp, ctx: &Context) {
-    app.layout.show_top_bar = !app.layout.show_top_bar;
+    app.ui.layout.show_top_bar = !app.ui.layout.show_top_bar;
     if regions::holds_focus(ctx, regions::Region::TopBar) {
         regions::enter_when_drawn(ctx, regions::Region::TopBar);
     }
@@ -143,7 +143,7 @@ fn toggle_top_bar(app: &mut OctantApp, ctx: &Context) {
 
 /// Opens the voice bar with its command field focused, the microphone off.
 fn type_command(app: &mut OctantApp, ctx: &Context) {
-    app.voice.open_for_typing();
+    app.ui.voice.open_for_typing();
     focus::request(ctx, crate::ui::voice_bar::field_id());
 }
 
@@ -152,5 +152,5 @@ fn open_plot_picker(app: &mut OctantApp) {
     let shown = app
         .selected_variable_info()
         .or_else(|| app.effective_variable_info());
-    app.layout.show_plot_picker = shown.is_some();
+    app.ui.layout.show_plot_picker = shown.is_some();
 }

@@ -82,7 +82,7 @@ pub fn show_hover_tooltip(
     rect: Rect,
 ) {
     let pointer = probe::position(ctx).or_else(|| response.hover_pos());
-    let Some(hover_pos) = pointer.filter(|_| app.layout.show_hover_card) else {
+    let Some(hover_pos) = pointer.filter(|_| app.ui.layout.show_hover_card) else {
         return;
     };
     if app.effective_canvas_plot_type() == PlotType::Points {
@@ -193,7 +193,7 @@ fn brick_reading(
     let base = &app.layers.base;
     let bricks = base.renderers.volume_bricked.as_ref();
     let version = bricks.and_then(|r| r.bricks()).map(|b| b.version());
-    let algorithm = app.plot_configs.volume.algorithm;
+    let algorithm = app.view.plot_configs.volume.algorithm;
     let key = (
         [x, y, z],
         dims,
@@ -257,7 +257,7 @@ fn resolve_hover_color(app: &OctantApp, raw_val: f32, line: usize) -> Color32 {
     if app.line_series_colored() && raw_val.is_finite() {
         app.line_series_color(line)
     } else if app.line_custom_colored() {
-        crate::utils::colormap::eval::rgba_to_color32(app.plot_configs.line.line_color)
+        crate::utils::colormap::eval::rgba_to_color32(app.view.plot_configs.line.line_color)
     } else {
         let color_params = app.get_color_params(&app.layers.base);
         evaluate_color_cpu(raw_val, &color_params)

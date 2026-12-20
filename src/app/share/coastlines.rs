@@ -14,19 +14,19 @@ impl OctantApp {
             return;
         }
         let mut parts = Vec::new();
-        match self.coastline_current_lod {
+        match self.geo.coastline_current_lod {
             CoastlineLod::Lod110m => {}
             CoastlineLod::Lod50m => parts.push("50m".to_string()),
             CoastlineLod::Lod10m => parts.push("10m".to_string()),
         }
-        if let Some(color) = self.coastline_color {
+        if let Some(color) = self.geo.coastline_color {
             parts.push(hex_rgba(color));
         }
-        let width = round(self.coastline_line_width.clamp(1.0, 4.0), 1);
+        let width = round(self.geo.coastline_line_width.clamp(1.0, 4.0), 1);
         if (width - 1.0).abs() > f32::EPSILON {
             parts.push(width.to_string());
         }
-        if !self.coastline_crop_to_data_domain {
+        if !self.geo.coastline_crop_to_data_domain {
             parts.push("full".to_string());
         }
         if parts.is_empty() {

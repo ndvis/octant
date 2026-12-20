@@ -18,12 +18,12 @@ impl OctantApp {
         plot_type: PlotType,
         view: &CanvasView,
     ) -> Option<(Shown, [u32; 2])> {
-        let [px_w, px_h] = self.layout.canvas_px;
+        let [px_w, px_h] = self.ui.layout.canvas_px;
         // The sphere reads more longitudes than the screen spans (poles,
         // seams), at the screen's density (`SphereWindow`).
         if plot_type == PlotType::Sphere {
             let aspect = crate::plots::common::compute_aspect_ratio(&view.plot_rect);
-            let camera = self.nav.orbit_camera(PlotType::Sphere, aspect);
+            let camera = self.view.nav.orbit_camera(PlotType::Sphere, aspect);
             // Placed through the CRS: the data under the cap, its bounding box.
             if let Some(r) = self.sphere_reprojection() {
                 let cap = super::sphere_cap::visible_cap(&camera)?;

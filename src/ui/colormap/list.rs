@@ -27,16 +27,16 @@ const GAP: f32 = 8.0;
 /// The list, at most `max_height` tall, under the search field `above`.
 pub fn show(app: &mut OctantApp, ui: &mut egui::Ui, max_height: f32, above: Above) {
     let style = (app.picker_style().colormap, app.picker_style().reversed);
-    let Some(picked) = rows(&mut app.colormaps.picker, ui, (max_height, above), style) else {
+    let Some(picked) = rows(&mut app.ui.colormaps.picker, ui, (max_height, above), style) else {
         return;
     };
     // A row focused by keyboard previews as a hovered one.
     if let Some(shown) = picked.hovered.or(picked.keyboard) {
-        app.preview_colormap = Some(shown);
+        app.ui.preview_colormap = Some(shown);
     }
     // Repaint only when the hovered row changes, not every frame it stays hovered.
-    if picked.hovered != app.colormaps.picker.last_hovered {
-        app.colormaps.picker.last_hovered = picked.hovered;
+    if picked.hovered != app.ui.colormaps.picker.last_hovered {
+        app.ui.colormaps.picker.last_hovered = picked.hovered;
         ui.ctx().request_repaint();
     }
     if let Some(id) = picked.clicked {

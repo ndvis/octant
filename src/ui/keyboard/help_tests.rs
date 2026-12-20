@@ -24,10 +24,10 @@ fn question_mark_opens_the_list_and_escape_closes_it() {
     let mut h = Harness::new(Rect::from_min_max(pos2(0.0, 0.0), pos2(1000.0, 800.0)));
     h.settle(1, &mut run(&mut app));
     h.key(Key::Questionmark, Modifiers::SHIFT, &mut run(&mut app));
-    assert!(app.layout.show_shortcuts);
+    assert!(app.ui.layout.show_shortcuts);
     h.settle(2, &mut run(&mut app));
     h.key(Key::Escape, Modifiers::NONE, &mut run(&mut app));
-    assert!(!app.layout.show_shortcuts);
+    assert!(!app.ui.layout.show_shortcuts);
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn keys_read_with_each_platforms_modifier_names() {
 fn the_list_keeps_its_width_in_every_language() {
     let make_app = || {
         let mut app = OctantApp::default();
-        app.layout.show_shortcuts = true;
+        app.ui.layout.show_shortcuts = true;
         app
     };
     assert_window_width(

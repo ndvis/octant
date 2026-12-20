@@ -34,7 +34,7 @@ impl VolumeSampler<'_> {
         (t_in, t_out): (f32, f32),
         (ax, ay, az): (f32, f32, f32),
     ) -> Option<(usize, usize, usize, f32)> {
-        let slice = &app.plot_configs.slice;
+        let slice = &app.view.plot_configs.slice;
         let aspects = [ax, ay, az];
         let mut best: Option<(f32, (usize, usize, usize, f32))> = None;
         for k in 0..3 {

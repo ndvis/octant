@@ -194,7 +194,7 @@ fn a_log_scale_over_a_range_through_zero_stays_linear() {
         (0.5, true),
         "the rest applies"
     );
-    let warned = app.toasts.items().iter().map(|t| t.notice.severity);
+    let warned = app.ui.toasts.items().iter().map(|t| t.notice.severity);
     assert!(
         warned.eq([crate::data::notice::Severity::Warning]),
         "and says why"
@@ -225,7 +225,7 @@ fn coastlines_round_trip_in_share_links() {
         "off by default"
     );
 
-    first.show_coastlines = true;
+    first.geo.show_coastlines = true;
     let default_link = first.share_link().unwrap_or_default();
     assert!(
         default_link.contains("&coastlines=on"),
@@ -233,15 +233,15 @@ fn coastlines_round_trip_in_share_links() {
     );
     let mut second = geo_app(src);
     apply(&mut second, &default_link);
-    assert!(second.show_coastlines);
-    assert_eq!(second.coastline_color, None);
-    assert_eq!(second.coastline_line_width, 1.0);
-    assert!(second.coastline_crop_to_data_domain);
+    assert!(second.geo.show_coastlines);
+    assert_eq!(second.geo.coastline_color, None);
+    assert_eq!(second.geo.coastline_line_width, 1.0);
+    assert!(second.geo.coastline_crop_to_data_domain);
     assert_eq!(second.share_link().unwrap_or_default(), default_link);
 
-    first.coastline_color = Some([1.0, 0.0, 0.0, 1.0]);
-    first.coastline_line_width = 2.5;
-    first.coastline_crop_to_data_domain = false;
+    first.geo.coastline_color = Some([1.0, 0.0, 0.0, 1.0]);
+    first.geo.coastline_line_width = 2.5;
+    first.geo.coastline_crop_to_data_domain = false;
     let custom_link = first.share_link().unwrap_or_default();
     assert!(
         custom_link.contains("&coastlines=ff0000ff:2.5:full"),
@@ -249,14 +249,14 @@ fn coastlines_round_trip_in_share_links() {
     );
     let mut third = geo_app(src);
     apply(&mut third, &custom_link);
-    assert!(third.show_coastlines);
-    assert_eq!(third.coastline_color, Some([1.0, 0.0, 0.0, 1.0]));
-    assert_eq!(third.coastline_line_width, 2.5);
-    assert!(!third.coastline_crop_to_data_domain);
+    assert!(third.geo.show_coastlines);
+    assert_eq!(third.geo.coastline_color, Some([1.0, 0.0, 0.0, 1.0]));
+    assert_eq!(third.geo.coastline_line_width, 2.5);
+    assert!(!third.geo.coastline_crop_to_data_domain);
     assert_eq!(third.share_link().unwrap_or_default(), custom_link);
 
     apply(&mut third, &format!("?src={src}&var=t2m&coastlines=off"));
-    assert!(!third.show_coastlines);
+    assert!(!third.geo.show_coastlines);
 }
 
 #[test]
@@ -322,14 +322,14 @@ fn coastlines_lod_serialization_and_reload_cancellation() {
     let src = "https://share.test/geo.zarr";
     let mut app = geo_app(src);
     apply(&mut app, &format!("?src={src}&var=t2m"));
-    app.show_coastlines = true;
-    app.coastline_current_lod = crate::plots::CoastlineLod::Lod50m;
+    app.geo.show_coastlines = true;
+    app.geo.coastline_current_lod = crate::plots::CoastlineLod::Lod50m;
     assert!(
         app.share_link()
             .unwrap_or_default()
             .contains("&coastlines=50m")
     );
-    app.coastline_current_lod = crate::plots::CoastlineLod::Lod10m;
+    app.geo.coastline_current_lod = crate::plots::CoastlineLod::Lod10m;
     assert!(
         app.share_link()
             .unwrap_or_default()
@@ -338,18 +338,19 @@ fn coastlines_lod_serialization_and_reload_cancellation() {
 
     // Requesting the already-active LOD cancels any stale in-flight download.
     let (_tx, rx) = std::sync::mpsc::channel();
-    app.coastline_rx = Some((crate::plots::CoastlineLod::Lod50m, rx));
-    app.coastline_is_loading = true;
-    app.reload_coastline_lod(crate::plots::CoastlineLod::Lod10m);
-    assert!(!app.coastline_is_loading);
-    assert!(app.coastline_rx.is_none());
+    app.geo.coastline_rx = Some((crate::plots::CoastlineLod::Lod50m, rx));
+    app.geo.coastline_is_loading = true;
+    app.geo
+        .reload_coastline_lod(crate::plots::CoastlineLod::Lod10m);
+    assert!(!app.geo.coastline_is_loading);
+    assert!(app.geo.coastline_rx.is_none());
 
     // A disconnected channel clears loading state instead of stalling forever.
     let (tx, rx) = std::sync::mpsc::channel();
     drop(tx);
-    app.coastline_rx = Some((crate::plots::CoastlineLod::Lod50m, rx));
-    app.coastline_is_loading = true;
+    app.geo.coastline_rx = Some((crate::plots::CoastlineLod::Lod50m, rx));
+    app.geo.coastline_is_loading = true;
     app.poll_coastline_receiver();
-    assert!(!app.coastline_is_loading);
-    assert!(app.coastline_rx.is_none());
+    assert!(!app.geo.coastline_is_loading);
+    assert!(app.geo.coastline_rx.is_none());
 }

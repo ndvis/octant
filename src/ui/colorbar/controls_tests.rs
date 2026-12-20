@@ -52,7 +52,7 @@ fn controls_show_only_while_the_panel_is_hovered() {
 fn controls_hide_during_export() {
     let mut app = OctantApp::default();
     let mut h = harness(&mut app);
-    app.pending_export = Some(crate::export::PendingExportRequest {
+    app.export.pending_export = Some(crate::export::PendingExportRequest {
         format: Default::default(),
         target: Default::default(),
         roi: Default::default(),
@@ -150,7 +150,7 @@ fn clicking_the_bar_opens_the_picker_on_its_layer() {
     let panel = h.area(egui::Id::unique(("octant_colorbar_overlay", overlay)));
     let bar = bar(&shapes, panel);
     h.click(bar.center(), &mut run(&mut app));
-    assert_eq!(app.colormaps.target, Some(overlay));
+    assert_eq!(app.ui.colormaps.target, Some(overlay));
     let popup = egui::Id::unique(("colorbar_bar", overlay)).with("popup");
     assert!(egui::Popup::is_id_open(&h.ctx, popup));
 }

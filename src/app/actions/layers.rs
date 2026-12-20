@@ -35,7 +35,7 @@ impl OctantApp {
         if let Some(reason) = self.overlay_unavailable_for(self.selected.variable_idx) {
             return Err(Failure::OverlayUnavailable(reason.to_string()));
         }
-        self.layout.plot_as_overlay = true;
+        self.ui.layout.plot_as_overlay = true;
         self.plot_from_panel();
         Ok(Done::OverlayAdded(self.staged_name()))
     }
@@ -84,11 +84,11 @@ impl OctantApp {
         if let Some(format) = format {
             let extensions: Vec<&str> = ExportFormat::ALL.iter().map(|f| f.extension()).collect();
             let i = resolved(among(&extensions, format), NameKind::Format, format)?;
-            self.export_settings.format = ExportFormat::ALL[i];
+            self.export.export_settings.format = ExportFormat::ALL[i];
         }
-        self.show_export_modal = true;
+        self.export.show_export_modal = true;
         Ok(Done::ExportOpened(
-            self.export_settings.format.label().to_string(),
+            self.export.export_settings.format.label().to_string(),
         ))
     }
 }

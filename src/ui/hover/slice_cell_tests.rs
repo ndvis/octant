@@ -22,13 +22,13 @@ fn hovers_skip_blocks_the_height_cut_removes() {
     });
     // Seen from straight above, so no block hides behind a neighbor.
     let mut surface = app(std::f32::consts::FRAC_PI_2, 0.0);
-    surface.plot_configs.mesh.surface_mode = 2;
-    surface.plot_configs.mesh.surface_displacement = 0.2;
+    surface.view.plot_configs.mesh.surface_mode = 2;
+    surface.view.plot_configs.mesh.surface_displacement = 0.2;
     let mut sphere = app(0.3, 0.0);
-    sphere.plot_configs.mesh.sphere_mode = 3;
-    sphere.plot_configs.mesh.sphere_displacement = 0.3;
+    sphere.view.plot_configs.mesh.sphere_mode = 3;
+    sphere.view.plot_configs.mesh.sphere_displacement = 0.3;
     for app in [&mut surface, &mut sphere] {
-        app.plot_configs.slice = above_half();
+        app.view.plot_configs.slice = above_half();
     }
     // Cells beside longitude 0, which faces the camera on the globe.
     let tall = (6, 4);

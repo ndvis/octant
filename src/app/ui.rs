@@ -8,7 +8,7 @@ impl eframe::App for OctantApp {
             return;
         }
         self.save_language_pref(storage);
-        self.save_colormap_prefs(storage);
+        self.ui.colormaps.save_colormap_prefs(storage);
     }
 
     /// Stops the tunnels to SSH hosts, and with them `octant-serve` there.
@@ -24,7 +24,7 @@ impl eframe::App for OctantApp {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        self.preview_colormap = None;
+        self.ui.preview_colormap = None;
 
         // Notices reported by renderers, backends and background threads.
         self.drain_reported_notices();
@@ -33,7 +33,7 @@ impl eframe::App for OctantApp {
 
         // 0. Poll completed background metadata inspection
         self.poll_inspection(&ctx);
-        self.poll_plate(&ctx);
+        self.data.poll_plate(&ctx);
 
         // 1. Drain completed block-cache prefetch results and arrived coordinates.
         self.poll_block_prefetch_results();
@@ -65,7 +65,7 @@ impl eframe::App for OctantApp {
             // When minimized or occluded, poll infrequently (500ms) without advancing playback or hammering the GPU.
             ctx.request_repaint_after(std::time::Duration::from_millis(500));
         } else if crate::ui::status::Loading::from_app(self).is_some()
-            || self.layout.loading_hairline.visible()
+            || self.ui.layout.loading_hairline.visible()
         {
             ctx.request_repaint_after(std::time::Duration::from_millis(50));
         }
@@ -88,7 +88,7 @@ impl eframe::App for OctantApp {
 
         // 4. Drawing Canvas Area with Aspect Data Ratio
         super::canvas::render_canvas(self, ui, canvas_rect);
-        if self.coastline_is_loading {
+        if self.geo.coastline_is_loading {
             ctx.request_repaint_after(std::time::Duration::from_millis(50));
         }
         crate::ui::keyboard::focus::end_frame(&ctx);

@@ -28,14 +28,22 @@ fn keyboard_focus_on_the_bar_reveals_the_controls_and_picks_a_colormap() {
     // The search field has focus: Down enters the list, Down moves on.
     press(&mut h, &mut app, Key::ArrowDown);
     press(&mut h, &mut app, Key::ArrowDown);
-    let picked = app.colormaps.picker.focused_row.expect("a row is focused");
+    let picked = app
+        .ui
+        .colormaps
+        .picker
+        .focused_row
+        .expect("a row is focused");
     // Up on the first row returns to the search field, Down comes back.
     press(&mut h, &mut app, Key::ArrowUp);
     press(&mut h, &mut app, Key::ArrowUp);
-    assert_eq!(app.colormaps.picker.focused_row, None, "the search field");
+    assert_eq!(
+        app.ui.colormaps.picker.focused_row, None,
+        "the search field"
+    );
     press(&mut h, &mut app, Key::ArrowDown);
     press(&mut h, &mut app, Key::ArrowDown);
-    assert_eq!(app.colormaps.picker.focused_row, Some(picked));
+    assert_eq!(app.ui.colormaps.picker.focused_row, Some(picked));
     press(&mut h, &mut app, Key::Enter);
     assert_eq!(app.layers.base.color.colormap, picked);
 }

@@ -34,7 +34,7 @@ fn dims_app() -> OctantApp {
 pub(super) fn run(app: &mut OctantApp, utterance: &str) -> Vec<super::Outcome> {
     let mut outcomes = app.run_utterance(utterance);
     let deadline = web_time::Instant::now() + std::time::Duration::from_secs(10);
-    while app.coordinate_loader.pending_count() > 0 {
+    while app.data.coordinate_loader.pending_count() > 0 {
         assert!(
             web_time::Instant::now() < deadline,
             "coordinates never came"

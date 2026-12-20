@@ -14,7 +14,7 @@ use crate::plots::PlotType;
 
 pub(super) fn plotted() -> OctantApp {
     let (mut app, meta) = iso_pyramid_app();
-    app.layout.canvas_px = [16, 16];
+    app.ui.layout.canvas_px = [16, 16];
     let mut sel = selection_of(&mut app, &meta, "0/t2m");
     sel.plot_type = PlotType::Volume;
     sel.dim_config[0].range = (0, 15);
@@ -23,7 +23,7 @@ pub(super) fn plotted() -> OctantApp {
     app.plot_selection();
     poll_until(&mut app, |a| a.layers.base.data.volume.is_some());
     app.layers.base.selection_mut().level = LevelChoice::Auto;
-    app.plot_configs.volume.lod = true;
+    app.view.plot_configs.volume.lod = true;
     app
 }
 
@@ -45,7 +45,7 @@ thread_local! {
 /// Frames a second apart until the view rested and every brick asked for
 /// arrived.
 pub(super) fn rest(app: &mut OctantApp) {
-    let px = app.layout.canvas_px[1] as f32;
+    let px = app.ui.layout.canvas_px[1] as f32;
     for frame in 0..20 {
         let now = CLOCK.with(|c| {
             c.set(c.get() + 1.0);
@@ -84,11 +84,11 @@ fn holds(app: &OctantApp, level: u8) -> bool {
 /// Just in front of the corner at +x, +y of the front face, on a large
 /// canvas: level 0's voxels span many pixels.
 fn close_up(app: &mut OctantApp) {
-    app.layout.canvas_px = [1000, 1000];
-    app.nav.sphere_rotation_x = 0.0;
-    app.nav.sphere_rotation_y = 0.0;
-    app.nav.sphere_zoom = 0.02;
-    app.nav.orbit_target = [0.45, 0.45, 0.13];
+    app.ui.layout.canvas_px = [1000, 1000];
+    app.view.nav.sphere_rotation_x = 0.0;
+    app.view.nav.sphere_rotation_y = 0.0;
+    app.view.nav.sphere_zoom = 0.02;
+    app.view.nav.orbit_target = [0.45, 0.45, 0.13];
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn a_close_up_reads_level_0_and_the_hover_its_value() {
     assert_eq!((level, value), (0, 12222.0));
     // MIP draws the largest level-0 value inside the voxel (x, y 60..64, z
     // 0..4): x 63, y 63, z 3.
-    app.plot_configs.volume.algorithm = 1;
+    app.view.plot_configs.volume.algorithm = 1;
     let (level, value) = app.brick_reading([15, 0, 0], [16, 16, 4]).expect("bricked");
     assert_eq!((level, value), (0, 3.0 * 4096.0 + 63.0 * 64.0 + 63.0));
 }
@@ -143,14 +143,14 @@ fn a_close_up_reads_level_0_and_the_hover_its_value() {
 #[test]
 fn off_reads_nothing() {
     let mut app = plotted();
-    app.plot_configs.volume.lod = false;
+    app.view.plot_configs.volume.lod = false;
     rest(&mut app);
     assert!(app.layers.base.data.volume_lod.lod.is_none());
 
-    app.plot_configs.volume.lod = true;
+    app.view.plot_configs.volume.lod = true;
     rest(&mut app);
     assert!(holds(&app, 2));
-    app.plot_configs.volume.lod = false;
+    app.view.plot_configs.volume.lod = false;
     rest(&mut app);
     assert!(
         app.layers.base.data.volume_lod.lod.is_none(),
@@ -202,7 +202,7 @@ fn integer_ids_too_far_apart_for_f16_stay_dense() {
 /// Two refreshes a second apart without polling: the view settles and its
 /// reads start, none arrives.
 fn settle_without_arrivals(app: &mut OctantApp) {
-    let px = app.layout.canvas_px[1] as f32;
+    let px = app.ui.layout.canvas_px[1] as f32;
     for _ in 0..2 {
         let now = CLOCK.with(|c| {
             c.set(c.get() + 1.0);
@@ -226,12 +226,15 @@ fn reads_the_view_moved_away_from_are_cancelled() {
     assert!(!asked.is_empty(), "the close-up reads finer bricks");
 
     // Back to the far view, which wants only the root.
-    app.layout.canvas_px = [16, 16];
-    app.nav.sphere_zoom = 1.0;
-    app.nav.orbit_target = [0.0; 3];
+    app.ui.layout.canvas_px = [16, 16];
+    app.view.nav.sphere_zoom = 1.0;
+    app.view.nav.orbit_target = [0.0; 3];
     settle_without_arrivals(&mut app);
     assert!(pending(&app).is_empty(), "nothing the view wants is read");
     for key in &asked {
-        assert!(!app.block_prefetcher.is_pending(key), "{key:?} still asked");
+        assert!(
+            !app.data.block_prefetcher.is_pending(key),
+            "{key:?} still asked"
+        );
     }
 }

@@ -112,13 +112,13 @@ impl OctantApp {
         // A lookup still on its way must not replace this choice when it lands.
         let pending = match read(text) {
             Typed::Ready(custom) => {
-                self.use_custom(custom);
+                self.geo.use_custom(custom);
                 None
             }
             Typed::Pending(crs) => Some((text.into(), crs)),
             Typed::Rejected(refusal) => return Err(refusal),
         };
-        let input = &mut self.projection_input;
+        let input = &mut self.geo.projection_input;
         // A lookup started by a link or voice shows its wait in the field.
         input.open |= pending.is_some();
         input.pending = pending;
@@ -130,14 +130,14 @@ impl OctantApp {
     /// Draws heatmaps in `display`, picked from the select: the field shows a
     /// typed-in one's text, and closes for a preset.
     pub(crate) fn pick_projection(&mut self, display: DisplayProjection) {
-        let input = &mut self.projection_input;
+        let input = &mut self.geo.projection_input;
         input.pending = None;
         input.error = None;
         match display {
             DisplayProjection::Custom(custom) => {
                 input.open = true;
                 input.text = custom.input.to_string();
-                self.use_custom(custom);
+                self.geo.use_custom(custom);
             }
             DisplayProjection::Orthographic => {
                 input.open = false;
@@ -145,19 +145,13 @@ impl OctantApp {
             }
             preset => {
                 input.open = false;
-                self.display_projection = preset;
+                self.geo.display_projection = preset;
             }
         }
     }
+}
 
-    fn use_custom(&mut self, custom: CustomDisplay) {
-        let recent = &mut self.projection_input.recent;
-        recent.retain(|c| c.input != custom.input);
-        recent.insert(0, custom.clone());
-        recent.truncate(RECENT);
-        self.display_projection = DisplayProjection::Custom(custom);
-    }
-
+impl crate::app::state::GeoDisplay {
     /// Takes a typed EPSG code whose definition arrived (the web).
     pub(crate) fn poll_custom_projection(&mut self) {
         let Some((text, crs)) = self.projection_input.pending.take() else {
@@ -176,5 +170,13 @@ impl OctantApp {
                 self.projection_input.error = Some(refusal);
             }
         }
+    }
+
+    fn use_custom(&mut self, custom: CustomDisplay) {
+        let recent = &mut self.projection_input.recent;
+        recent.retain(|c| c.input != custom.input);
+        recent.insert(0, custom.clone());
+        recent.truncate(RECENT);
+        self.display_projection = DisplayProjection::Custom(custom);
     }
 }

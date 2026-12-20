@@ -29,22 +29,23 @@ impl OctantApp {
         let is_new_variable = follow_variable(layer, "2d", Layer::clear_3d, step, range);
         let total_elements = data.width.saturating_mul(data.height);
         if is_base && data.height == 1 {
-            let line = &mut self.plot_configs.line;
+            let line = &mut self.view.plot_configs.line;
             line.all_series = false;
             line.profile_dim_idx = 0;
             line.profile_slice_idx = 0;
         }
         // Decided per layer: only this layer's own size forces resampling.
-        let resample = needs_pyramid(self.enable_pyramid_resampling, total_elements);
-        let pyramid = resample.then_some(self.pyramid_aggregation_op);
-        let shown = shown_data(layer, &data, pyramid, &self.nav);
+        let resample = needs_pyramid(self.view.enable_pyramid_resampling, total_elements);
+        let pyramid = resample.then_some(self.view.pyramid_aggregation_op);
+        let shown = shown_data(layer, &data, pyramid, &self.view.nav);
         let mut base_rebuilt = false;
         if let Some(rs) = &self.wgpu_render_state {
             // Coastlines follow the base layer's grid.
-            let coastline = is_base.then_some(&mut self.coastline_3d_renderer);
-            let base = coastline.map(|slot| (slot, self.coastline_current_lod));
+            let coastline = is_base.then_some(&mut self.geo.coastline_3d_renderer);
+            let base = coastline.map(|slot| (slot, self.geo.coastline_current_lod));
             let reuse = !is_new_variable;
-            let mesh_budget = mesh_budget(self.plot_configs.mesh.detail, self.layout.canvas_px);
+            let mesh_budget =
+                mesh_budget(self.view.plot_configs.mesh.detail, self.ui.layout.canvas_px);
             let rebuilt = sync_renderers(layer, rs, base, (&shown, &data), mesh_budget, reuse);
             base_rebuilt = rebuilt && is_base;
             if rebuilt && data.height == 1 {
@@ -65,15 +66,15 @@ impl OctantApp {
 
     /// Builds the 2D coastline renderer once, at the active coastline LOD.
     fn ensure_coastline_renderer(&mut self) {
-        if self.coastline_renderer.is_some() {
+        if self.geo.coastline_renderer.is_some() {
             return;
         }
         let Some(rs) = &self.wgpu_render_state else {
             return;
         };
-        let buf = crate::plots::load_coastline_sync(self.coastline_current_lod);
+        let buf = crate::plots::load_coastline_sync(self.geo.coastline_current_lod);
         let renderer = CoastlineRenderer::new(&rs.device, rs.target_format, buf.as_slice());
-        self.coastline_renderer = Some(Arc::new(renderer));
+        self.geo.coastline_renderer = Some(Arc::new(renderer));
     }
 }
 

@@ -26,8 +26,8 @@ pub(super) fn app(rotation_x: f32, rotation_y: f32) -> OctantApp {
     let mut app = OctantApp::default();
     app.layers.base.color.range_min = 0.0;
     app.layers.base.color.range_max = 100.0;
-    app.nav.sphere_rotation_x = rotation_x;
-    app.nav.sphere_rotation_y = rotation_y;
+    app.view.nav.sphere_rotation_x = rotation_x;
+    app.view.nav.sphere_rotation_y = rotation_y;
     app
 }
 
@@ -66,9 +66,9 @@ fn surface_hover_picks_every_cell_from_above() {
     for mode in 0..3 {
         for flip in [false, true] {
             let mut app = app(std::f32::consts::FRAC_PI_2, 0.0);
-            app.plot_configs.mesh.surface_mode = mode;
-            app.plot_configs.mesh.surface_displacement = 0.2;
-            app.plot_configs.mesh.surface_flip_height = flip;
+            app.view.plot_configs.mesh.surface_mode = mode;
+            app.view.plot_configs.mesh.surface_displacement = 0.2;
+            app.view.plot_configs.mesh.surface_flip_height = flip;
             for py in 0..m.height {
                 for px in 0..m.width {
                     let picked = surface_round_trip(&app, &m, px, py);
@@ -87,9 +87,9 @@ fn surface_hover_follows_the_panned_camera() {
         ((x * 37 + y * 61) % 101) as f32
     });
     let mut app = app(1.2, 0.4);
-    app.plot_configs.mesh.surface_displacement = 0.2;
-    app.nav.orbit_target = [-1.0, 0.0, -0.6];
-    app.nav.sphere_zoom = 0.8;
+    app.view.plot_configs.mesh.surface_displacement = 0.2;
+    app.view.nav.orbit_target = [-1.0, 0.0, -0.6];
+    app.view.nav.sphere_zoom = 0.8;
     let camera = Camera3D::from_app(&app, rect());
     let mut seen = 0;
     for py in 0..m.height {
@@ -121,8 +121,8 @@ fn surface_hover_picks_the_plateau_in_front_not_the_ground_behind() {
     });
     for mode in 0..3 {
         let mut app = app(0.9, 0.3);
-        app.plot_configs.mesh.surface_mode = mode;
-        app.plot_configs.mesh.surface_displacement = 2.0;
+        app.view.plot_configs.mesh.surface_mode = mode;
+        app.view.plot_configs.mesh.surface_displacement = 2.0;
         assert_eq!(
             surface_round_trip(&app, &m, 8, 8),
             Some((8, 8)),
@@ -139,8 +139,8 @@ fn sphere_hover_picks_front_cells() {
     });
     for mode in 0..4 {
         let mut app = app(0.0, 0.0);
-        app.plot_configs.mesh.sphere_mode = mode;
-        app.plot_configs.mesh.sphere_displacement = 0.3;
+        app.view.plot_configs.mesh.sphere_mode = mode;
+        app.view.plot_configs.mesh.sphere_displacement = 0.3;
         for py in 0..m.height {
             for px in 0..m.width {
                 let (lon, lat) = m.grid.cell_center_lon_lat_rad(px, py, m.width, m.height);

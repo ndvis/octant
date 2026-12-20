@@ -205,6 +205,7 @@ impl OctantApp {
                 continue;
             }
             let Some(block) = self
+                .data
                 .block_cache
                 .find_covering_block(source_id, var_name, selections, anim_dim, t)
             else {

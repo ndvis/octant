@@ -173,7 +173,7 @@ impl OctantApp {
         }
 
         if is_new_var {
-            self.enable_pyramid_resampling = false;
+            self.view.enable_pyramid_resampling = false;
             self.layers.base.data.pyramid = None;
             let is_vol = self.plotted().plot_type == crate::plots::PlotType::Volume
                 || self.plotted().plot_type == crate::plots::PlotType::PointCloud;

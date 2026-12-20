@@ -27,10 +27,10 @@ use crate::app::OctantApp;
 
 /// Draws the app's toasts over `canvas`, except while an export captures it.
 pub fn show_toasts(app: &mut OctantApp, ctx: &egui::Context, canvas: egui::Rect) {
-    if app.pending_export.is_some() {
+    if app.export.capturing() {
         return;
     }
-    let action = paint::show(ctx, &mut app.toasts, canvas, web_time::Instant::now());
+    let action = paint::show(ctx, &mut app.ui.toasts, canvas, web_time::Instant::now());
     match action {
         Some(ToastAction::RevealFile(path)) => crate::export::reveal_in_file_manager(&path),
         None => {}

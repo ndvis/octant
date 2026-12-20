@@ -66,12 +66,16 @@ impl OctantApp {
             return;
         };
         let aspect = crate::plots::common::compute_aspect_ratio(&view.plot_rect);
-        let cfg = &self.plot_configs.points;
+        let cfg = &self.view.plot_configs.points;
         let ppp = ui.ctx().pixels_per_point();
         let params = PointsUniformParams {
             color: self.get_color_params(layer),
-            camera: self.nav.orbit_camera(PlotType::Points, aspect).uniform(),
-            slice: self.plot_configs.slice.uniform_in([false; 3], None),
+            camera: self
+                .view
+                .nav
+                .orbit_camera(PlotType::Points, aspect)
+                .uniform(),
+            slice: self.view.plot_configs.slice.uniform_in([false; 3], None),
             scene: state.scene(cfg.vertical_exaggeration),
             dataset_extent: state.dataset_extent(),
             point_size: cfg.point_size * ppp,

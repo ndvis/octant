@@ -24,14 +24,14 @@ impl OctantApp {
         let lookahead = match (large, cfg!(target_arch = "wasm32")) {
             (true, true) => 1,
             // Several whole chunks decode at once: pace by their size.
-            (true, false) => adaptive_concurrency(stored_bytes, self.prefetch_threads),
-            (false, _) => adaptive_concurrency(chunk_bytes, self.prefetch_threads),
+            (true, false) => adaptive_concurrency(stored_bytes, self.data.prefetch_threads),
+            (false, _) => adaptive_concurrency(chunk_bytes, self.data.prefetch_threads),
         };
         let max_concurrent = lookahead + self.foreground_requests();
         let budget = if self.playback.is_playing {
             self.playing_lookahead_chunks(cs, chunk_bytes, self.ring_lead(id))
         } else {
-            range_budget(chunk_bytes, self.block_cache.max_bytes())
+            range_budget(chunk_bytes, self.data.block_cache.max_bytes())
         };
         (max_concurrent, budget)
     }
@@ -47,15 +47,19 @@ impl OctantApp {
         chunk_bytes: usize,
         lead: usize,
     ) -> usize {
-        let window = self.block_window_size.max(self.buffer_target_steps() + cs) + lead;
-        let share = self.block_cache.max_bytes() / self.animated_layer_count();
+        let window = self
+            .data
+            .block_window_size
+            .max(self.buffer_target_steps() + cs)
+            + lead;
+        let share = self.data.block_cache.max_bytes() / self.animated_layer_count();
         playing_lookahead(window, cs, chunk_bytes, share)
     }
 
     /// Blocks being fetched to be shown: layers' and detail tiles'.
     fn foreground_requests(&self) -> usize {
         let pending = |k: Option<&crate::data::BlockCacheKey>| {
-            usize::from(k.is_some_and(|k| self.block_prefetcher.is_pending(k)))
+            usize::from(k.is_some_and(|k| self.data.block_prefetcher.is_pending(k)))
         };
         self.layers
             .iter()

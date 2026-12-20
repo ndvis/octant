@@ -14,7 +14,7 @@ impl OctantApp {
         if plot_type != PlotType::Points {
             return;
         }
-        let cfg = &self.plot_configs.points;
+        let cfg = &self.view.plot_configs.points;
         pair(q, "point_color", &cfg.color_by);
         pair(q, "point_size_by", cfg.size_by.as_deref().unwrap_or("none"));
         pair(q, "point_size", &round(cfg.point_size, 2).to_string());

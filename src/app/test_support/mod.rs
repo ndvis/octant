@@ -108,7 +108,7 @@ pub(crate) fn projected_app(crs: crate::data::crs::CrsRef) -> OctantApp {
     let grid = CoordinateGrid::GlobalRegular;
     let matrix = MatrixData::new_with_grid(4, 5, vec![0.0; 20], 0.0, 1.0, "elev".into(), 1, grid);
     app.layers.base.data.matrix = Some(matrix);
-    app.show_coastlines = true;
+    app.geo.show_coastlines = true;
     app
 }
 
@@ -149,7 +149,8 @@ pub(crate) fn register_store(
     let kind = StoreKind::RemoteZarr.to_data_source_kind();
     let source = DataSource::new(&source_id, kind, target, "Store");
     let handle = StoreHandle::new(source.clone(), Arc::new(zarr));
-    app.dataset_manager
+    app.data
+        .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
     meta
 }
@@ -196,13 +197,15 @@ pub(crate) fn indices(sel: &VariableSelection) -> Vec<usize> {
 pub(crate) fn make_resident(app: &mut OctantApp, request: &SliceRequest) {
     let source_id = StoreKind::make_source_id(StoreKind::RemoteZarr, TARGET);
     let handle = app
+        .data
         .dataset_manager
         .get(&source_id)
         .expect("store")
         .store
         .clone();
     let block = handle.fetch(request).expect("block");
-    app.block_cache
+    app.data
+        .block_cache
         .put(BlockCacheKey::new(source_id, request), block);
 }
 

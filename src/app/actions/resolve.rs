@@ -212,13 +212,13 @@ impl crate::app::OctantApp {
     /// names and the datasets that can be opened; built again only when
     /// one of them changed.
     pub fn vocabulary(&mut self) -> &Vocabulary {
-        let wells = self.plate.as_ref().map_or(0, |p| p.plate.wells.len());
+        let wells = self.data.plate.as_ref().map_or(0, |p| p.plate.wells.len());
         // The store too: generations can repeat once a staged selection
         // takes back the plotted one's.
         let key = (
             self.selected.store_target.clone(),
             self.selected.metadata_generation,
-            self.dataset_manager.len(),
+            self.data.dataset_manager.len(),
             wells,
             crate::utils::colormap::registry::generation(),
             crate::gallery::remote::generation(),
@@ -232,11 +232,13 @@ impl crate::app::OctantApp {
 
     fn build_vocabulary(&self) -> Vocabulary {
         let open: Vec<(String, String)> = self
+            .data
             .dataset_manager
             .iter()
             .filter_map(|d| Some((d.source.uri.clone(), d.metadata.as_ref()?.name.clone())))
             .collect();
         let wells = self
+            .data
             .plate
             .as_ref()
             .map(|p| super::plate::well_names(&p.plate));

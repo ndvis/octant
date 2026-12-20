@@ -38,7 +38,7 @@ impl OctantApp {
                 return true;
             }
             self.selected.plot_type = crate::plots::PlotType::Points;
-            self.layout.show_hero = false;
+            self.ui.layout.show_hero = false;
             // Points arrive as no block: the plotted state follows the selection now.
             self.sync_plotted_state_from_selected();
             self.init_points_layer_for_plot(handle.clone());
@@ -63,7 +63,7 @@ impl OctantApp {
         let refinable = (self.effective_dataset_metadata()).is_some_and(|m| m.store_type == "COPC");
         // A colour or size attribute the new file lacks goes back to the default; one it has
         // stays (set by a share link before it plots, or kept from the last file).
-        let cfg = &mut self.plot_configs.points;
+        let cfg = &mut self.view.plot_configs.points;
         if !attributes.contains(&cfg.color_by) {
             cfg.color_by = PointsPlotConfig::DEFAULT_COLOR_BY.to_owned();
         }
@@ -150,7 +150,7 @@ impl OctantApp {
 
     /// Sizes the points uniformly again once "scale by" is cleared: nothing to load.
     fn drop_point_sizes(&mut self) {
-        let cleared = self.plot_configs.points.size_by.is_none();
+        let cleared = self.view.plot_configs.points.size_by.is_none();
         let Some(state) = self.layers.base.data.scattered.as_mut() else {
             return;
         };
@@ -172,7 +172,7 @@ impl OctantApp {
     /// size the user set holds everything together.
     fn share_cache_budget(&mut self) {
         let external = self.point_cache_bytes() + self.pyramid_bytes();
-        self.block_cache.set_external_bytes(external);
+        self.data.block_cache.set_external_bytes(external);
     }
 
     /// Bytes of decoded point records kept for the plotted points.
@@ -188,8 +188,8 @@ impl OctantApp {
 
     /// Point records get what blocks and the pyramid leave of the one cache budget.
     fn forward_point_cache_limit(&mut self) {
-        let others = self.block_cache.current_bytes() + self.pyramid_bytes();
-        let limit = self.block_cache.max_bytes().saturating_sub(others);
+        let others = self.data.block_cache.current_bytes() + self.pyramid_bytes();
+        let limit = self.data.block_cache.max_bytes().saturating_sub(others);
         let Some(state) = self.layers.base.data.scattered.as_mut() else {
             return;
         };

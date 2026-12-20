@@ -20,9 +20,9 @@ impl OctantApp {
     /// failed is a toast.
     pub(crate) fn run_commands(&mut self) {
         // Panels the commands open or close leave focus in the command field.
-        let panels_before = self.layout.panel_focus.len();
-        if self.voice.is_open() {
-            for (number, utterance) in self.voice.take_utterances() {
+        let panels_before = self.ui.layout.panel_focus.len();
+        if self.ui.voice.is_open() {
+            for (number, utterance) in self.ui.voice.take_utterances() {
                 self.queue_utterance(&utterance, number);
             }
         } else {
@@ -33,21 +33,21 @@ impl OctantApp {
             match (origin, outcome) {
                 (Origin::Link, Ok(_)) => {}
                 (Origin::Voice, Ok(done)) => {
-                    self.voice.prompt_more(PromptMore::default());
+                    self.ui.voice.prompt_more(PromptMore::default());
                     self.show_done(&done);
                 }
                 (Origin::Voice, Err(Failure::NotUnderstood(text))) => {
-                    self.voice.prompt_more(PromptMore {
+                    self.ui.voice.prompt_more(PromptMore {
                         every_verb: true,
                         names: Vec::new(),
                     });
                     let line = answer::not_understood_line(&text);
                     let utterance = self.commands.heard.utterance;
-                    self.voice.not_understood(line, utterance);
+                    self.ui.voice.not_understood(line, utterance);
                 }
                 (origin, Err(failure)) => {
                     if let (Origin::Voice, Failure::NotFound { closest, .. }) = (origin, &failure) {
-                        self.voice.prompt_more(PromptMore {
+                        self.ui.voice.prompt_more(PromptMore {
                             every_verb: false,
                             names: closest.clone(),
                         });
@@ -58,13 +58,13 @@ impl OctantApp {
                 }
             }
         }
-        if self.voice.is_open() {
-            self.layout.panel_focus.truncate(panels_before);
+        if self.ui.voice.is_open() {
+            self.ui.layout.panel_focus.truncate(panels_before);
         }
     }
 
     fn show_done(&mut self, done: &Done) {
-        self.voice.answered(spoken::answer(done));
+        self.ui.voice.answered(spoken::answer(done));
         let line = answer::done_text(done);
         if let Some(detail) = answer::done_detail(done) {
             self.notify(Severity::Info, &line, detail);
@@ -72,6 +72,6 @@ impl OctantApp {
         if matches!(done, Done::DatasetShown { .. } | Done::Searching { .. }) {
             self.set_panel_open(Panel::Variables, true);
         }
-        self.voice.set_last_action(line);
+        self.ui.voice.set_last_action(line);
     }
 }

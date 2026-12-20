@@ -120,7 +120,7 @@ impl FontEngine {
         };
         let lang = crate::i18n::language();
         let generation = app.selected.metadata_generation;
-        let key = (generation, app.coordinates_revision, lang);
+        let key = (generation, app.data.coordinates_revision, lang);
         let mut watched = WATCHED.lock().unwrap_or_else(|p| p.into_inner());
         let Watched { text, key: seen } = watched.get_or_insert_with(Watched::default);
         if seen.replace(key) == Some(key) {

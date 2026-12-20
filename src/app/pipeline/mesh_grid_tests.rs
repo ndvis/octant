@@ -10,11 +10,11 @@ use crate::data::MatrixData;
 fn built_with(n: usize, resampled: bool) -> Option<OctantApp> {
     let mut app = OctantApp {
         wgpu_render_state: Some(render_state()?),
-        enable_pyramid_resampling: resampled,
         ..Default::default()
     };
-    app.plot_configs.mesh.detail = crate::app::MeshDetail::Screen;
-    app.layout.canvas_px = [512, 512];
+    app.view.enable_pyramid_resampling = resampled;
+    app.view.plot_configs.mesh.detail = crate::app::MeshDetail::Screen;
+    app.ui.layout.canvas_px = [512, 512];
     let values = (0..n * n).map(|i| i as f32).collect();
     let data = MatrixData::new(n, n, values, 0.0, (n * n) as f32, "m".into(), 1);
     app.rebuild_pipeline_with_matrix_data(LayerId::BASE, data);
@@ -98,14 +98,14 @@ fn the_detail_setting_thins_again() {
             .map(|s| s.bake_id.id())
     };
     let thinned = bake_id(&app);
-    app.plot_configs.mesh.detail = crate::app::MeshDetail::Full;
+    app.view.plot_configs.mesh.detail = crate::app::MeshDetail::Full;
     app.rethin_meshes();
     assert_eq!(stride(&app), None, "every cell");
     let surface = app.layers.base.renderers.surface.as_ref().map(|s| s.width);
     assert_eq!(surface, Some(1024));
     // A new mesh is a new bake target, so a GPU composite bakes into it.
     assert_ne!(bake_id(&app), thinned);
-    app.plot_configs.mesh.detail = crate::app::MeshDetail::Screen;
+    app.view.plot_configs.mesh.detail = crate::app::MeshDetail::Screen;
     app.rethin_meshes();
     assert_eq!(stride(&app), Some(2), "thinned again");
     let kept = bake_id(&app);
@@ -130,7 +130,7 @@ fn overlays_thin_again_with_the_base() {
         (width(&app.layers.base), app.layers.get(id).and_then(width))
     };
     assert_eq!(widths(&app), (Some(512), Some(512)), "both thinned");
-    app.plot_configs.mesh.detail = crate::app::MeshDetail::Full;
+    app.view.plot_configs.mesh.detail = crate::app::MeshDetail::Full;
     app.rethin_meshes();
     assert_eq!(widths(&app), (Some(1024), Some(1024)), "both whole");
 }
@@ -143,7 +143,7 @@ fn a_larger_canvas_thins_less() {
     };
     let heatmap = app.layers.base.renderers.heatmap.clone();
     // 2048 x 1024 pixels show 1 M cells: every one.
-    app.layout.canvas_px = [2048, 1024];
+    app.ui.layout.canvas_px = [2048, 1024];
     app.rethin_meshes();
     assert!(app.layers.base.data.mesh.is_none());
     // Only the meshes are built again: resizing never rebuilds the heatmap.

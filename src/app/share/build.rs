@@ -82,9 +82,10 @@ impl OctantApp {
         self.style_pairs(&mut q);
         self.coastlines_pair(sel.plot_type, &mut q);
         // Native is the default: written only when the heatmap is drawn otherwise.
-        let native = self.display_projection == crate::app::reprojection::DisplayProjection::Native;
+        let native =
+            self.geo.display_projection == crate::app::reprojection::DisplayProjection::Native;
         if self.projection_offered(sel.plot_type) && !native {
-            pair(&mut q, "proj", &self.display_id());
+            pair(&mut q, "proj", &self.geo.display_id());
         }
         self.points_pairs(sel.plot_type, &mut q);
         if let Some(view) = self.view_value(sel) {
@@ -111,7 +112,7 @@ impl OctantApp {
         if !plot_type.is_3d() {
             return None;
         }
-        let camera = self.nav.orbit_camera(plot_type, 1.0);
+        let camera = self.view.nav.orbit_camera(plot_type, 1.0);
         // Rounded first, so a panning residue writes no `,0,0,0`.
         let target = Some(camera.target.map(|t| round(t, 2))).filter(|t| *t != [0.0; 3]);
         // Rounded first, so 179.96 degrees wraps to -180, never 180.
@@ -185,7 +186,7 @@ impl OctantApp {
     /// The heatmap's visible window as `x0..x1,y0..y1` on `sel` (level 0):
     /// the cells it touches, outward; `None` unless zoomed or panned.
     fn view_value(&self, sel: &VariableSelection) -> Option<String> {
-        let nav = &self.nav;
+        let nav = &self.view.nav;
         let moved = nav.heatmap_zoom != 1.0 || nav.heatmap_pan != egui::Vec2::ZERO;
         if !moved || !self.heatmap_evenly_drawn() {
             return None;

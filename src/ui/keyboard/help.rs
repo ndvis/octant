@@ -16,8 +16,8 @@ const KEYS_W: f32 = 130.0;
 
 pub fn show(app: &mut OctantApp, ctx: &egui::Context) {
     let id = egui::Id::unique("keyboard_shortcuts_window");
-    let opened = windows::follow_window(ctx, id, app.layout.show_shortcuts);
-    if !app.layout.show_shortcuts {
+    let opened = windows::follow_window(ctx, id, app.ui.layout.show_shortcuts);
+    if !app.ui.layout.show_shortcuts {
         return;
     }
     let mac = labels::is_mac(ctx);
@@ -45,7 +45,7 @@ pub fn show(app: &mut OctantApp, ctx: &egui::Context) {
         });
     let dismissed = window.is_some_and(|w| windows::dismissed(ctx, w.response.rect));
     if !open || dismissed {
-        app.layout.show_shortcuts = false;
+        app.ui.layout.show_shortcuts = false;
     }
 }
 

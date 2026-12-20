@@ -183,7 +183,7 @@ fn a_store_that_cannot_open_says_so() {
 
     app.load_selected_variable_block();
 
-    let severity = app.toasts.items().first().map(|t| t.notice.severity);
+    let severity = app.ui.toasts.items().first().map(|t| t.notice.severity);
     assert_eq!(severity, Some(crate::data::notice::Severity::Error));
 }
 
@@ -206,6 +206,7 @@ fn browsing_a_variable_that_cannot_be_a_volume_leaves_the_plotted_volume() {
     let source_id =
         crate::app::StoreKind::make_source_id(crate::app::StoreKind::RemoteZarr, TARGET);
     let store = app
+        .data
         .dataset_manager
         .get(&source_id)
         .expect("store")

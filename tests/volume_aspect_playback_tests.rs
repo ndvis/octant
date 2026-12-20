@@ -21,7 +21,7 @@ fn create_volume_app() -> OctantApp {
     app.selected.store_kind = StoreKind::ProceduralVolume4D;
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = PlotType::Volume;
     app
 }
@@ -70,7 +70,7 @@ fn test_volume_aspect_ratio_stable_with_incoming_slices() {
     app.selected.dim_config[1].range = (0, 15); // depth: 16 slices
     app.selected.dim_config[2].range = (0, 31); // height: 32
     app.selected.dim_config[3].range = (0, 31); // width: 32
-    app.plot_configs.volume.z_scale = 1.5;
+    app.view.plot_configs.volume.z_scale = 1.5;
 
     let initial_aspect = app.get_3d_aspect_ratio();
 

@@ -27,7 +27,7 @@ impl OctantApp {
         let plotted = self.plotted();
         let plot = (plotted.metadata_generation, plotted.variable_idx);
         let window = (window[0], window[1]);
-        self.nav.pending_view = Some(PendingView { window, plot });
+        self.view.nav.pending_view = Some(PendingView { window, plot });
         Ok(Done::ViewSet)
     }
 

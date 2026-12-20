@@ -136,7 +136,7 @@ fn hit_2d_grid(
     };
     let (nx, ny) = transform_2d.screen_to_norm(hover_pos);
     // Nothing is read where the slicer cuts the heatmap away.
-    let is_inside = rect.contains(hover_pos) && app.plot_configs.slice.keeps_uv(nx, ny);
+    let is_inside = rect.contains(hover_pos) && app.view.plot_configs.slice.keeps_uv(nx, ny);
     if let Some(r) = app.base_reprojection() {
         return hit_reprojected(r, (nx, ny), is_inside);
     }

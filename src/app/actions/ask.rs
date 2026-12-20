@@ -94,7 +94,7 @@ impl OctantApp {
     /// The Variables panel's tree of the active dataset, built as it builds
     /// it when not cached.
     fn variable_tree<'a>(&'a self, meta: &DatasetMetadata) -> Cow<'a, VariableTreeGroup> {
-        match &self.cached_variable_tree {
+        match &self.ui.cached_variable_tree {
             Some(tree) => Cow::Borrowed(tree),
             None => Cow::Owned(meta.build_variable_tree()),
         }
@@ -129,7 +129,7 @@ impl OctantApp {
             .variable_tree(meta)
             .filter(text, &meta.variables)
             .map_or(0, |found| found.total_variable_count());
-        self.layout.variable_search = text.to_string();
+        self.ui.layout.variable_search = text.to_string();
         Ok(Done::Searching {
             text: text.to_string(),
             matches,
@@ -153,7 +153,7 @@ impl OctantApp {
         // Asked again once the read settled, it answers with what arrived.
         if unread && !self.commands.retrying() {
             self.request_variable_coordinates(idx);
-            if self.coordinate_loader.pending_count() > 0 {
+            if self.data.coordinate_loader.pending_count() > 0 {
                 return Err(Failure::Reading);
             }
         }

@@ -41,7 +41,7 @@ impl OctantApp {
 
     fn open_dropped_source(&mut self, ctx: &egui::Context, target: &str, kind: Option<StoreKind>) {
         crate::ui::drop_zone::clear_drop_zone_warning(ctx);
-        self.layout.hero_state.input = target.to_string();
+        self.ui.layout.hero_state.input = target.to_string();
         self.selected.store_target = target.to_string();
         self.submit_or_activate_source(target, kind);
     }

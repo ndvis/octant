@@ -208,7 +208,7 @@ impl OctantApp {
         let demand = crate::app::controllers::controller_for(plot_type).resolution_demand(
             var,
             &selection.dim_config,
-            self.layout.canvas_px,
+            self.ui.layout.canvas_px,
         );
         let window = window(selection, &var.shape);
         Some(match selection.level {

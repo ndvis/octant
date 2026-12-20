@@ -22,7 +22,7 @@ impl OctantApp {
             composite: layer.composite.enabled,
             flip,
         };
-        let slicer = &self.plot_configs.slice;
+        let slicer = &self.view.plot_configs.slice;
         let heights = slicer.height_range(&scale, has_relief(&scale, sphere, mode, disp));
         slicer.uniform_in([false; 3], Some(heights))
     }

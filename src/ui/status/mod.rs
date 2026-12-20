@@ -34,17 +34,17 @@ pub struct Loading {
 impl Loading {
     /// `None` when nothing loads.
     pub fn from_app(app: &OctantApp) -> Option<Self> {
-        let prefetcher = &app.block_prefetcher;
+        let prefetcher = &app.data.block_prefetcher;
         // Fetches started beside aborted ones show no figure (`progress_known`).
         let blocks = (prefetcher.pending_count() > 0).then(|| match prefetcher.progress_known() {
             true => progress::snapshot(),
             false => Snapshot::default(),
         });
         let points = app.layers.base.data.scattered.as_ref();
-        let other = app.is_loading
-            || app.metadata_rx.is_some()
-            || app.coordinate_loader.pending_count() > 0
-            || app.coastline_is_loading;
+        let other = app.data.is_loading
+            || app.data.metadata_rx.is_some()
+            || app.data.coordinate_loader.pending_count() > 0
+            || app.geo.coastline_is_loading;
         Self::from_signals(blocks, points.is_some_and(|s| s.is_loading), other)
     }
 

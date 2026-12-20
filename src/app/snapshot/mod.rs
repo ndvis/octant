@@ -61,7 +61,7 @@ impl OctantApp {
             self.submit_or_activate_source(source, None);
         }
         if let Some(request) = &startup.snapshot {
-            self.layout.show_axes = request.axes;
+            self.ui.layout.show_axes = request.axes;
         }
         self.snapshot = startup.snapshot.map(|request| Snapshot {
             request,

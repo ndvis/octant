@@ -30,9 +30,9 @@ pub fn compute_viewport_uniforms(
             gpu_aspect_scale,
         }
     } else if canvas_plot_type == PlotType::Line {
-        compute_line_uniforms(&app.nav, canvas_rect, gpu_aspect_scale)
+        compute_line_uniforms(&app.view.nav, canvas_rect, gpu_aspect_scale)
     } else {
-        compute_heatmap_uniforms(&app.nav, canvas_rect, gpu_aspect_scale)
+        compute_heatmap_uniforms(&app.view.nav, canvas_rect, gpu_aspect_scale)
     }
 }
 
@@ -109,28 +109,28 @@ impl OctantApp {
     /// Shows the pending view (`SetView`) once the heatmap draws the plot
     /// it was set for; a view whose plot was replaced is dropped.
     pub fn apply_pending_view(&mut self, canvas_rect: egui::Rect, plot_type: PlotType) {
-        let Some(view) = self.nav.pending_view else {
+        let Some(view) = self.view.nav.pending_view else {
             return;
         };
         let plotted = self.plotted();
         if view.plot != (plotted.metadata_generation, plotted.variable_idx) {
-            self.nav.pending_view = None;
+            self.view.nav.pending_view = None;
             return;
         }
         if plot_type != PlotType::Heatmap || !self.has_plot() {
             return;
         }
         if self.wanted_reprojection(plot_type).is_some() {
-            self.nav.pending_view = None;
+            self.view.nav.pending_view = None;
             return;
         }
         let aspect = self.compute_aspect_scale(canvas_rect.size());
         let min = crate::app::controllers::controller_for(plot_type).min_zoom();
-        let limits = (min, self.nav.heatmap_max_zoom);
+        let limits = (min, self.view.nav.heatmap_max_zoom);
         let (zoom, pan) = heatmap_view_for(view.window, canvas_rect.size(), aspect, limits);
-        self.nav.heatmap_zoom = zoom;
-        self.nav.heatmap_pan = pan;
-        self.nav.pending_view = None;
+        self.view.nav.heatmap_zoom = zoom;
+        self.view.nav.heatmap_pan = pan;
+        self.view.nav.pending_view = None;
     }
 }
 

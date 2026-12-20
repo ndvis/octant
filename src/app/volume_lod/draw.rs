@@ -58,10 +58,10 @@ impl OctantApp {
         let cell =
             std::array::from_fn(|i| ((q[i] / BRICK as f64) as u32).min(grid[i].saturating_sub(1)));
         let (key, placed) = lod.residency.lookup(&bricks, cell)?;
-        let block = self.block_cache.peek(&placed.block)?;
+        let block = self.data.block_cache.peek(&placed.block)?;
         let level = usize::from(key.level);
         // MIP draws the largest of the finer voxels inside the hit voxel.
-        let value = match self.plot_configs.volume.algorithm {
+        let value = match self.view.plot_configs.volume.algorithm {
             1 => lod.block_extreme(block, level, lod.level0_box(voxel, dims), f32::max),
             // MinIP draws the smallest.
             2 => lod.block_extreme(block, level, lod.level0_box(voxel, dims), f32::min),

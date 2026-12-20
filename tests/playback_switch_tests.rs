@@ -23,7 +23,7 @@ fn playing(plot: PlotType) -> OctantApp {
     app.selected.store_kind = StoreKind::ProceduralVolume4D;
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = plot;
     app.plot_selection();
     drain(&mut app);
@@ -129,7 +129,7 @@ fn switching_plot_type_while_playing_shows_the_new_layout() {
     app.selected.store_kind = StoreKind::ProceduralVolume4D;
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = PlotType::Heatmap;
     app.selected.dim_config[1].range = (5, 5);
     app.selected.dim_config[1].index = 5;
@@ -165,7 +165,7 @@ fn test_switch_from_volume_to_heatmap_cleans_and_updates_bounds() {
     app.selected.store_kind = StoreKind::ProceduralRandom;
     app.selected.store_target = "procedural://random".to_string();
     app.load_new_metadata(meta2d);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = PlotType::Heatmap;
     app.plot_selection();
     drain(&mut app);
@@ -228,11 +228,11 @@ fn test_single_step_playback_past_cache_eviction() {
     app.selected.store_kind = StoreKind::ProceduralVolume4D;
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = PlotType::Volume;
 
     // Small cache limit to trigger cache eviction quickly:
-    app.block_cache = octant::data::BlockCache::new(512 * 1024);
+    app.data.block_cache = octant::data::BlockCache::new(512 * 1024);
 
     // Initial single time step selection: (0, 0)
     app.selected.dim_config[0].range = (0, 0);
@@ -271,7 +271,7 @@ fn plotted_variable_stays_visible_while_inspecting_and_exploring_another_dataset
     app.selected.store_kind = StoreKind::ProceduralVolume4D;
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta1);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = PlotType::Volume;
     app.plot_selection();
     drain(&mut app);

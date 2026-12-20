@@ -99,7 +99,7 @@ impl OctantApp {
             return Ok(());
         }
         self.request_variable_coordinates(self.selected.variable_idx);
-        if self.coordinate_loader.pending_count() > 0 {
+        if self.data.coordinate_loader.pending_count() > 0 {
             return Err(Failure::Reading);
         }
         Ok(())

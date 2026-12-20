@@ -83,8 +83,8 @@ pub(crate) fn active_dims(app: &OctantApp) -> usize {
 /// The canvas plot's space while the slicer is cutting (not during export),
 /// whether the interactive guides or only the reference bounds box are shown.
 pub(super) fn active_space(app: &OctantApp, rect: egui::Rect) -> Option<Space<'_>> {
-    let slice = &app.plot_configs.slice;
-    if !slice.cutting() || app.pending_export.is_some() {
+    let slice = &app.view.plot_configs.slice;
+    if !slice.cutting() || app.export.capturing() {
         return None;
     }
     Space::of(app, rect).filter(|s| slice.mode == SliceMode::Box || s.is_box())
@@ -92,7 +92,8 @@ pub(super) fn active_space(app: &OctantApp, rect: egui::Rect) -> Option<Space<'_
 
 /// The canvas plot's space when the interactive gizmo guides show.
 pub(super) fn shown_space(app: &OctantApp, rect: egui::Rect) -> Option<Space<'_>> {
-    app.plot_configs
+    app.view
+        .plot_configs
         .slice
         .guides
         .then(|| active_space(app, rect))
@@ -113,7 +114,7 @@ pub fn is_hovered(ui: &egui::Ui, response: &egui::Response) -> bool {
 pub fn interact(app: &mut OctantApp, ui: &egui::Ui, response: &egui::Response) -> bool {
     let mut state = state(ui, response);
     // A copy: the space borrows the app.
-    let mut slice = app.plot_configs.slice;
+    let mut slice = app.view.plot_configs.slice;
     let Some(space) = shown_space(app, response.rect) else {
         ui.data_mut(|d| d.remove::<State>(state_id(response)));
         return false;
@@ -146,9 +147,9 @@ pub fn interact(app: &mut OctantApp, ui: &egui::Ui, response: &egui::Response) -
         ui.ctx().set_cursor_icon(icon);
     }
     ui.data_mut(|d| d.insert_temp(state_id(response), state));
-    app.plot_configs.slice = slice;
+    app.view.plot_configs.slice = slice;
     if took {
-        app.nav.view_interacting = state.held.is_some();
+        app.view.nav.view_interacting = state.held.is_some();
     }
     took
 }

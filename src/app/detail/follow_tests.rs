@@ -91,8 +91,8 @@ fn an_overlay_without_a_sphere_tile_holds_back_tiles_on_relief() {
     rest_both(&mut app, id, 4.0);
     assert!(app.layers.base.data.detail.tile.is_some());
     (
-        app.plot_configs.mesh.sphere_mode,
-        app.plot_configs.mesh.sphere_displacement,
+        app.view.plot_configs.mesh.sphere_mode,
+        app.view.plot_configs.mesh.sphere_displacement,
     ) = (1, 1.0);
     // Headless, the overlay has no detail sphere: it would stay coarse.
     assert!(
@@ -100,10 +100,10 @@ fn an_overlay_without_a_sphere_tile_holds_back_tiles_on_relief() {
         "the overlay parts from the relief"
     );
 
-    app.plot_configs.mesh.sphere_displacement = 0.0;
+    app.view.plot_configs.mesh.sphere_displacement = 0.0;
     assert!(app.sphere_tiles_drawn(), "no relief: the surfaces meet");
 
-    app.plot_configs.mesh.sphere_displacement = 1.0;
+    app.view.plot_configs.mesh.sphere_displacement = 1.0;
     if let Some(overlay) = app.layers.get_mut(id) {
         overlay.visible = false;
     }

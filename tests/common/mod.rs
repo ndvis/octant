@@ -9,7 +9,7 @@ pub fn drain(app: &mut OctantApp) {
     let deadline = Instant::now() + Duration::from_secs(20);
     loop {
         app.poll_block_prefetch_results();
-        let pending = app.block_prefetcher.pending_count();
+        let pending = app.data.block_prefetcher.pending_count();
         if pending == 0 {
             break;
         }

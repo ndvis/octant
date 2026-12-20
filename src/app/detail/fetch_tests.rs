@@ -41,6 +41,7 @@ fn other_block(app: &OctantApp) -> (BlockRequest, Sender<()>, Receiver<()>) {
     let sel = app.plotted().clone();
     let source_id = app.selection_source_id(&sel);
     let handle = app
+        .data
         .resolve_store_handle(&source_id, &sel.store_target, sel.store_kind)
         .expect("store");
     let (open, gate) = channel();
@@ -58,9 +59,13 @@ fn other_block(app: &OctantApp) -> (BlockRequest, Sender<()>, Receiver<()>) {
 #[test]
 fn a_tile_refused_by_busy_workers_is_asked_again_once_one_frees() {
     let mut app = plotted();
-    app.block_prefetcher = crate::data::BlockPrefetcher::with_max_concurrent_threads(1);
+    app.data.block_prefetcher = crate::data::BlockPrefetcher::with_max_concurrent_threads(1);
     let (busy, open, _) = other_block(&app);
-    assert!(app.block_prefetcher.request(busy, &app.block_cache));
+    assert!(
+        app.data
+            .block_prefetcher
+            .request(busy, &app.data.block_cache)
+    );
     frame_at(&mut app, PlotType::Heatmap, 4.0, 1.0);
     frame_at(&mut app, PlotType::Heatmap, 4.0, 1.0);
     let state = &app.layers.base.data.detail;
@@ -76,14 +81,18 @@ fn a_tile_refused_by_busy_workers_is_asked_again_once_one_frees() {
 #[test]
 fn a_tile_refused_by_a_fetch_an_abort_left_running_is_asked_again() {
     let mut app = plotted();
-    app.block_prefetcher = crate::data::BlockPrefetcher::with_max_concurrent_threads(1);
+    app.data.block_prefetcher = crate::data::BlockPrefetcher::with_max_concurrent_threads(1);
     let (busy, open, starts) = other_block(&app);
-    assert!(app.block_prefetcher.request(busy, &app.block_cache));
+    assert!(
+        app.data
+            .block_prefetcher
+            .request(busy, &app.data.block_cache)
+    );
     // Aborted once running: a queued fetch would free its worker at once.
     starts
         .recv_timeout(std::time::Duration::from_secs(10))
         .expect("the fetch starts");
-    app.block_prefetcher.abort();
+    app.data.block_prefetcher.abort();
     frame_at(&mut app, PlotType::Heatmap, 4.0, 1.0);
     frame_at(&mut app, PlotType::Heatmap, 4.0, 1.0);
     assert!(app.layers.base.data.detail.pending.is_none(), "refused");

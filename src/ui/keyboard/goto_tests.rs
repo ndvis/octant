@@ -24,14 +24,14 @@ fn a_lands_on_plot_data() {
     press(&mut h, &mut app, Key::A, NONE);
     assert!(h.focus_in(Panel::Dimensions.area_id()));
     press(&mut h, &mut app, Key::Enter, NONE);
-    assert!(app.layout.show_settings_panel, "Plot Data plotted");
-    assert!(!app.layout.show_variable_controls);
+    assert!(app.ui.layout.show_settings_panel, "Plot Data plotted");
+    assert!(!app.ui.layout.show_variable_controls);
 }
 
 #[test]
 fn keys_enter_jump_between_and_close_panels() {
     let (mut app, mut h) = window(false);
-    app.layout.show_settings_panel = true;
+    app.ui.layout.show_settings_panel = true;
     let setting = press(&mut h, &mut app, Key::S, NONE).map(|f| f.id);
     assert!(
         h.focus_in(Panel::Settings.area_id()),
@@ -40,10 +40,10 @@ fn keys_enter_jump_between_and_close_panels() {
     // From inside Settings, A goes to Dimensions; Settings stays open.
     press(&mut h, &mut app, Key::A, NONE);
     assert!(h.focus_in(Panel::Dimensions.area_id()));
-    assert!(app.layout.show_settings_panel);
+    assert!(app.ui.layout.show_settings_panel);
     // A again, from inside, closes Dimensions and returns to the setting.
     let back = press(&mut h, &mut app, Key::A, NONE).map(|f| f.id);
-    assert!(!app.layout.show_variable_controls);
+    assert!(!app.ui.layout.show_variable_controls);
     assert_eq!(back, setting);
 }
 
@@ -73,7 +73,7 @@ fn a_focused_grip_moves_its_panel_and_enter_docks_it() {
         "the arrows move the panel, not focus"
     );
     press(&mut h, &mut app, Key::Enter, NONE);
-    assert_eq!(app.layout.panel_positions.settings, None);
+    assert_eq!(app.ui.layout.panel_positions.settings, None);
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn plotting_by_keys_enters_settings() {
     let (mut app, mut h) = window(false);
     press(&mut h, &mut app, Key::A, NONE);
     press(&mut h, &mut app, Key::Enter, Modifiers::COMMAND);
-    assert!(app.layout.show_settings_panel && !app.layout.show_variable_controls);
+    assert!(app.ui.layout.show_settings_panel && !app.ui.layout.show_variable_controls);
     assert!(
         h.focus_in(Panel::Settings.area_id()),
         "focus follows the plot"
@@ -94,6 +94,9 @@ fn picking_a_variable_by_keys_enters_the_dimensions() {
     press(&mut h, &mut app, Key::V, NONE);
     press(&mut h, &mut app, Key::ArrowDown, NONE);
     press(&mut h, &mut app, Key::Enter, NONE);
-    assert!(app.layout.show_variable_controls, "a variable was picked");
+    assert!(
+        app.ui.layout.show_variable_controls,
+        "a variable was picked"
+    );
     assert!(h.focus_in(Panel::Dimensions.area_id()));
 }

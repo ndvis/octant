@@ -255,12 +255,12 @@ fn set_projection_takes_presets_and_typed_crs() {
         projection: "Native".into(),
     };
     assert_eq!(app.dispatch(native), Ok(Done::ProjectionSet));
-    assert_eq!(app.display_projection, DisplayProjection::Native);
+    assert_eq!(app.geo.display_projection, DisplayProjection::Native);
     let robinson = AppAction::SetProjection {
         projection: "robinson".into(),
     };
     assert_eq!(app.dispatch(robinson), Ok(Done::ProjectionSet));
-    assert_eq!(app.display_projection, DisplayProjection::Robinson);
+    assert_eq!(app.geo.display_projection, DisplayProjection::Robinson);
     let typed = AppAction::SetProjection {
         projection: " +proj=robin +lon_0=150 ".into(),
     };
@@ -269,7 +269,7 @@ fn set_projection_takes_presets_and_typed_crs() {
         input: "+proj=robin +lon_0=150".into(),
         proj4: "+proj=robin +lon_0=150".into(),
     });
-    assert_eq!(app.display_projection, robin_150);
+    assert_eq!(app.geo.display_projection, robin_150);
     let bad = AppAction::SetProjection {
         projection: "winkel".into(),
     };
@@ -278,8 +278,8 @@ fn set_projection_takes_presets_and_typed_crs() {
         refusal: crate::app::reprojection::Refusal::Unknown,
     };
     assert_eq!(app.dispatch(bad), Err(refused));
-    assert_eq!(app.display_projection, robin_150);
+    assert_eq!(app.geo.display_projection, robin_150);
     // A refused command leaves the field as the person left it.
-    assert_eq!(app.projection_input.text, "+proj=robin +lon_0=150");
-    assert_eq!(app.projection_input.error, None);
+    assert_eq!(app.geo.projection_input.text, "+proj=robin +lon_0=150");
+    assert_eq!(app.geo.projection_input.error, None);
 }

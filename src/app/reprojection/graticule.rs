@@ -122,7 +122,7 @@ impl OctantApp {
     /// The reprojection of a heatmap drawn in a display other than lon/lat,
     /// with axes on: then the graticule replaces them.
     pub(crate) fn graticule_reprojection(&self, plot_type: PlotType) -> Option<&Reprojection> {
-        let shown = plot_type == PlotType::Heatmap && self.layout.show_axes;
+        let shown = plot_type == PlotType::Heatmap && self.ui.layout.show_axes;
         self.base_reprojection()
             .filter(|r| shown && !r.mapping.lon_lat_display())
     }
@@ -138,11 +138,11 @@ impl OctantApp {
         let key = self
             .graticule_reprojection(plot_type)
             .and_then(|r| visible_key(r, view.plot_rect, view.canvas_rect));
-        self.graticule.visible = key;
+        self.geo.graticule.visible = key;
         let Some(key) = key else {
             return;
         };
-        if !self.layout.axis_style.graticule_grid {
+        if !self.ui.layout.axis_style.graticule_grid {
             return;
         }
         let Some(r) = self.graticule_reprojection(plot_type) else {
@@ -190,7 +190,7 @@ impl OctantApp {
         let r = self.layers.base.data.reprojection.ready.as_deref()?;
         let composed = r.mapping.composed();
         let projected = r.key.display.as_ref().filter(|_| composed);
-        let state = &mut self.graticule;
+        let state = &mut self.geo.graticule;
         let same = state.shown.as_ref();
         if same.is_some_and(|(k, d)| *k == key && d.as_ref() == projected)
             && let Some(renderer) = &state.renderer

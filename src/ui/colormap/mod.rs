@@ -52,8 +52,8 @@ const ACTIVE_SWATCH_WIDTH: f32 = 120.0;
 /// window, else above it.
 pub fn show_picker_popup(app: &mut OctantApp, anchor: &egui::Response, id: LayerId) {
     if anchor.clicked() {
-        app.colormaps.target = Some(id);
-        app.colormaps.picker.focus_search = true;
+        app.ui.colormaps.target = Some(id);
+        app.ui.colormaps.picker.focus_search = true;
     }
     // Focus returns to the bar once the picker closes.
     let popup_id = egui::Popup::default_response_id(anchor);
@@ -109,7 +109,7 @@ fn panel_scroll_area(max_height: f32) -> egui::ScrollArea {
 fn render_colormap_contents(app: &mut OctantApp, ui: &mut egui::Ui, max_height: f32) {
     ui.set_width(POPUP_WIDTH);
     let top = ui.cursor().min.y;
-    app.colormaps.picker.swatches.ensure(ui.ctx());
+    app.ui.colormaps.picker.swatches.ensure(ui.ctx());
 
     show_active_row(app, ui);
     if registry::smooth_variant(app.picker_style().colormap).is_some()
@@ -121,18 +121,18 @@ fn render_colormap_contents(app: &mut OctantApp, ui: &mut egui::Ui, max_height: 
     ui.separator();
 
     let search = ui.search_field_response(
-        &mut app.colormaps.picker.filter.query,
+        &mut app.ui.colormaps.picker.filter.query,
         tr(K::SearchHint),
         None,
     );
-    if std::mem::take(&mut app.colormaps.picker.focus_search) {
+    if std::mem::take(&mut app.ui.colormaps.picker.focus_search) {
         search.request_focus();
     }
     let above = Above::of(&search);
-    filters::show(ui, &mut app.colormaps.picker.filter);
+    filters::show(ui, &mut app.ui.colormaps.picker.filter);
     ui.add_space(2.0);
     let used_above = ui.cursor().min.y - top;
-    let below = app.colormaps.picker.below_list_height;
+    let below = app.ui.colormaps.picker.below_list_height;
     // The list is followed by one item spacing before the content below it.
     let spacing = ui.spacing().item_spacing.y;
     let list_height =
@@ -145,7 +145,7 @@ fn render_colormap_contents(app: &mut OctantApp, ui: &mut egui::Ui, max_height: 
     let measured = ui.cursor().min.y - below_start;
     if (measured - below).abs() > 0.5 {
         // The editor opened or closed: resize the list on the next frame.
-        app.colormaps.picker.below_list_height = measured;
+        app.ui.colormaps.picker.below_list_height = measured;
         ui.ctx().request_repaint();
     }
 }
@@ -158,7 +158,8 @@ fn show_active_row(app: &mut OctantApp, ui: &mut egui::Ui) {
         let (rect, swatch_response) =
             ui.allocate_exact_size(egui::vec2(ACTIVE_SWATCH_WIDTH, 14.0), egui::Sense::hover());
         let shown = app.shown_colormap(id);
-        app.colormaps
+        app.ui
+            .colormaps
             .picker
             .swatches
             .paint(ui, rect, shown, reversed);
@@ -201,5 +202,5 @@ pub fn select_layer_colormap(app: &mut OctantApp, layer: LayerId, id: u32) {
             l.color.colormap = id;
         }
     }
-    app.preview_colormap = None;
+    app.ui.preview_colormap = None;
 }

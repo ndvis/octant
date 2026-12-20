@@ -21,7 +21,7 @@ fn pick_surface(
 }
 
 fn height(app: &crate::app::OctantApp, val: f32) -> f32 {
-    let mesh = &app.plot_configs.mesh;
+    let mesh = &app.view.plot_configs.mesh;
     let color = &app.layers.base.color;
     let scale = HeightScale {
         cmin: color.range_min,
@@ -40,8 +40,8 @@ fn block_wall_at_the_grid_edge_is_picked_where_the_ray_enters() {
         if (x, y) == (0, 4) { 100.0 } else { 0.0 }
     });
     let mut app = app(0.15, std::f32::consts::FRAC_PI_2);
-    app.plot_configs.mesh.surface_mode = 2;
-    app.plot_configs.mesh.surface_displacement = 1.0;
+    app.view.plot_configs.mesh.surface_mode = 2;
+    app.view.plot_configs.mesh.surface_displacement = 1.0;
     let z = 2.0 * 4.5 / 8.0 - 1.0;
     let wall = [-1.0, 0.5 * height(&app, 100.0), z];
     assert_eq!(pick_surface(&app, &m, wall), Some((0, 4)));
@@ -55,8 +55,8 @@ fn steps_show_what_lies_behind_the_gap_under_a_raised_step() {
         if (x, y) == (5, 4) { 100.0 } else { 0.0 }
     });
     let mut app = app(0.15, std::f32::consts::FRAC_PI_2);
-    app.plot_configs.mesh.surface_mode = 1;
-    app.plot_configs.mesh.surface_displacement = 1.0;
+    app.view.plot_configs.mesh.surface_mode = 1;
+    app.view.plot_configs.mesh.surface_displacement = 1.0;
     assert_eq!(surface_round_trip(&app, &m, 6, 4), Some((6, 4)));
 }
 
@@ -69,8 +69,8 @@ fn negative_block_is_picked_from_below() {
     });
     let mut app = app(-0.6, 0.3);
     app.layers.base.color.range_min = -100.0;
-    app.plot_configs.mesh.surface_mode = 2;
-    app.plot_configs.mesh.surface_displacement = 1.0;
+    app.view.plot_configs.mesh.surface_mode = 2;
+    app.view.plot_configs.mesh.surface_displacement = 1.0;
     let (x, z) = (2.0 * 8.5 / 16.0 - 1.0, 2.0 * 8.5 / 16.0 - 1.0);
     let bottom = [x, height(&app, -100.0), z];
     assert_eq!(pick_surface(&app, &m, bottom), Some((8, 8)));
@@ -89,9 +89,9 @@ fn spike_on_a_large_grid_is_not_stepped_over() {
     let mut app = app(0.004, std::f32::consts::FRAC_PI_2);
     // Placed so a 8192-sample budget (a 0.0125 step) falls on either side
     // of the 0.01-wide spike.
-    app.nav.sphere_zoom = 2.505;
-    app.plot_configs.mesh.surface_mode = 2;
-    app.plot_configs.mesh.surface_displacement = 1.0;
+    app.view.nav.sphere_zoom = 2.505;
+    app.view.plot_configs.mesh.surface_mode = 2;
+    app.view.plot_configs.mesh.surface_displacement = 1.0;
     let z = 2.0 * 100.5 / 200.0 - 1.0;
     assert_eq!(
         pick_surface(&app, &m, [0.0, 0.0099, z]),
@@ -108,8 +108,8 @@ fn regional_sphere_hovers_only_its_region() {
     let m = matrix(12, 8, grid, |x, y| ((x * 7 + y * 13) % 100) as f32);
     for mode in 0..4 {
         let mut app = app(0.0, 0.0);
-        app.plot_configs.mesh.sphere_mode = mode;
-        app.plot_configs.mesh.sphere_displacement = 0.3;
+        app.view.plot_configs.mesh.sphere_mode = mode;
+        app.view.plot_configs.mesh.sphere_displacement = 0.3;
         // Just south of the region the ray enters the globe and rises into
         // the region's latitudes below its surface: nothing drawn is hit.
         let camera = Camera3D::from_app(&app, rect());
@@ -143,7 +143,7 @@ fn mesh_hits_are_cached_until_pointer_view_or_data_change() {
         hit_cache::mesh_hit_key(&app, r, p + egui::vec2(1.0, 0.0)),
         key
     );
-    app.nav.sphere_rotation_y = 0.1;
+    app.view.nav.sphere_rotation_y = 0.1;
     let turned = hit_cache::mesh_hit_key(&app, r, p);
     assert_ne!(turned, key);
     app.layers.base.data.touch_matrix();

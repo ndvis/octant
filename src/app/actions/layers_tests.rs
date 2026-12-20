@@ -85,8 +85,8 @@ fn a_color_range_locks_the_base_layer_s_range() {
 fn export_opens_the_dialog_on_the_format_said() {
     let mut app = plotted_app();
     app.run_utterance("export as pdf");
-    assert!(app.show_export_modal);
-    assert_eq!(app.export_settings.format, ExportFormat::Pdf);
+    assert!(app.export.show_export_modal);
+    assert_eq!(app.export.export_settings.format, ExportFormat::Pdf);
 }
 
 #[test]
@@ -108,18 +108,21 @@ fn a_well_is_picked_by_its_name() {
         Arc::new(layout),
     );
     let mut app = OctantApp {
-        plate: Some(plate),
+        data: crate::app::state::DataContext {
+            plate: Some(plate),
+            ..Default::default()
+        },
         ..Default::default()
     };
     let outcomes = app.run_utterance("well B 2");
     assert_eq!(outcomes, vec![Ok(Done::WellPicked("B2".into()))]);
-    assert_eq!(app.plate.as_ref().and_then(|p| p.well), Some(1));
+    assert_eq!(app.data.plate.as_ref().and_then(|p| p.well), Some(1));
 }
 
 #[test]
 fn plot_plots_even_with_the_add_overlay_toggle_on() {
     let mut app = plotted_app();
-    app.layout.plot_as_overlay = true;
+    app.ui.layout.plot_as_overlay = true;
     let outcomes = app.run_utterance("plot sst");
     assert!(
         matches!(outcomes.last(), Some(Ok(Done::Plotted { .. }))),
@@ -132,7 +135,7 @@ fn plot_plots_even_with_the_add_overlay_toggle_on() {
 fn jpeg_is_said_either_way() {
     let mut app = plotted_app();
     app.run_utterance("export as jpeg");
-    assert_eq!(app.export_settings.format, ExportFormat::Jpeg);
+    assert_eq!(app.export.export_settings.format, ExportFormat::Jpeg);
 }
 
 /// An app browsing a plate of one well, `A/1`, whose fields are `fields`.
@@ -154,7 +157,10 @@ fn one_well_plate(fields: crate::app::state::plate::WellFields) -> OctantApp {
     );
     plate.set_well_fields("A/1", fields);
     OctantApp {
-        plate: Some(plate),
+        data: crate::app::state::DataContext {
+            plate: Some(plate),
+            ..Default::default()
+        },
         ..Default::default()
     }
 }
@@ -164,7 +170,7 @@ fn a_well_whose_read_failed_is_read_again_once() {
     use crate::app::state::plate::WellFields;
     let mut app = one_well_plate(WellFields::Failed);
     assert_eq!(app.run_utterance("well A1 field 1"), vec![], "read again");
-    let plate = app.plate.as_mut().expect("plate");
+    let plate = app.data.plate.as_mut().expect("plate");
     assert_eq!(plate.well_fields("A/1"), &WellFields::Loading);
     // Failing again, its toast says so: the command stops.
     plate.set_well_fields("A/1", WellFields::Failed);
@@ -209,7 +215,7 @@ fn a_field_waits_for_its_well_to_be_read() {
     let ready = WellFields::Ready(Arc::new(OmeWell {
         fields: vec![field],
     }));
-    if let Some(plate) = &mut app.plate {
+    if let Some(plate) = &mut app.data.plate {
         plate.set_well_fields("A/1", ready);
     }
     let outcomes = app.resume_commands();

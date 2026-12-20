@@ -13,7 +13,7 @@ fn create_test_app_with_volume() -> OctantApp {
         },
         ..Default::default()
     };
-    app.layout.show_hover_card = true;
+    app.ui.layout.show_hover_card = true;
     app.layers.base.color.range_min = 10.0;
     app.layers.base.color.range_max = 80.0;
     app.layers.base.data.volume = Some(VolumeData {

@@ -149,7 +149,7 @@ fn an_empty_step_outside_the_data_warns_once_per_run() {
         .expect("a one-dimensional block")
     };
     let (empty, full) = (block(vec![f32::NAN; 4]), block(vec![1.0, 2.0]));
-    let warned = |app: &OctantApp| app.toasts.items().iter().map(|t| t.count).sum::<u32>();
+    let warned = |app: &OctantApp| app.ui.toasts.items().iter().map(|t| t.count).sum::<u32>();
     app.playback.current_timestep = 0;
     app.notice_empty_block(&empty);
     assert_eq!(warned(&app), 1);
@@ -211,7 +211,7 @@ fn only_the_shown_steps_slab_decides_an_empty_step() {
         HashMap::new(),
     )
     .expect("a two-step block");
-    let warned = |app: &OctantApp| app.toasts.items().len();
+    let warned = |app: &OctantApp| app.ui.toasts.items().len();
     app.playback.current_timestep = 1;
     app.notice_empty_block(&block);
     assert_eq!(warned(&app), 0);

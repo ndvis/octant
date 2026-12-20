@@ -27,7 +27,7 @@ pub fn draw_canvas_axes(
     plot_rect: egui::Rect,
     canvas_plot_type: PlotType,
 ) {
-    if canvas_plot_type.is_3d() || !app.layout.show_axes {
+    if canvas_plot_type.is_3d() || !app.ui.layout.show_axes {
         return;
     }
     // In a display other than lon/lat the graticule's labels replace the axes.
@@ -68,7 +68,7 @@ pub fn draw_canvas_axes(
         y_down,
         x_cells,
         y_cells,
-        style: app.layout.axis_style,
+        style: app.ui.layout.axis_style,
     };
 
     draw_plot_axes(ui, canvas_rect, plot_rect, &options);
@@ -92,8 +92,8 @@ fn resolve_line_plot_axis_info(app: &OctantApp, matrix: &MatrixData) -> AxisTupl
         })
         .unwrap_or_else(|| tr(HoverKey::DataValue).to_string());
 
-    let target_dim_idx = app.get_spatial_dim_index(app.plot_configs.line.profile_dim_idx);
-    let fallback_dim_name = match app.plot_configs.line.profile_dim_idx {
+    let target_dim_idx = app.get_spatial_dim_index(app.view.plot_configs.line.profile_dim_idx);
+    let fallback_dim_name = match app.view.plot_configs.line.profile_dim_idx {
         2 => "z",
         1 => "y",
         _ => "x",
@@ -114,7 +114,7 @@ fn resolve_line_plot_axis_info(app: &OctantApp, matrix: &MatrixData) -> AxisTupl
 
 /// The number of samples along a line plot's x axis.
 fn line_profile_len(app: &OctantApp, matrix: &MatrixData) -> usize {
-    match app.plot_configs.line.profile_dim_idx {
+    match app.view.plot_configs.line.profile_dim_idx {
         2 => app
             .layers
             .base

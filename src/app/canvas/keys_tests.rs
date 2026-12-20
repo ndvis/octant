@@ -32,10 +32,10 @@ const NONE: Modifiers = Modifiers::NONE;
 fn arrows_pan_the_heatmap_as_a_drag_would() {
     let mut app = OctantApp::default();
     press(&mut app, PlotType::Heatmap, &[(Key::ArrowRight, NONE)]);
-    let mut dragged = OctantApp::default().nav;
+    let mut dragged = OctantApp::default().view.nav;
     controller_for(PlotType::Heatmap).handle_pan(&mut dragged, vec2(-40.0, 0.0), CANVAS);
-    assert_eq!(app.nav.heatmap_pan, dragged.heatmap_pan);
-    assert!(app.nav.heatmap_pan.x < 0.0, "the view moves right");
+    assert_eq!(app.view.nav.heatmap_pan, dragged.heatmap_pan);
+    assert!(app.view.nav.heatmap_pan.x < 0.0, "the view moves right");
 
     let mut fast = OctantApp::default();
     press(
@@ -44,7 +44,7 @@ fn arrows_pan_the_heatmap_as_a_drag_would() {
         &[(Key::ArrowRight, Modifiers::SHIFT)],
     );
     assert!(
-        fast.nav.heatmap_pan.x < app.nav.heatmap_pan.x * 2.0,
+        fast.view.nav.heatmap_pan.x < app.view.nav.heatmap_pan.x * 2.0,
         "Shift pans further"
     );
 }
@@ -52,35 +52,35 @@ fn arrows_pan_the_heatmap_as_a_drag_would() {
 #[test]
 fn plus_and_minus_zoom_and_zero_resets() {
     let mut app = OctantApp::default();
-    let start = app.nav.heatmap_zoom;
+    let start = app.view.nav.heatmap_zoom;
     press(
         &mut app,
         PlotType::Heatmap,
         &[(Key::Plus, Modifiers::SHIFT)],
     );
-    assert!(app.nav.heatmap_zoom > start);
+    assert!(app.view.nav.heatmap_zoom > start);
     press(
         &mut app,
         PlotType::Heatmap,
         &[(Key::Minus, NONE), (Key::Minus, NONE)],
     );
-    assert!(app.nav.heatmap_zoom < start);
+    assert!(app.view.nav.heatmap_zoom < start);
     press(
         &mut app,
         PlotType::Heatmap,
         &[(Key::ArrowUp, NONE), (Key::Num0, NONE)],
     );
-    assert_eq!(app.nav.heatmap_zoom, start);
-    assert_eq!(app.nav.heatmap_pan, Vec2::ZERO);
+    assert_eq!(app.view.nav.heatmap_zoom, start);
+    assert_eq!(app.view.nav.heatmap_pan, Vec2::ZERO);
 }
 
 #[test]
 fn arrows_orbit_3d_plots_and_shift_pans_them() {
-    let start = OctantApp::default().nav;
+    let start = OctantApp::default().view.nav;
     let mut app = OctantApp::default();
     press(&mut app, PlotType::Surface, &[(Key::ArrowLeft, NONE)]);
-    assert_ne!(app.nav.sphere_rotation_y, start.sphere_rotation_y);
-    assert_eq!(app.nav.orbit_target, start.orbit_target);
+    assert_ne!(app.view.nav.sphere_rotation_y, start.sphere_rotation_y);
+    assert_eq!(app.view.nav.orbit_target, start.orbit_target);
 
     let mut panned = OctantApp::default();
     press(
@@ -88,8 +88,8 @@ fn arrows_orbit_3d_plots_and_shift_pans_them() {
         PlotType::Surface,
         &[(Key::ArrowLeft, Modifiers::SHIFT)],
     );
-    assert_eq!(panned.nav.sphere_rotation_y, start.sphere_rotation_y);
-    assert_ne!(panned.nav.orbit_target, start.orbit_target);
+    assert_eq!(panned.view.nav.sphere_rotation_y, start.sphere_rotation_y);
+    assert_ne!(panned.view.nav.orbit_target, start.orbit_target);
 }
 
 #[test]
@@ -106,18 +106,16 @@ fn the_probe_takes_the_arrows_until_escape() {
     h.key(Key::Escape, NONE, &mut run);
     assert_eq!(probe::position(&h.ctx), None);
     drop(run);
-    assert_eq!(app.nav.heatmap_pan, Vec2::ZERO, "the view stayed put");
+    assert_eq!(app.view.nav.heatmap_pan, Vec2::ZERO, "the view stayed put");
 }
 
 #[test]
 fn arrows_move_the_crop_box_and_shift_resizes_it() {
-    let mut app = OctantApp {
-        show_crop_overlay: true,
-        ..Default::default()
-    };
-    let start = app.roi_crop_box;
+    let mut app = OctantApp::default();
+    app.export.show_crop_overlay = true;
+    let start = app.export.roi_crop_box;
     press(&mut app, PlotType::Heatmap, &[(Key::ArrowRight, NONE)]);
-    let moved = app.roi_crop_box;
+    let moved = app.export.roi_crop_box;
     assert!(moved.u_min > start.u_min);
     assert!((moved.u_max - moved.u_min - (start.u_max - start.u_min)).abs() < 1e-5);
     press(
@@ -125,9 +123,9 @@ fn arrows_move_the_crop_box_and_shift_resizes_it() {
         PlotType::Heatmap,
         &[(Key::ArrowRight, Modifiers::SHIFT)],
     );
-    assert_eq!(app.roi_crop_box.u_min, moved.u_min);
-    assert!(app.roi_crop_box.u_max > moved.u_max);
-    assert_eq!(app.nav.heatmap_pan, Vec2::ZERO);
+    assert_eq!(app.export.roi_crop_box.u_min, moved.u_min);
+    assert!(app.export.roi_crop_box.u_max > moved.u_max);
+    assert_eq!(app.view.nav.heatmap_pan, Vec2::ZERO);
 }
 
 #[test]
@@ -147,5 +145,5 @@ fn keys_stay_with_another_focused_widget() {
     h.settle(1, &mut run);
     h.ctx.memory_mut(|m| m.request_focus(field));
     h.key(Key::ArrowRight, NONE, &mut run);
-    assert_eq!(app.nav.heatmap_pan, Vec2::ZERO);
+    assert_eq!(app.view.nav.heatmap_pan, Vec2::ZERO);
 }

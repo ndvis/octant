@@ -70,7 +70,7 @@ pub fn draw_scale_bar(
     plot_rect: egui::Rect,
     plot_type: PlotType,
 ) {
-    if !app.layout.show_scale_bar || plot_type != PlotType::Heatmap {
+    if !app.ui.layout.show_scale_bar || plot_type != PlotType::Heatmap {
         return;
     }
     let Some(meters_per_px) = meters_per_pixel(app) else {

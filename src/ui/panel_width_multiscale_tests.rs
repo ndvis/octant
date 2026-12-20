@@ -21,8 +21,8 @@ fn plotted_pyramid() -> OctantApp {
     app.selected.level = LevelChoice::Pinned(1);
     app.plot_selection();
     poll_until(&mut app, |app| app.layers.base.data.matrix.is_some());
-    app.layout.show_settings_panel = true;
-    app.layout.show_variable_controls = true;
+    app.ui.layout.show_settings_panel = true;
+    app.ui.layout.show_variable_controls = true;
     app
 }
 

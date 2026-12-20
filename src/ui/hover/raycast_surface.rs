@@ -16,7 +16,7 @@ pub fn height_scale(app: &OctantApp, sphere: bool) -> HeightScale {
         cmin: base.color.range_min,
         cmax: base.color.range_max,
         composite: base.composite.enabled,
-        flip: app.plot_configs.mesh.heights(sphere).2,
+        flip: app.view.plot_configs.mesh.heights(sphere).2,
     }
 }
 
@@ -42,7 +42,7 @@ impl<'a> SurfaceField<'a> {
     pub fn new(app: &'a OctantApp, matrix: &'a MatrixData) -> Self {
         let (w, h) = (matrix.width.max(1) as f32, matrix.height.max(1) as f32);
         let healpix = matrix.grid.is_healpix();
-        let (scale, mesh) = (height_scale(app, false), &app.plot_configs.mesh);
+        let (scale, mesh) = (height_scale(app, false), &app.view.plot_configs.mesh);
         let (mode, disp) = (mesh.surface_mode, mesh.surface_displacement);
         Self {
             layer: &app.layers.base,
@@ -51,7 +51,7 @@ impl<'a> SurfaceField<'a> {
             mode,
             disp,
             aspect: if healpix { 2.0 } else { (w / h).max(0.1) },
-            slice: app.plot_configs.slice,
+            slice: app.view.plot_configs.slice,
             relief: crate::plots::slice::has_relief(&scale, false, mode, disp),
         }
     }

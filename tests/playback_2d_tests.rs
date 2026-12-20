@@ -20,7 +20,7 @@ fn app_with(plot: PlotType) -> OctantApp {
     app.selected.store_kind = StoreKind::ProceduralVolume4D;
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
-    app.layout.show_hero = false;
+    app.ui.layout.show_hero = false;
     app.selected.plot_type = plot;
     app
 }
@@ -77,7 +77,8 @@ fn sphere_playback_shows_every_step() {
 fn play_past_window(plot: PlotType, cache_blocks: usize) {
     let mut app = app_with(plot);
     // Room for `cache_blocks` per-step slabs (each 32^3 f32 values).
-    app.block_cache
+    app.data
+        .block_cache
         .set_max_bytes(cache_blocks * N * N * N * 4 + 1024);
     let z = app.selected.dim_config[1].index;
     app.selected.dim_config[0].range = (0, 3);

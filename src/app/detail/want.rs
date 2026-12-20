@@ -101,14 +101,6 @@ impl OctantApp {
         max_zoom_over(factor.unwrap_or(1.0))
     }
 
-    /// Whether `layer`'s tile fetch was lost (aborted: neither pending nor
-    /// cached).
-    pub(super) fn fetch_lost(&self, layer: &crate::app::layers::Layer) -> bool {
-        layer.data.detail.pending.as_ref().is_some_and(|p| {
-            !self.block_prefetcher.is_pending(&p.key) && !self.block_cache.contains(&p.key)
-        })
-    }
-
     /// The plot a tile belongs to, when the base layer can have one: a
     /// heatmap or sphere at rest reading a level of a multiscale variable
     /// chosen by Auto, on a regular grid.
@@ -125,7 +117,7 @@ impl OctantApp {
             }
             _ => false,
         };
-        let spinning = plot_type == PlotType::Sphere && self.nav.sphere_auto_rotate;
+        let spinning = plot_type == PlotType::Sphere && self.view.nav.sphere_auto_rotate;
         let readable = matches!(plot_type, PlotType::Heatmap | PlotType::Sphere)
             && regular
             && !self.playback.is_playing
@@ -136,7 +128,7 @@ impl OctantApp {
         readable.then(|| {
             let h = plot_hash(
                 plotted,
-                self.coordinates_revision,
+                self.data.coordinates_revision,
                 step,
                 &base.data.flipped_dims,
                 styled(base),
@@ -154,7 +146,7 @@ impl OctantApp {
     /// base layer can have no tile) and a pending fetch that was lost (an
     /// abort); whether one was lost.
     pub(super) fn drop_stale_detail(&mut self, context: Option<u64>) -> bool {
-        let lost = self.fetch_lost(&self.layers.base);
+        let lost = self.data.fetch_lost(&self.layers.base);
         let state = &mut self.layers.base.data.detail;
         let Some(context) = context else {
             state.clear();
@@ -240,4 +232,14 @@ pub(crate) fn plot_hash(
         composite.hash_into(&mut h);
     }
     h.finish()
+}
+
+impl crate::app::DataContext {
+    /// Whether `layer`'s tile fetch was lost (aborted: neither pending nor
+    /// cached).
+    pub(super) fn fetch_lost(&self, layer: &crate::app::layers::Layer) -> bool {
+        layer.data.detail.pending.as_ref().is_some_and(|p| {
+            !self.block_prefetcher.is_pending(&p.key) && !self.block_cache.contains(&p.key)
+        })
+    }
 }

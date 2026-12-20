@@ -35,10 +35,10 @@ pub fn render_canvas(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
     app.sync_points_pipeline(&ctx);
     app.record_canvas_size(canvas_rect.size() * ctx.pixels_per_point());
     let max_zoom = app.heatmap_max_zoom();
-    app.nav.limit_heatmap_zoom(max_zoom);
+    app.view.nav.limit_heatmap_zoom(max_zoom);
 
     // Check screenshot / export requests requiring the canvas rect
-    if let Some(ref mut req) = app.pending_export
+    if let Some(ref mut req) = app.export.pending_export
         && req.canvas_rect_in_points == egui::Rect::NOTHING
     {
         req.canvas_rect_in_points = canvas_rect;
@@ -94,7 +94,7 @@ pub fn render_canvas(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
         uniforms = compute_viewport_uniforms(app, canvas_rect, canvas_plot_type);
     }
     if canvas_plot_type == crate::plots::PlotType::Heatmap {
-        app.nav.visible_uv = crate::data::ViewportResampler::compute_visible_data_bounds(
+        app.view.nav.visible_uv = crate::data::ViewportResampler::compute_visible_data_bounds(
             uniforms.gpu_pan,
             uniforms.gpu_zoom,
             uniforms.gpu_aspect_scale,
@@ -127,7 +127,7 @@ pub fn render_canvas(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
     crate::ui::compass::draw_compass(app, ui, &response, canvas_rect, canvas_plot_type);
 
     // Render high-performance Hover Pixel Info Tooltip & Canvas Reticle (suppressed during export capture)
-    if app.pending_export.is_none() {
+    if !app.export.capturing() {
         // Not over the slicer's handles or compass, which the card would cover.
         if !crate::ui::slice_gizmo::is_hovered(ui, &response)
             && !crate::ui::compass::is_hovered(app, ui, &response, canvas_rect, canvas_plot_type)

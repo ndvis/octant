@@ -112,7 +112,7 @@ fn the_picker_edits_its_target_overlay_until_it_is_removed() {
     let id = app.add_overlay(index_of(&meta, "sst")).expect("overlay");
     let set1 = registry::find("colorbrewer:Set1").unwrap_or(0);
 
-    app.colormaps.target = Some(id);
+    app.ui.colormaps.target = Some(id);
     assert_eq!(app.picker_layer(), id);
     let style = app.picker_style_mut().expect("picked layer");
     style.colormap = set1;
@@ -125,7 +125,7 @@ fn the_picker_edits_its_target_overlay_until_it_is_removed() {
     assert_ne!(app.layers.base.color.colormap, set1);
     assert!(!app.layers.base.color.reversed);
 
-    app.preview_colormap = Some(registry::default_id());
+    app.ui.preview_colormap = Some(registry::default_id());
     let overlay = app.layers.get(id).expect("overlay");
     assert_eq!(
         app.layer_colormap(overlay),
@@ -136,7 +136,7 @@ fn the_picker_edits_its_target_overlay_until_it_is_removed() {
 
     app.remove_overlay(id);
     assert!(app.layers.overlays().is_empty());
-    assert_eq!(app.colormaps.target, None);
+    assert_eq!(app.ui.colormaps.target, None);
     assert_eq!(app.picker_layer(), LayerId::BASE);
 }
 

@@ -18,7 +18,7 @@ impl OctantApp {
         if canvas_plot_type == PlotType::Heatmap {
             return;
         }
-        let Some(renderer) = self.coastline_3d_renderer.as_ref().map(Arc::clone) else {
+        let Some(renderer) = self.geo.coastline_3d_renderer.as_ref().map(Arc::clone) else {
             return;
         };
         let sphere = canvas_plot_type == PlotType::Sphere;
@@ -56,7 +56,7 @@ impl OctantApp {
             crate::plots::common::compute_aspect_ratio(&plot_rect),
         );
         let (lon_bounds, lat_bounds) = self.coastline_bounds_3d(sphere, &mesh_params);
-        let line_color = self.coastline_color.unwrap_or_else(|| {
+        let line_color = self.geo.coastline_color.unwrap_or_else(|| {
             if ui.visuals().dark_mode {
                 [1.0, 1.0, 1.0, 0.75]
             } else {
@@ -66,13 +66,17 @@ impl OctantApp {
         crate::plots::Coastline3DParams {
             camera: mesh_params.camera,
             // Cut with the plot only when the user asks.
-            slice: self.plot_configs.slice.for_coastlines(mesh_params.slice),
+            slice: self
+                .view
+                .plot_configs
+                .slice
+                .for_coastlines(mesh_params.slice),
             displacement_strength: mesh_params.displacement_strength,
             plot_kind: u32::from(sphere),
             plot_mode: mesh_params.mode,
-            line_width: self.coastline_line_width,
+            line_width: self.geo.coastline_line_width,
             coord_mode: mesh_params.coord_mode,
-            crop_to_domain: if self.coastline_crop_to_data_domain {
+            crop_to_domain: if self.geo.coastline_crop_to_data_domain {
                 1
             } else {
                 0

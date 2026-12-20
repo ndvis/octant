@@ -27,7 +27,7 @@ fn the_gallery_keeps_focus_until_escape_closes_it() {
     let mut app = OctantApp::default();
     let mut h = Harness::new(SCREEN);
     h.settle(1, &mut run(&mut app));
-    app.layout.show_gallery_window = true;
+    app.ui.layout.show_gallery_window = true;
     h.settle(2, &mut run(&mut app));
     assert!(in_dialog(&h), "the search field takes focus");
     // Past the last widget egui holds no focus for one Tab, then wraps.
@@ -40,7 +40,7 @@ fn the_gallery_keeps_focus_until_escape_closes_it() {
     }
     assert!(inside > 30, "Tab wraps back into the dialog");
     h.key(Key::Escape, Modifiers::NONE, &mut run(&mut app));
-    assert!(!app.layout.show_gallery_window);
+    assert!(!app.ui.layout.show_gallery_window);
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn down_from_the_search_field_walks_the_cards_and_up_returns() {
     let mut app = OctantApp::default();
     let mut h = Harness::new(SCREEN);
     h.settle(1, &mut run(&mut app));
-    app.layout.show_gallery_window = true;
+    app.ui.layout.show_gallery_window = true;
     h.settle(2, &mut run(&mut app));
     let search = focus::last(&h.ctx).expect("the search field has focus");
     let mut press = |key| {
@@ -78,7 +78,7 @@ fn cards_stay_inside_the_dialog_in_rows() {
     let mut app = OctantApp::default();
     let mut h = Harness::new(SCREEN);
     h.settle(1, &mut run(&mut app));
-    app.layout.show_gallery_window = true;
+    app.ui.layout.show_gallery_window = true;
     h.settle(2, &mut run(&mut app));
     let content = focus::last(&h.ctx)
         .expect("the search field has focus")

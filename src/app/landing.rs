@@ -13,11 +13,13 @@ impl OctantApp {
     /// Whether the landing screen fills the canvas: asked for, or nothing
     /// is plotted yet.
     pub fn hero_shown(&self) -> bool {
-        self.layout.show_hero || !self.has_plot()
+        self.ui.layout.show_hero || !self.has_plot()
     }
+}
 
+impl crate::app::state::UiLayoutState {
     /// Shows the landing screen, or the plot again.
     pub fn toggle_hero(&mut self) {
-        self.layout.show_hero = !self.layout.show_hero;
+        self.show_hero = !self.show_hero;
     }
 }

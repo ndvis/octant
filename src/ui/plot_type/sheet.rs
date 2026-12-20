@@ -40,7 +40,7 @@ fn plot_type_picker_sheet() {
     theme_sheet("plot_type_picker.png", SIZE, PPP, |ctx| {
         backdrop(ctx);
         let mut app = plotted(PlotType::Heatmap);
-        app.layout.show_plot_picker = true;
+        app.ui.layout.show_plot_picker = true;
         show_plot_type_picker(&mut app, ctx);
     });
 }

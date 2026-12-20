@@ -17,7 +17,7 @@ pub(super) fn show_list(
     search_id: egui::Id,
     jump: Option<SearchJump>,
 ) {
-    if app.is_loading {
+    if app.data.is_loading {
         show_loading(ui);
         return;
     }
@@ -78,14 +78,15 @@ fn show_tree(
 ) -> Option<(usize, LevelChoice)> {
     let metadata = app.selected.metadata.as_ref()?;
     let tree = app
+        .ui
         .cached_variable_tree
         .get_or_insert_with(|| metadata.build_variable_tree());
-    let query = app.layout.variable_search.trim();
+    let query = app.ui.layout.variable_search.trim();
     let search_active = !query.is_empty();
     let root = if search_active {
         let generation = app.selected.metadata_generation;
         search::filtered(
-            &mut app.cached_search,
+            &mut app.ui.cached_search,
             generation,
             query,
             tree,
@@ -93,7 +94,7 @@ fn show_tree(
         )
     } else {
         // Don't keep a filtered copy of the tree around while not searching.
-        app.cached_search = None;
+        app.ui.cached_search = None;
         Some(&*tree)
     };
 
@@ -132,7 +133,7 @@ pub(crate) fn apply_selection(app: &mut OctantApp, idx: usize, level: LevelChoic
             .is_some_and(|v| v.multiscale.is_some());
     app.selected.level = level;
     if other_level {
-        app.show_panel(Panel::Dimensions, true);
+        app.ui.layout.show_panel(Panel::Dimensions, true);
         return;
     }
     app.selected.variable_idx = idx;
@@ -145,6 +146,6 @@ pub(crate) fn apply_selection(app: &mut OctantApp, idx: usize, level: LevelChoic
         .and_then(|meta| meta.variables.get(idx).cloned());
     if let Some(var_info) = var_info {
         crate::app::dimension_defaults::init_variable_dimension_defaults(app, &var_info);
-        app.show_panel(Panel::Dimensions, true);
+        app.ui.layout.show_panel(Panel::Dimensions, true);
     }
 }

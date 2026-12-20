@@ -35,14 +35,14 @@ pub struct SphereField<'a> {
 
 impl<'a> SphereField<'a> {
     pub fn new(app: &'a OctantApp, matrix: &'a MatrixData) -> Self {
-        let (scale, mesh) = (height_scale(app, true), &app.plot_configs.mesh);
+        let (scale, mesh) = (height_scale(app, true), &app.view.plot_configs.mesh);
         Self {
             layer: &app.layers.base,
             matrix,
             scale,
             mode: mesh.sphere_mode,
             disp: mesh.sphere_displacement,
-            slice: app.plot_configs.slice,
+            slice: app.view.plot_configs.slice,
             relief: has_relief(&scale, true, mesh.sphere_mode, mesh.sphere_displacement),
             tiles: app.sphere_tiles_drawn(),
             reprojection: app.sphere_reprojection(),

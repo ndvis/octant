@@ -15,8 +15,8 @@ pub fn show_chrome(app: &mut OctantApp, ui: &mut egui::Ui, plot_shown: bool) -> 
     let ctx = ui.ctx().clone();
     // The bars consume space from the remaining area.
     crate::ui::top_bar::show_top_bar(app, ui);
-    if app.voice.is_open() {
-        crate::ui::voice_bar::show_voice_bar(&mut app.voice, ui);
+    if app.ui.voice.is_open() {
+        crate::ui::voice_bar::show_voice_bar(&mut app.ui.voice, ui);
     } else if plot_shown && app.has_animated_dimension() {
         crate::ui::bottom_bar::show_bottom_bar(app, ui);
     }
@@ -57,7 +57,7 @@ pub(crate) fn show_floating_panels(
 /// Focus enters each panel opened since the last call (when keys move
 /// it) and returns to what opened each one closed, in order.
 pub(crate) fn follow_panel_focus(app: &mut OctantApp, ctx: &egui::Context) {
-    for (panel, open) in std::mem::take(&mut app.layout.panel_focus) {
+    for (panel, open) in std::mem::take(&mut app.ui.layout.panel_focus) {
         if !open {
             windows::return_to_opener(ctx, panel.area_id());
             continue;
@@ -72,7 +72,7 @@ pub(crate) fn follow_panel_focus(app: &mut OctantApp, ctx: &egui::Context) {
 /// Takes keyboard focus to `panel`: opens it (focus entering it), moves
 /// focus into it when it is open, and closes it when focus already is.
 pub(crate) fn go_to_panel(app: &mut OctantApp, ctx: &egui::Context, panel: Panel) {
-    if !app.layout.panel_shown(panel) {
+    if !app.ui.layout.panel_shown(panel) {
         return app.set_panel_open(panel, true);
     }
     if focus::in_area(ctx, panel.area_id()) {

@@ -16,7 +16,7 @@ use crate::ui::brand::Wordmark;
 /// Render the clean, centered Hero Landing page.
 pub fn show_hero_landing(app: &mut OctantApp, ui: &mut egui::Ui) {
     let now = Instant::now();
-    let (filled, extra_rot, extra_scale) = app.layout.hero_state.update_animation(now);
+    let (filled, extra_rot, extra_scale) = app.ui.layout.hero_state.update_animation(now);
 
     // Keep animating smoothly at 60 FPS while wandering or loading.
     ui.ctx().request_repaint_after(Duration::from_millis(16));
@@ -73,7 +73,10 @@ pub fn show_hero_landing(app: &mut OctantApp, ui: &mut egui::Ui) {
                     .on_hover_text(tr(DatasetKey::HopOctantHover))
                     .clicked()
                 {
-                    app.layout.hero_state.start_hop(Duration::from_millis(350));
+                    app.ui
+                        .layout
+                        .hero_state
+                        .start_hop(Duration::from_millis(350));
                     wants_focus = true;
                 }
 
@@ -95,9 +98,9 @@ pub fn show_hero_landing(app: &mut OctantApp, ui: &mut egui::Ui) {
                 ui.add_space(space(gap::INTAKE_CHIPS));
                 sample_slash_chips_row(ui, app);
 
-                let source = app.layout.hero_state.source_label.as_str();
+                let source = app.ui.layout.hero_state.source_label.as_str();
                 let mut buf = [0u8; 1024];
-                if app.is_loading || app.layout.hero_state.loading {
+                if app.data.is_loading || app.ui.layout.hero_state.loading {
                     let label = if !source.is_empty() {
                         fill(&mut buf, tr(DatasetKey::HeroLoadingSource), &[&source])
                     } else {
@@ -111,7 +114,7 @@ pub fn show_hero_landing(app: &mut OctantApp, ui: &mut egui::Ui) {
                         label,
                         ui.visuals().text_color(),
                     );
-                } else if app.layout.hero_state.loaded && !source.is_empty() {
+                } else if app.ui.layout.hero_state.loaded && !source.is_empty() {
                     let label = fill(&mut buf, tr(DatasetKey::HeroLoaded), &[&source]);
                     ui.add_space(space(gap::CHIPS_STATUS));
                     render_status_pill(

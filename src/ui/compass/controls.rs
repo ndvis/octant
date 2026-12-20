@@ -113,7 +113,7 @@ pub(super) fn show_controls(
     if !frame.state.interactive && frame.turning {
         ui.data_mut(|d| d.insert_temp(turning_id(), TurnState::default()));
     }
-    if app.pending_export.is_some() {
+    if app.export.capturing() {
         return;
     }
     if frame.state.interactive || frame.hovered_dial {
@@ -180,14 +180,14 @@ fn apply_corner_actions(
 ) {
     let held = grip.dragged() || grip.is_pointer_button_down_on();
     let action = drag_grip::action(grip);
-    app.layout.compass_pos = drag_grip::apply(
-        app.layout.compass_pos,
+    app.ui.layout.compass_pos = drag_grip::apply(
+        app.ui.layout.compass_pos,
         action,
         frame.dial.center(),
         canvas_rect,
     );
     if hide.clicked() {
-        *app.layout.compass_shown_mut(frame.plot_type) = false;
+        *app.ui.layout.compass_shown_mut(frame.plot_type) = false;
         ui.data_mut(|d| {
             d.insert_temp(dragging_id(), false);
             d.insert_temp(turning_id(), TurnState::default());
@@ -212,12 +212,12 @@ fn handle_dial_turn(
         ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
         if let Some(angle) = pointer.and_then(|p| pointer_angle(p, center)) {
             if let Some(prev) = turn.last_angle {
-                app.nav.sphere_rotation_y -= wrap_pi(angle - prev);
+                app.view.nav.sphere_rotation_y -= wrap_pi(angle - prev);
             }
             turn.last_angle = Some(angle);
         }
-        app.nav.sphere_auto_rotate = false;
-        app.nav.view_interacting = true;
+        app.view.nav.sphere_auto_rotate = false;
+        app.view.nav.view_interacting = true;
     } else if held {
         ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
         if turn.last_angle.is_none() {
@@ -225,8 +225,8 @@ fn handle_dial_turn(
         }
     } else {
         if dial_resp.clicked() {
-            app.nav.sphere_rotation_y = 0.0;
-            app.nav.sphere_auto_rotate = false;
+            app.view.nav.sphere_rotation_y = 0.0;
+            app.view.nav.sphere_auto_rotate = false;
         } else if hovered_dial {
             ui.ctx().set_cursor_icon(CursorIcon::Grab);
         }

@@ -26,7 +26,7 @@ impl OctantApp {
     /// Brings the layers' reprojections in line with what they plot: the
     /// base layer's (`poll_base_reprojection`), shared by the overlays on its grid.
     pub(crate) fn poll_reprojection(&mut self, ctx: &egui::Context, plot_type: PlotType) {
-        self.poll_custom_projection();
+        self.geo.poll_custom_projection();
         self.poll_base_reprojection(ctx, plot_type);
         self.sync_overlay_reprojections();
     }
@@ -66,7 +66,11 @@ impl OctantApp {
     /// lon/lat grid under a preset display, with known cell edges.
     pub(crate) fn wanted_reprojection(&self, plot_type: PlotType) -> Option<ReprojectionKey> {
         let (proj4, geographic) = self.display_source(plot_type)?;
-        if !self.display_projection.reprojects(plot_type, geographic) {
+        if !self
+            .geo
+            .display_projection
+            .reprojects(plot_type, geographic)
+        {
             return None;
         }
         let (x0, x1) = self.plotted_cell_edges(self.get_spatial_dim_index(0))?;
@@ -82,7 +86,7 @@ impl OctantApp {
         let degrees = !geographic || super::display::in_degrees(edges);
         let display = match plot_type {
             PlotType::Sphere => None,
-            _ => self.display_proj4(),
+            _ => self.geo.display_proj4(),
         };
         (spans && finite && degrees).then_some(ReprojectionKey {
             proj4,
@@ -117,11 +121,11 @@ impl OctantApp {
         let Some(matrix) = data.matrix.as_ref().filter(|_| sphere) else {
             return;
         };
-        if self.coastline_3d_renderer.is_some() {
+        if self.geo.coastline_3d_renderer.is_some() {
             let mesh = data.mesh.as_ref().map_or(matrix, |g| &g.matrix);
             let reprojection = drawn_reprojection(&self.layers.base.data);
-            let coast = coastline_for(rs, self.coastline_current_lod, mesh, reprojection);
-            self.coastline_3d_renderer = Some(Arc::new(coast));
+            let coast = coastline_for(rs, self.geo.coastline_current_lod, mesh, reprojection);
+            self.geo.coastline_3d_renderer = Some(Arc::new(coast));
         }
     }
 }

@@ -12,7 +12,7 @@ use crate::app::test_support::{memory_app, poll_until, pyramid_app, selection_of
 /// The pyramid's `0/t2m` plotted at `level` on a `px` canvas.
 fn plotted_pyramid(level: LevelChoice, px: u32) -> OctantApp {
     let (mut app, meta) = pyramid_app();
-    app.layout.canvas_px = [px, px];
+    app.ui.layout.canvas_px = [px, px];
     app.selected = selection_of(&mut app, &meta, "0/t2m");
     app.selected.level = level;
     app.plot_selection();

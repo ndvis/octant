@@ -9,26 +9,9 @@ use crate::ui::toast::{Notice, Severity};
 impl OctantApp {
     /// Encodes the pending export once its screenshot has arrived.
     pub(crate) fn process_pending_export(&mut self) {
-        let Some(req) = self.pending_export.take() else {
+        let Some((req, image)) = self.export.take_captured() else {
             return;
         };
-
-        if req.canvas_rect_in_points == egui::Rect::NOTHING {
-            self.pending_export = Some(req);
-            return;
-        }
-
-        let screenshot = req
-            .screenshot
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .take();
-        let Some(image) = screenshot else {
-            self.pending_export = Some(req);
-            return;
-        };
-
-        self.export_flash_timer = Some(web_time::Instant::now());
         let (cropped_rgba, final_w, final_h) = crate::export::request_pixels(&req, &image);
 
         let var_name = self

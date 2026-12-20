@@ -25,21 +25,33 @@ pub fn render_search_and_filters(
     };
     let all = all_entries(gallery).count();
     chips(ui, spacing, tr(DatasetKey::GalleryCategory), |ui, buf| {
-        chip(ui, buf, &mut app.layout.gallery_domain, None, all);
+        chip(ui, buf, &mut app.ui.layout.gallery_domain, None, all);
         for domain in Domain::ALL {
             let count = all_entries(gallery).filter(|e| e.domain == domain).count();
             if count > 0 {
-                chip(ui, buf, &mut app.layout.gallery_domain, Some(domain), count);
+                chip(
+                    ui,
+                    buf,
+                    &mut app.ui.layout.gallery_domain,
+                    Some(domain),
+                    count,
+                );
             }
         }
     });
     chips(ui, spacing, tr(DatasetKey::FormatLabel), |ui, buf| {
-        chip(ui, buf, &mut app.layout.gallery_format, None, all);
+        chip(ui, buf, &mut app.ui.layout.gallery_format, None, all);
         // Procedural entries are a domain of their own.
         for format in Format::ALL.into_iter().filter(|&f| f != Format::Procedural) {
             let count = all_entries(gallery).filter(|e| e.format == format).count();
             if count > 0 {
-                chip(ui, buf, &mut app.layout.gallery_format, Some(format), count);
+                chip(
+                    ui,
+                    buf,
+                    &mut app.ui.layout.gallery_format,
+                    Some(format),
+                    count,
+                );
             }
         }
     });
@@ -107,7 +119,7 @@ impl Chip for Domain {
 /// The gallery's search field, focused once the gallery `opened`.
 fn search_field(app: &mut OctantApp, ui: &mut egui::Ui, opened: bool) -> Above {
     let search = ui.search_field_response(
-        &mut app.layout.gallery_search_query,
+        &mut app.ui.layout.gallery_search_query,
         tr(DatasetKey::GallerySearchHint),
         None,
     );

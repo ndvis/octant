@@ -31,7 +31,7 @@ const MIN_SLIDERS_HEIGHT: f32 = 120.0;
 
 /// Docked after the Variables and Settings panels (`panel_layout`), or where its grip dragged it.
 pub fn show_variable_controls(app: &mut OctantApp, ctx: &egui::Context, canvas_rect: egui::Rect) {
-    if !app.layout.show_variable_controls || app.selected.metadata.is_none() {
+    if !app.ui.layout.show_variable_controls || app.selected.metadata.is_none() {
         return;
     }
 
@@ -183,7 +183,7 @@ fn header_row(
 fn plot_row(app: &mut OctantApp, ui: &mut egui::Ui) -> Option<egui::Response> {
     let unavailable = app.overlay_unavailable_for(app.selected.variable_idx);
     if unavailable.is_some() {
-        app.layout.plot_as_overlay = false;
+        app.ui.layout.plot_as_overlay = false;
     }
     let plot_icon = crate::ui::plot_type::plot_type_icon(app.selected.plot_type);
     let (plot_text, overlay_text) = (tr(VariablesKey::PlotData), tr(VariablesKey::AddOverlay));
@@ -199,7 +199,7 @@ fn plot_row(app: &mut OctantApp, ui: &mut egui::Ui) -> Option<egui::Response> {
     let mut plot = None;
     flow_row::right_aligned(ui, &widths, |ui, item| {
         if item == 0 {
-            let hover = if app.layout.plot_as_overlay {
+            let hover = if app.ui.layout.plot_as_overlay {
                 tr(VariablesKey::PlotDataOverlayHover)
             } else {
                 tr(VariablesKey::PlotDataHover)
@@ -211,13 +211,13 @@ fn plot_row(app: &mut OctantApp, ui: &mut egui::Ui) -> Option<egui::Response> {
             }));
             return;
         }
-        let response = ui.add_enabled(unavailable.is_none(), toggle(app.layout.plot_as_overlay));
+        let response = ui.add_enabled(unavailable.is_none(), toggle(app.ui.layout.plot_as_overlay));
         let response = match unavailable {
             Some(reason) => response.on_disabled_hover_text(reason),
             None => response,
         };
         if response.clicked() {
-            app.layout.plot_as_overlay = !app.layout.plot_as_overlay;
+            app.ui.layout.plot_as_overlay = !app.ui.layout.plot_as_overlay;
         }
     });
     plot

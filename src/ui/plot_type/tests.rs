@@ -48,10 +48,10 @@ fn p_opens_the_picker_and_a_number_key_picks() {
     let mut h = Harness::new(SCREEN);
     h.settle(2, &mut run(&mut app));
     press(&mut h, &mut app, Key::P);
-    assert!(app.layout.show_plot_picker);
+    assert!(app.ui.layout.show_plot_picker);
     press(&mut h, &mut app, Key::Num2);
     assert_eq!(app.selected.plot_type, PlotType::Line);
-    assert!(!app.layout.show_plot_picker, "picking closes it");
+    assert!(!app.ui.layout.show_plot_picker, "picking closes it");
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn arrows_and_enter_pick_and_escape_changes_nothing() {
     h.settle(2, &mut run(&mut app));
     press(&mut h, &mut app, Key::P);
     press(&mut h, &mut app, Key::Escape);
-    assert!(!app.layout.show_plot_picker);
+    assert!(!app.ui.layout.show_plot_picker);
     assert_eq!(app.selected.plot_type, PlotType::Heatmap);
 
     // Focus starts on the current type; End and Home go to the ends, Down
@@ -72,7 +72,7 @@ fn arrows_and_enter_pick_and_escape_changes_nothing() {
     }
     press(&mut h, &mut app, Key::Enter);
     assert_eq!(app.selected.plot_type, PlotType::Line);
-    assert!(!app.layout.show_plot_picker);
+    assert!(!app.ui.layout.show_plot_picker);
 }
 
 #[test]
@@ -82,7 +82,7 @@ fn a_click_outside_closes_the_picker() {
     h.settle(2, &mut run(&mut app));
     press(&mut h, &mut app, Key::P);
     h.click(pos2(5.0, 5.0), &mut run(&mut app));
-    assert!(!app.layout.show_plot_picker);
+    assert!(!app.ui.layout.show_plot_picker);
     assert_eq!(app.selected.plot_type, PlotType::Heatmap);
 }
 
@@ -90,7 +90,7 @@ fn a_click_outside_closes_the_picker() {
 fn the_picker_keeps_its_width_in_every_language() {
     let make_app = || {
         let mut app = plotted(PlotType::Heatmap);
-        app.layout.show_plot_picker = true;
+        app.ui.layout.show_plot_picker = true;
         app
     };
     // Points are not listed for gridded data: six tiles.

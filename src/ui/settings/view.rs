@@ -21,9 +21,9 @@ pub(crate) fn show_view_controls(app: &mut OctantApp, ui: &mut egui::Ui, support
         ui.add_space(GROUP_GAP);
         let plot_type = app.effective_canvas_plot_type();
         if app.graticule_reprojection(plot_type).is_some() {
-            graticule_controls(&mut app.layout.axis_style, ui);
+            graticule_controls(&mut app.ui.layout.axis_style, ui);
         } else {
-            axis_controls(&mut app.layout.axis_style, ui);
+            axis_controls(&mut app.ui.layout.axis_style, ui);
         }
     }
     let colorbars = app
@@ -36,7 +36,7 @@ pub(crate) fn show_view_controls(app: &mut OctantApp, ui: &mut egui::Ui, support
             ui,
             "colorbar_transparency",
             SliderLabel::After(tr(ColormapKey::BoxTransparency)),
-            egui::Slider::new(&mut app.layout.colorbar_transparency, 0.0..=1.0)
+            egui::Slider::new(&mut app.ui.layout.colorbar_transparency, 0.0..=1.0)
                 .localized()
                 .custom_formatter(|n, _| format!("{:.0}%", n * 100.0)),
         );
@@ -50,13 +50,13 @@ fn toggles_row(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) 
         if support.aspect_ratio.is_yes() {
             toggle(
                 ui,
-                &mut app.layout.enforce_data_aspect_ratio,
+                &mut app.ui.layout.enforce_data_aspect_ratio,
                 PlotOptionsKey::AspectRatio,
                 PlotOptionsKey::AspectRatioHover,
             );
         }
         if support.camera.is_yes() {
-            let rotate = &mut app.nav.sphere_auto_rotate;
+            let rotate = &mut app.view.nav.sphere_auto_rotate;
             ui.selectable_label(*rotate, tr(K::AutoRotate))
                 .clicked()
                 .then(|| *rotate = !*rotate);
@@ -65,13 +65,13 @@ fn toggles_row(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) 
                 .on_hover_text(tr(K::ResetViewHover))
                 .clicked()
             {
-                app.nav.reset_3d_camera();
+                app.view.nav.reset_3d_camera();
             }
         }
-        let hover_card = app.layout.show_hover_card;
+        let hover_card = app.ui.layout.show_hover_card;
         toggle(
             ui,
-            &mut app.layout.show_hover_card,
+            &mut app.ui.layout.show_hover_card,
             K::HoverCard,
             if hover_card {
                 K::HideHoverCardHover
@@ -80,10 +80,10 @@ fn toggles_row(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) 
             },
         );
         if support.scale_bar.is_yes() {
-            let shown = app.layout.show_scale_bar;
+            let shown = app.ui.layout.show_scale_bar;
             toggle(
                 ui,
-                &mut app.layout.show_scale_bar,
+                &mut app.ui.layout.show_scale_bar,
                 K::ScaleBar,
                 if shown {
                     K::HideScaleBarHover
@@ -94,10 +94,10 @@ fn toggles_row(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) 
         }
         if support.compass.is_yes() {
             let plot_type = app.effective_canvas_plot_type();
-            let shown = app.layout.compass_shown(plot_type);
+            let shown = app.ui.layout.compass_shown(plot_type);
             toggle(
                 ui,
-                app.layout.compass_shown_mut(plot_type),
+                app.ui.layout.compass_shown_mut(plot_type),
                 K::Compass,
                 if shown {
                     K::HideCompassHover

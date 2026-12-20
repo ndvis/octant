@@ -144,7 +144,7 @@ fn a_link_typed_as_a_source_opens_its_store() {
     app.run_commands();
     assert_eq!(app.selected.store_target, "procedural://volume4d");
     let deadline = web_time::Instant::now() + std::time::Duration::from_secs(10);
-    while app.metadata_rx.is_some() {
+    while app.data.metadata_rx.is_some() {
         assert!(web_time::Instant::now() < deadline, "never settled");
         app.poll_inspection(&ctx);
         std::thread::yield_now();
@@ -188,7 +188,7 @@ pub(super) fn app_of(
     let mut app = crate::app::OctantApp::default();
     let meta = register_store(&mut app, store, target);
     let id = crate::app::StoreKind::make_source_id(crate::app::StoreKind::RemoteZarr, target);
-    if let Some(dataset) = app.dataset_manager.get_mut(&id) {
+    if let Some(dataset) = app.data.dataset_manager.get_mut(&id) {
         dataset.metadata = Some(meta);
     }
     app
@@ -198,7 +198,7 @@ pub(super) fn app_of(
 /// is left, none failing.
 pub(super) fn apply(app: &mut crate::app::OctantApp, link: &str) {
     replay(app, link);
-    assert!(app.toasts.is_empty(), "a command failed");
+    assert!(app.ui.toasts.is_empty(), "a command failed");
 }
 
 /// `apply`, whatever its commands' outcome.
@@ -208,7 +208,7 @@ pub(super) fn replay(app: &mut crate::app::OctantApp, link: &str) {
     let deadline = web_time::Instant::now() + std::time::Duration::from_secs(10);
     while app.plotted().metadata.is_none()
         || !app.commands_idle()
-        || app.coordinate_loader.pending_count() > 0
+        || app.data.coordinate_loader.pending_count() > 0
     {
         assert!(web_time::Instant::now() < deadline, "never plotted");
         app.poll_inspection(&ctx);
@@ -263,7 +263,7 @@ fn a_local_store_has_no_link() {
 fn a_multiscale_plot_s_link_names_level_0() {
     use crate::app::test_support::{poll_until, pyramid_app, selection_of};
     let (mut app, meta) = pyramid_app();
-    app.layout.canvas_px = [20, 20];
+    app.ui.layout.canvas_px = [20, 20];
     app.selected = selection_of(&mut app, &meta, "0/t2m");
     app.plot_selection();
     poll_until(&mut app, |app| app.layers.base.data.matrix.is_some());

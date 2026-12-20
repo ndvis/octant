@@ -12,7 +12,7 @@ impl OctantApp {
         if input_target.is_empty() {
             return false;
         }
-        let existing = self.dataset_manager.iter().find(|d| {
+        let existing = self.data.dataset_manager.iter().find(|d| {
             same_target(&d.source.uri, input_target)
                 || same_target(&d.id, input_target)
                 || d.source.display_name == input_target
@@ -30,7 +30,7 @@ impl OctantApp {
             self.selected.store_kind = kind;
             if let Some(meta) = meta {
                 self.follow_plate(&meta);
-                self.show_panel(
+                self.ui.layout.show_panel(
                     crate::ui::panel_layout::Panel::Variables,
                     !meta.variables.is_empty(),
                 );
@@ -41,37 +41,6 @@ impl OctantApp {
         false
     }
 
-    /// Triggers an export request for the canvas / figure.
-    pub fn request_canvas_export(
-        &mut self,
-        output_path: std::path::PathBuf,
-        copy_to_clipboard: bool,
-    ) {
-        let target = if self.show_crop_overlay {
-            crate::export::ExportTarget::RoiCrop
-        } else {
-            self.export_settings.target
-        };
-
-        self.pending_export = Some(crate::export::PendingExportRequest {
-            format: self.export_settings.format,
-            target,
-            roi: self.roi_crop_box,
-            jpeg_quality: self.export_settings.jpeg_quality,
-            color_profile: self.export_settings.color_profile,
-            copy_to_clipboard,
-            output_path: if output_path.as_os_str().is_empty() {
-                None
-            } else {
-                Some(output_path)
-            },
-            canvas_rect_in_points: egui::Rect::NOTHING,
-            pixels_per_point: 1.0,
-            size: None,
-            screenshot: Default::default(),
-        });
-    }
-
     /// Quick save shortcut (Cmd+S): saves to export_dir with auto-generated filename.
     pub fn quick_save_canvas(&mut self) {
         let var_name = self
@@ -79,10 +48,10 @@ impl OctantApp {
             .map(|v| v.name.as_str())
             .unwrap_or("plot");
         let filename =
-            crate::export::generate_export_filename(var_name, self.export_settings.format);
+            crate::export::generate_export_filename(var_name, self.export.export_settings.format);
         let out_path =
-            crate::export::resolve_export_path(&self.export_settings.export_dir, &filename);
-        self.request_canvas_export(out_path, false);
+            crate::export::resolve_export_path(&self.export.export_settings.export_dir, &filename);
+        self.export.request(out_path, false);
     }
 
     /// Whether the plotted variable has 2 or more bands for an RGB composite.
@@ -157,7 +126,9 @@ impl OctantApp {
     /// Whether coastlines are drawn over a `plot_type` plot: switched on, a
     /// plot type that draws them, and geographic data.
     pub fn draws_coastlines(&self, plot_type: crate::plots::PlotType) -> bool {
-        self.show_coastlines && plot_type.draws_coastlines() && self.plot_shows_lon_lat(plot_type)
+        self.geo.show_coastlines
+            && plot_type.draws_coastlines()
+            && self.plot_shows_lon_lat(plot_type)
     }
 
     /// Whether a `plot_type` plot shows lon/lat: geographic data, or a heatmap

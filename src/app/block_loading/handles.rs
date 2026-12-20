@@ -28,7 +28,9 @@ impl OctantApp {
 
         (start, end, window_size)
     }
+}
 
+impl crate::app::DataContext {
     pub(crate) fn resolve_store_handle(
         &self,
         source_id: &str,

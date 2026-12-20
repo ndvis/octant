@@ -102,7 +102,7 @@ impl PlotState {
         };
         Self {
             plot_type: PlotType::Heatmap,
-            volume_algorithm: app.plot_configs.volume.algorithm,
+            volume_algorithm: app.view.plot_configs.volume.algorithm,
             composite: layer.composite.enabled,
             line_custom_color: false,
             line_all_series: false,
@@ -119,10 +119,10 @@ impl PlotState {
         let plot_type = app.effective_canvas_plot_type();
         Self {
             plot_type,
-            volume_algorithm: app.plot_configs.volume.algorithm,
+            volume_algorithm: app.view.plot_configs.volume.algorithm,
             composite: base.composite.enabled || app.is_points_direct_color(base),
-            line_custom_color: app.plot_configs.line.use_custom_color,
-            line_all_series: app.plot_configs.line.all_series,
+            line_custom_color: app.view.plot_configs.line.use_custom_color,
+            line_all_series: app.view.plot_configs.line.all_series,
             translucent: app.has_color_alpha(),
             geographic: app.plot_shows_lon_lat(plot_type),
             physical: crate::ui::scale_bar::meters_per_pixel(app).is_some(),

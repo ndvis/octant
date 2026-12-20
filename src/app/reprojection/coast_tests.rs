@@ -141,7 +141,7 @@ fn native_coastlines_keep_segments_longer_than_the_data() {
     use crate::app::reprojection::DisplayProjection;
     use crate::plots::PlotType;
     let mut app = crate::app::test_support::projected_app(crate::data::crs::CrsRef::Epsg(3857));
-    app.display_projection = DisplayProjection::Native;
+    app.geo.display_projection = DisplayProjection::Native;
     app.sync_display_coastlines(PlotType::Heatmap);
     let degrees = expand_coastline_line_list(&along(10.0, [-10.0, 30.0].into_iter()));
     let line = app.project_coastlines(&degrees);

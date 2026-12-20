@@ -13,7 +13,9 @@ impl OctantApp {
     /// once per variable.
     pub fn request_variable_coordinates(&mut self, idx: usize) {
         if let Some((source_id, store, variable)) = self.coordinate_request(&self.selected, idx) {
-            self.coordinate_loader.request(&source_id, store, variable);
+            self.data
+                .coordinate_loader
+                .request(&source_id, store, variable);
         }
     }
 
@@ -29,7 +31,9 @@ impl OctantApp {
             self.coordinate_request(staged, idx)
         });
         if let Some((source_id, store, variable)) = request {
-            self.coordinate_loader.request(&source_id, store, variable);
+            self.data
+                .coordinate_loader
+                .request(&source_id, store, variable);
         }
     }
 
@@ -42,14 +46,17 @@ impl OctantApp {
     ) -> Option<(String, StoreHandle, VariableInfo)> {
         let variable = selection.metadata.as_ref()?.variables.get(idx)?.clone();
         let source_id = self.selection_source_id(selection);
-        let store =
-            self.resolve_store_handle(&source_id, &selection.store_target, selection.store_kind)?;
+        let store = self.data.resolve_store_handle(
+            &source_id,
+            &selection.store_target,
+            selection.store_kind,
+        )?;
         Some((source_id, store, variable))
     }
 
     /// Merges coordinates that arrived since the last frame.
     pub fn poll_coordinate_results(&mut self) {
-        for result in self.coordinate_loader.poll() {
+        for result in self.data.coordinate_loader.poll() {
             match result.coords {
                 Ok(coords) => self.merge_variable_coordinates(&result.source_id, coords),
                 Err(e) => self.notify(
@@ -94,6 +101,7 @@ impl OctantApp {
             }
         }
         if let Some(meta) = self
+            .data
             .dataset_manager
             .get_mut(source_id)
             .and_then(|d| d.metadata.as_mut())
@@ -104,7 +112,7 @@ impl OctantApp {
             meta.dimension_coordinates
                 .extend(coords.iter().map(|(k, v)| (k.clone(), v.clone())));
         }
-        self.coordinates_revision = self.coordinates_revision.wrapping_add(1);
+        self.data.coordinates_revision = self.data.coordinates_revision.wrapping_add(1);
         self.refresh_alignments();
         self.check_selection_against_time_coverage(source_id);
     }

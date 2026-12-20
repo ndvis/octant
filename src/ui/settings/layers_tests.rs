@@ -43,7 +43,7 @@ fn button_at(h: &Harness, shapes: &[ClippedShape]) -> Pos2 {
 #[test]
 fn the_colormap_button_shows_a_hidden_colorbar() {
     let mut app = OctantApp::default();
-    app.layout.show_settings_panel = true;
+    app.ui.layout.show_settings_panel = true;
     app.layers.base.colorbar.shown = false;
     let mut h = Harness::new(SCREEN);
     let shapes = h.settle(4, &mut run(&mut app));

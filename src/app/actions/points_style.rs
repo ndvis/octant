@@ -51,7 +51,7 @@ impl OctantApp {
             n => known("size_by", n).map(Some),
         });
         let (color_by, size_by) = (color_by.transpose()?, size_by.transpose()?);
-        let cfg = &mut self.plot_configs.points;
+        let cfg = &mut self.view.plot_configs.points;
         if let Some(c) = color_by {
             cfg.color_by = c;
         }

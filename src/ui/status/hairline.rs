@@ -26,7 +26,7 @@ pub(super) const CHIP_DELAY: Duration = Duration::from_millis(1500);
 /// continues the same load, so the line and chip do not restart.
 pub(super) const GRACE: Duration = Duration::from_millis(300);
 
-/// The line's motion across frames (`app.layout.loading_hairline`).
+/// The line's motion across frames (`app.ui.layout.loading_hairline`).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct HairlineState {
     /// When the running load began; `None` when idle.
@@ -147,10 +147,10 @@ pub fn show_loading_hairline(app: &mut OctantApp, ctx: &Context, canvas: Rect) {
     let loading = Loading::from_app(app);
     let now = Instant::now();
     let dt = ctx.input(|i| i.stable_dt).min(0.1);
-    let state = &mut app.layout.loading_hairline;
+    let state = &mut app.ui.layout.loading_hairline;
     state.step(loading, now, dt);
     let state = *state;
-    let shown = state.visible() && app.pending_export.is_none();
+    let shown = state.visible() && !app.export.capturing();
     if shown {
         let line = Rect::from_min_size(canvas.left_top(), vec2(canvas.width(), HEIGHT));
         paint(ctx, line, &state, now);

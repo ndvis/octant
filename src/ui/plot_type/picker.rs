@@ -48,7 +48,7 @@ fn tile_id(index: usize) -> Id {
 }
 
 pub fn show_plot_type_picker(app: &mut OctantApp, ctx: &egui::Context) {
-    let open = app.layout.show_plot_picker;
+    let open = app.ui.layout.show_plot_picker;
     let opened = windows::follow_window(ctx, picker_id(), open);
     if !open {
         return;
@@ -86,7 +86,7 @@ pub fn show_plot_type_picker(app: &mut OctantApp, ctx: &egui::Context) {
         close = true;
     }
     if close {
-        app.layout.show_plot_picker = false;
+        app.ui.layout.show_plot_picker = false;
     }
 }
 

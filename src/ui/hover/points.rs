@@ -123,7 +123,7 @@ fn picked_point(
     let start = local_idx.checked_mul(3)?;
     let rel = batch.positions.get(start..start.checked_add(3)?)?;
     let world_xyz = [0, 1, 2].map(|i| batch.origin[i] + f64::from(rel[i]));
-    let scene = state.scene(app.plot_configs.points.vertical_exaggeration);
+    let scene = state.scene(app.view.plot_configs.points.vertical_exaggeration);
     let screen_pos = camera.project_point(scene.to_scene(world_xyz))?;
     Some(PickHit {
         key: (batch_id, local_idx),

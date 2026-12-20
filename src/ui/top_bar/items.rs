@@ -91,10 +91,10 @@ fn show_brand(app: &mut OctantApp, ui: &mut egui::Ui, compact: bool, nav: &mut B
     })
     .on_hover_cursor(egui::CursorIcon::PointingHand);
     if icon_resp.clicked() {
-        app.toggle_hero();
+        app.ui.layout.toggle_hero();
     }
     if icon_resp.secondary_clicked() {
-        app.layout.show_about_window = !app.layout.show_about_window;
+        app.ui.layout.show_about_window = !app.ui.layout.show_about_window;
     }
     nav.push(&icon_resp, Stop::Button);
 
@@ -105,7 +105,7 @@ fn show_brand(app: &mut OctantApp, ui: &mut egui::Ui, compact: bool, nav: &mut B
         })
         .on_hover_cursor(egui::CursorIcon::PointingHand);
         if label_resp.clicked() {
-            app.layout.show_about_window = !app.layout.show_about_window;
+            app.ui.layout.show_about_window = !app.ui.layout.show_about_window;
         }
         nav.push(&label_resp, Stop::Button);
     }
@@ -158,7 +158,7 @@ fn panel_button(
 ) -> (egui::Response, Stop) {
     let mut btn = ToolbarButton::new(icon, label(item, app, ui))
         .compact(compact)
-        .active(app.layout.panel_shown(panel))
+        .active(app.ui.layout.panel_shown(panel))
         .shortcut(Action::GoToPanel(panel));
     if panel == Panel::Dimensions {
         btn = btn.hover(tr(CommonKey::ToggleVariableControlsHover));
@@ -178,11 +178,11 @@ pub(super) fn show_voice_toggle(
 ) -> egui::Response {
     let btn = ToolbarButton::new(Icon::Microphone, tr(CommonKey::Voice))
         .compact(compact)
-        .active(app.voice.is_open())
+        .active(app.ui.voice.is_open())
         .hover(tr(CommonKey::VoiceHover));
     let response = ui.add(btn);
     if response.clicked() {
-        app.voice.toggle();
+        app.ui.voice.toggle();
     }
     response
 }
@@ -202,12 +202,12 @@ pub(super) fn show_theme_toggle(
     let btn = ToolbarButton::new(icon, text).compact(compact).hover(hover);
     let response = ui.add(btn);
     if response.clicked() {
-        app.layout.theme_preference = if dark {
+        app.ui.layout.theme_preference = if dark {
             egui::ThemePreference::Light
         } else {
             egui::ThemePreference::Dark
         };
-        ui.ctx().set_theme(app.layout.theme_preference);
+        ui.ctx().set_theme(app.ui.layout.theme_preference);
     }
     response
 }

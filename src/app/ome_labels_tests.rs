@@ -52,7 +52,8 @@ fn ome_app() -> (OctantApp, DatasetMetadata) {
         "Store",
     );
     let handle = StoreHandle::new(source.clone(), Arc::new(zarr));
-    app.dataset_manager
+    app.data
+        .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
     for name in ["0", "labels/cells/0"] {
         make_resident(&mut app, &SliceRequest::full_range(name, &[2, 2]));
@@ -97,7 +98,12 @@ fn label_images_overlay_no_sphere() {
         .position(|v| v.name == "labels/cells/0");
     assert_eq!(app.add_overlay(idx.expect("label variable")), None);
     assert!(app.layers.overlays().is_empty());
-    let said = app.toasts.items().last().map(|t| t.notice.detail.clone());
+    let said = app
+        .ui
+        .toasts
+        .items()
+        .last()
+        .map(|t| t.notice.detail.clone());
     let why = crate::i18n::tr(crate::i18n::PlotKey::LabelsHeatmapOnly);
     assert!(
         said.is_some_and(|s| s.ends_with(why)),
@@ -183,10 +189,10 @@ fn at(cell: (usize, usize)) -> HoverAt {
 #[test]
 fn coastlines_are_not_drawn_over_an_ome_image() {
     let (mut app, _) = ome_app();
-    app.show_coastlines = true;
+    app.geo.show_coastlines = true;
     assert!(!app.draws_coastlines(crate::plots::PlotType::Heatmap));
     let (mut geo, _) = crate::app::test_support::memory_app();
-    geo.show_coastlines = true;
+    geo.geo.show_coastlines = true;
     assert!(geo.draws_coastlines(crate::plots::PlotType::Heatmap));
 }
 
@@ -197,7 +203,7 @@ fn coastlines_follow_the_crs() {
     use crate::data::crs::CrsRef;
     let (mut app, meta) = crate::app::test_support::memory_app();
     app.selected = crate::app::test_support::selection_of(&mut app, &meta, "elev");
-    app.show_coastlines = true;
+    app.geo.show_coastlines = true;
     for (crs, drawn) in [(CrsRef::Epsg(32636), false), (CrsRef::Epsg(4326), true)] {
         let idx = app.selected.variable_idx;
         let staged = app.selected.metadata.as_mut().expect("metadata");
