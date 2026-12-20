@@ -101,8 +101,8 @@ impl LineRenderer {
     /// reports it unless the last refusal was of the same layout.
     pub fn refuse(&self, key: u64, layout: u64, needed: u64, limit: u64) {
         if self.payload.refuse(key, layout) {
-            crate::ui::toast::report(
-                crate::ui::toast::Severity::Warning,
+            crate::data::notice::report(
+                crate::data::notice::Severity::Warning,
                 tr(NoticesKey::LinePlotTooLargeForGpu),
                 filled(
                     tr(NoticesKey::LinePayloadTooLargeDetail),

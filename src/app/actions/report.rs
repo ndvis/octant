@@ -8,8 +8,8 @@ use super::queue::Origin;
 use super::{Done, Failure};
 use super::{answer, spoken};
 use crate::app::{OctantApp, PromptMore};
+use crate::data::notice::Severity;
 use crate::ui::panel_layout::Panel;
-use crate::ui::toast::Severity;
 
 impl OctantApp {
     /// Runs the commands waiting, every frame, and the voice bar's finished

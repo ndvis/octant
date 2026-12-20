@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use web_time::Instant;
 
-use super::model::{Notice, Toast};
+use super::model::{Notice, SeverityStyle, Toast};
 
 /// Most toasts shown at once.
 pub const MAX_TOASTS: usize = 4;

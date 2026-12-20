@@ -23,8 +23,8 @@ mod speech;
 mod tests;
 mod transcript;
 
+use crate::data::notice::{Severity, report};
 use crate::i18n::{Language, PlaybackKey, tr};
-use crate::ui::toast::{Severity, report};
 use crate::voice::Capture;
 use crate::voice::resample::Resampler;
 use crate::voice::spectrum::Spectrum;

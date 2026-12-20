@@ -5,8 +5,8 @@
 use super::blocks::Blocks;
 use super::encode::{self, Dims, Encoded, VolumeEncoding};
 use super::texture_writes::{create_texture, region_3d, write_region, write_valid_planes};
+use crate::data::notice::{Severity, report};
 use crate::i18n::{NoticesKey as K, filled, tr};
-use crate::ui::toast::{Severity, report};
 use std::ops::Range;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 

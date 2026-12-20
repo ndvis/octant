@@ -253,8 +253,8 @@ pub fn safe_write_buffer<T: bytemuck::Pod>(
         queue.write_buffer(buffer, 0, bytemuck::cast_slice(data));
         true
     } else {
-        crate::ui::toast::report(
-            crate::ui::toast::Severity::Warning,
+        crate::data::notice::report(
+            crate::data::notice::Severity::Warning,
             tr(NoticesKey::DataTooLargeForGpuBuffer),
             filled(
                 tr(NoticesKey::BufferTooLargeDetail),
@@ -275,8 +275,8 @@ pub fn safe_write_buffer_range<T: bytemuck::Pod>(
     label: &str,
 ) -> bool {
     let Some((start, end)) = buffer_range_bytes::<T>(offset, data.len(), buffer.size()) else {
-        crate::ui::toast::report(
-            crate::ui::toast::Severity::Warning,
+        crate::data::notice::report(
+            crate::data::notice::Severity::Warning,
             tr(NoticesKey::DataTooLargeForGpuBuffer),
             filled(
                 tr(NoticesKey::BufferRangeTooLargeDetail),

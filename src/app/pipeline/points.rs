@@ -34,7 +34,7 @@ impl OctantApp {
             {
                 let title = crate::i18n::tr(crate::i18n::DatasetKey::FormatLasShort);
                 let detail = crate::i18n::tr(crate::i18n::NoticesKey::PointsGpuUnsupported);
-                self.notify(crate::ui::toast::Severity::Warning, title, detail);
+                self.notify(crate::data::notice::Severity::Warning, title, detail);
                 return true;
             }
             self.selected.plot_type = crate::plots::PlotType::Points;
@@ -45,7 +45,7 @@ impl OctantApp {
         } else {
             let title = crate::i18n::tr(crate::i18n::DatasetKey::FormatLasShort);
             let detail = crate::i18n::tr(crate::i18n::NoticesKey::PointsBaseLayerOnly);
-            self.notify(crate::ui::toast::Severity::Warning, title, detail);
+            self.notify(crate::data::notice::Severity::Warning, title, detail);
         }
         true
     }

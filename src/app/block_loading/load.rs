@@ -86,7 +86,7 @@ impl OctantApp {
         }
         let Some(block_request) = block_request else {
             self.notify(
-                crate::ui::toast::Severity::Error,
+                crate::data::notice::Severity::Error,
                 crate::i18n::tr(crate::i18n::NoticesKey::CouldntLoadData),
                 source_id.as_str(),
             );
@@ -164,7 +164,7 @@ impl OctantApp {
                     self.mark_failed(&res.key, true);
                     if awaited {
                         self.notify(
-                            crate::ui::toast::Severity::Error,
+                            crate::data::notice::Severity::Error,
                             crate::i18n::tr(crate::i18n::NoticesKey::CouldntLoadData),
                             &e,
                         );

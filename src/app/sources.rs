@@ -3,9 +3,9 @@
 //! action layer all open through here.
 
 use super::OctantApp;
+use crate::data::notice::Severity;
 use crate::gallery::GalleryEntry;
 use crate::i18n::{DatasetKey, tr};
-use crate::ui::toast::Severity;
 
 /// The landing sample that opens the gallery rather than a store.
 pub const GALLERY_SAMPLE: &str = "gallery";

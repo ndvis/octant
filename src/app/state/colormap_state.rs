@@ -51,7 +51,7 @@ impl OctantApp {
         let Some(prefs) = eframe::get_value::<ColormapPrefs>(storage, STORAGE_KEY) else {
             if let Some(raw) = storage.get_string(STORAGE_KEY) {
                 self.notify(
-                    crate::ui::toast::Severity::Warning,
+                    crate::data::notice::Severity::Warning,
                     tr(K::PrefsUnreadable),
                     filled(tr(K::PrefsBackedUp), &[&UNREADABLE_KEY]),
                 );
@@ -66,7 +66,7 @@ impl OctantApp {
                 }
                 Err(e) => {
                     self.notify(
-                        crate::ui::toast::Severity::Warning,
+                        crate::data::notice::Severity::Warning,
                         tr(K::CustomNotLoaded),
                         filled(tr(K::CustomDoesNotBuild), &[&spec.name, &e]),
                     );
@@ -229,8 +229,8 @@ fn back_up_unreadable(storage: &mut dyn eframe::Storage, raw: &str) {
             }
         }
     }
-    crate::ui::toast::report(
-        crate::ui::toast::Severity::Warning,
+    crate::data::notice::report(
+        crate::data::notice::Severity::Warning,
         tr(K::PrefsNotBackedUp),
         filled(tr(K::BackupsFull), &[&MAX_UNREADABLE_BACKUPS]),
     );

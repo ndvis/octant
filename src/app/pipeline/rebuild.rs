@@ -81,7 +81,7 @@ impl OctantApp {
             &[&len, &(len * 4), &MAX_GPU_STORAGE_BUFFER_BYTES],
         );
         let title = tr(NoticesKey::VolumeTooLargeForGpu);
-        self.notify(crate::ui::toast::Severity::Error, title, detail);
+        self.notify(crate::data::notice::Severity::Error, title, detail);
         false
     }
 

@@ -58,20 +58,20 @@ into the `LayerStack`, and only plotted layers request data.
 
 | Area | Where | What | Reference |
 |---|---|---|---|
-| Sources and readers | `src/data/dataset/`, `src/data/backends/` | `DataSourceKind`, `SourceFactory`, one `BlockStore` per format; single-file formats share `backends/range/` for byte I/O, and NetCDF, HDF5, MATLAB and GRIB share `ArrayFileReader` (`backends/array_file/reader.rs`) | [data.md](.agents/skills/octant-data-engine/data.md) |
-| Blocks and caching | `src/data/blocks/`, `src/data/worker/` | `BlockCache` (LRU), prefetcher, coordinate loader, memory budget; browser data workers and their job protocol | [data.md](.agents/skills/octant-data-engine/data.md) |
-| Metadata and coordinates | `src/data/metadata/`, `src/data/coordinates/`, `src/data/crs/`, `src/data/calibration/` | variables and dimensions, grids and topologies (DGGS, HEALPix), CRS discovery, scale/offset and fill values | [data.md](.agents/skills/octant-data-engine/data.md) |
-| OME-Zarr and pyramids | `src/data/ome/`, `src/data/multiscale/`, `src/app/detail/` | OME images, labels, plates; OME, GeoZarr and GeoTIFF level stacks; detail tiles | [data.md](.agents/skills/octant-data-engine/data.md) |
-| Slicing | `src/data/slicing/`, `src/data/block_orientation.rs` | 1D/2D/3D extraction, RGB, CMYK and multichannel composites, stored-order indexing | [data.md](.agents/skills/octant-data-engine/data.md) |
-| Catalog | `src/catalog/` | built-in public datasets | [catalog.md](.agents/skills/octant-data-engine/catalog.md) |
+| Sources and readers | `crates/octant-data/src/dataset/`, `crates/octant-data/src/backends/` | `DataSourceKind`, `SourceFactory`, one `BlockStore` per format; single-file formats share `backends/range/` for byte I/O, and NetCDF, HDF5, MATLAB and GRIB share `ArrayFileReader` (`backends/array_file/reader.rs`) | [data.md](.agents/skills/octant-data-engine/data.md) |
+| Blocks and caching | `crates/octant-data/src/blocks/`, `crates/octant-data/src/worker/` | `BlockCache` (LRU), prefetcher, coordinate loader, memory budget; browser data workers and their job protocol | [data.md](.agents/skills/octant-data-engine/data.md) |
+| Metadata and coordinates | `crates/octant-data/src/metadata/`, `crates/octant-data/src/coordinates/`, `crates/octant-data/src/crs/`, `crates/octant-data/src/calibration/` | variables and dimensions, grids and topologies (DGGS, HEALPix), CRS discovery, scale/offset and fill values | [data.md](.agents/skills/octant-data-engine/data.md) |
+| OME-Zarr and pyramids | `crates/octant-data/src/ome/`, `crates/octant-data/src/multiscale/`, `src/app/detail/`, `src/app/volume_lod/` | OME images, labels, plates; OME, GeoZarr and GeoTIFF level stacks; detail tiles and bricked multiresolution volumes | [data.md](.agents/skills/octant-data-engine/data.md), [volume_lod.md](.agents/skills/octant-rendering-wgpu/volume_lod.md) |
+| Slicing | `crates/octant-data/src/slicing/`, `crates/octant-data/src/block_orientation.rs` | 1D/2D/3D extraction, RGB, CMYK and multichannel composites, stored-order indexing | [data.md](.agents/skills/octant-data-engine/data.md) |
+| Gallery | `src/gallery/` | built-in public datasets | [gallery.md](.agents/skills/octant-data-engine/gallery.md) |
 | App state and actions | `src/app/state/`, `src/app/actions/`, `src/app/share/` | staged selection, navigation, playback, plot configs, slicer; `AppAction` dispatch; share links | [app.md](.agents/skills/octant-ui-egui/app.md) |
 | Layers and loading | `src/app/layers/`, `src/app/block_loading/` | `LayerStack`, alignment, styles; requests, arrival, projection, playback buffer, volume ring | [app.md](.agents/skills/octant-ui-egui/app.md) |
-| Canvas and controllers | `src/app/canvas/`, `src/app/controllers/`, `src/app/pipeline/` | viewport, gestures, `PlotController` per plot type, paint dispatch | [app.md](.agents/skills/octant-ui-egui/app.md) |
+| Canvas, controllers and reprojection | `src/app/canvas/`, `src/app/controllers/`, `src/app/pipeline/`, `src/app/reprojection/` | viewport, gestures, `PlotController` per plot type, paint dispatch, map projections and coastlines | [app.md](.agents/skills/octant-ui-egui/app.md) |
 | Renderers | `src/plots/` | one renderer per plot type, WGSL shaders, camera, channel bake, OIT, frame cache, buffer limits | [plots.md](.agents/skills/octant-rendering-wgpu/plots.md) |
 | Colormaps | `src/utils/colormap/` | catalog, registry, shared GPU atlas, opacity curves | [colormaps.md](.agents/skills/octant-rendering-wgpu/colormaps.md) |
 | Export | `src/export/` | PNG, JPEG, WebP, SVG, PDF, clipboard, browser download | [export.md](.agents/skills/octant-rendering-wgpu/export.md) |
 | Interface | `src/ui/` | panels, toolbars, hover, colorbars, keyboard, toasts, icons, hero | [ui.md](.agents/skills/octant-ui-egui/ui.md) |
-| Languages | `src/i18n/` | 15 languages, templates, bundled CJK font subsets | [i18n.md](.agents/skills/octant-ui-egui/i18n.md) |
+| Languages | `crates/octant-i18n/src/` | 15 languages, templates, bundled CJK font subsets | [i18n.md](.agents/skills/octant-ui-egui/i18n.md) |
 | Voice | `src/voice/` | capture, Whisper speech to text (desktop and web worker), feeding `AppAction` | [app.md](.agents/skills/octant-ui-egui/app.md) |
 | Build and release | `Cargo.toml`, `.github/` | release profile, wasm size budgets, installers, licenses | [build.md](.agents/skills/rust-workflows/build.md) |
 
@@ -79,7 +79,7 @@ into the `LayerStack`, and only plotted layers request data.
 
 | Stage | Desktop | Browser |
 |---|---|---|
-| Fetch and decode | shared Tokio runtime (`utils/executor.rs`) and prefetch threads | data workers run the whole loader (`data/worker/`); the page gets decoded blocks |
+| Fetch and decode | shared Tokio runtime (`crates/octant-data/src/utils/executor.rs`) and prefetch threads | data workers run the whole loader (`crates/octant-data/src/worker/`); the page gets decoded blocks |
 | NetCDF and HDF5 | netCDF-C for local files, `hdf5-pure` for remote NetCDF-4 | `hdf5-pure` in the worker |
 | GRIB2 | pure Rust reader, JPEG2000 fields included | same reader, JPEG2000 fields off |
 | Local files | paths on disk | picked or dropped files and folders, served as `local://` (`backends/local/`) |
@@ -87,16 +87,16 @@ into the `LayerStack`, and only plotted layers request data.
 
 ## Adding a format
 
-1. Write the reader in `src/data/backends/<format>/` and implement `BlockStore`
-   ([store.rs](src/data/blocks/store.rs)): `backend_name`, `variables`, `inspect`,
+1. Write the reader in `crates/octant-data/src/backends/<format>/` and implement `BlockStore`
+   ([store.rs](crates/octant-data/src/blocks/store.rs)): `backend_name`, `variables`, `inspect`,
    `variable_coordinates` (when coordinates load after the dataset opens) and `fetch_block`. A
    file format with NetCDF-like variables can instead implement `ArrayFileReader` and reuse
    `backends/array_file/`, as GRIB does.
 2. Store values in `Arc<[f32]>` and index blocks in stored order through
-   `src/data/block_orientation.rs`.
-3. Add one `DataSourceKind` variant ([source.rs](src/data/dataset/source.rs)), no catch-all, and
-   match it in `data/dataset/factory.rs`, `app/state/store_kind.rs`, `ui/dataset/manager.rs`
-   (`source_kind_icon`), `utils/path.rs` and `data/backends/web.rs` (`WebFormat::of`).
+   `crates/octant-data/src/block_orientation.rs`.
+3. Add one `DataSourceKind` variant ([source.rs](crates/octant-data/src/dataset/source.rs)), no catch-all, and
+   match it in `crates/octant-data/src/dataset/factory.rs`, `crates/octant-data/src/store_kind.rs`, `src/ui/dataset/manager.rs`
+   (`source_kind_icon`), `crates/octant-data/src/utils/path.rs` and `crates/octant-data/src/backends/web.rs` (`WebFormat::of`).
 4. Check it in the browser: the store must build for `wasm32` and open inside a data worker.
 
 ## Adding a plot type
@@ -115,7 +115,6 @@ into the `LayerStack`, and only plotted layers request data.
 
 ## Not built yet
 
-Ideas the structure leaves room for, with no code yet: map projections and reprojection,
-curvilinear grids drawn at their true position (`CoordinateGrid::Curvilinear2D` exists but nothing
-builds it), out-of-core bricked volumes, derived variables (such as wind speed from `u` and `v`),
-and particle trajectories drawn by GPU vertex pulling.
+Ideas the structure leaves room for, with no code yet: curvilinear grids drawn at their true
+position (`CoordinateGrid::Curvilinear2D` exists but nothing builds it), derived variables (such as
+wind speed from `u` and `v`), and particle trajectories drawn by GPU vertex pulling.

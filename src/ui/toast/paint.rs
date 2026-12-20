@@ -4,7 +4,7 @@ use egui::text::LayoutJob;
 use egui::{Align2, Frame, Id, Margin, Order, Rect, RichText, Stroke, Ui};
 use web_time::Instant;
 
-use super::model::{Severity, Toast, ToastAction};
+use super::model::{Severity, SeverityStyle, Toast, ToastAction};
 use super::queue::{MAX_TOASTS, Toasts, opacity};
 use crate::i18n::{NoticesKey, tr};
 use crate::ui::icons::{Icon, IconSize, ToolbarButton, UiIconExt};

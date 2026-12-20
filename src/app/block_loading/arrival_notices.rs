@@ -3,9 +3,9 @@
 //! slowly.
 
 use crate::app::OctantApp;
+use crate::data::notice::Severity;
 use crate::data::{DataSourceKind, OctantBlock, VariableInfo};
 use crate::i18n::{NoticesKey as N, filled, tr};
-use crate::ui::toast::Severity;
 
 /// Stored chunks past this many bytes, decoded, make every step slow: a fetch
 /// downloads and decodes whole chunks whatever window it reads.

@@ -15,7 +15,7 @@ impl OctantApp {
         self.toasts.push(notice);
     }
 
-    /// Moves the notices reported outside the app (`toast::report`) onto the canvas.
+    /// Moves the notices reported outside the app (`data::notice::report`) onto the canvas.
     pub(crate) fn drain_reported_notices(&mut self) {
         for notice in crate::ui::toast::drain_reports() {
             self.toasts.push(notice);

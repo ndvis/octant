@@ -57,8 +57,8 @@ impl Capture {
                 .and_then(|stream| connect(&pending, stream.unchecked_into()));
             if let Err(e) = opened {
                 pending.failed.set(true);
-                crate::ui::toast::report(
-                    crate::ui::toast::Severity::Error,
+                crate::data::notice::report(
+                    crate::data::notice::Severity::Error,
                     crate::i18n::tr(crate::i18n::PlaybackKey::VoiceMicError),
                     js_text(e),
                 );
@@ -164,8 +164,8 @@ fn watch_ended(shared: &Rc<Shared>, stream: &MediaStream) -> Closure<dyn FnMut()
     let on_ended = Closure::<dyn FnMut()>::new(move || {
         let Some(shared) = sink.upgrade() else { return };
         if !shared.failed.replace(true) {
-            crate::ui::toast::report(
-                crate::ui::toast::Severity::Warning,
+            crate::data::notice::report(
+                crate::data::notice::Severity::Warning,
                 crate::i18n::tr(crate::i18n::PlaybackKey::VoiceMicError),
                 crate::i18n::tr(crate::i18n::PlaybackKey::VoiceMicOff),
             );

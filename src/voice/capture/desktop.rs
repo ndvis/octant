@@ -80,8 +80,8 @@ fn handle_stream_error(
         log::warn!("{label}: {err}");
         false
     } else if !ended.swap(true, Ordering::AcqRel) {
-        crate::ui::toast::report(
-            crate::ui::toast::Severity::Warning,
+        crate::data::notice::report(
+            crate::data::notice::Severity::Warning,
             crate::i18n::tr(title),
             err.to_string(),
         );

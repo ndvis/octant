@@ -1,7 +1,7 @@
 //! The microphone while the voice bar listens, and what is made from it.
 
+use crate::data::notice::{Severity, report};
 use crate::i18n::{PlaybackKey, tr};
-use crate::ui::toast::{Severity, report};
 use crate::voice::Capture;
 use crate::voice::resample::Resampler;
 use crate::voice::spectrum::Spectrum;

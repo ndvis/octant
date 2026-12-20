@@ -6,8 +6,8 @@ use crate::app::layers::{
     Alignment, LayerId, Source, classify, follow_base_window, overlay_selection,
 };
 use crate::app::multiscale::{level_matching, same_variable};
+use crate::data::notice::Severity;
 use crate::i18n::{PlotKey, tr};
-use crate::ui::toast::Severity;
 use crate::utils::colormap::registry;
 
 /// Most overlays drawn over the base layer (the hover card has a row each).
