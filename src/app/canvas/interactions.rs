@@ -65,7 +65,7 @@ pub fn handle_canvas_interactions(
 fn touch_interactions(
     app: &mut OctantApp,
     ui: &egui::Ui,
-    controller: &dyn PlotController,
+    controller: PlotController,
     response: &egui::Response,
     canvas_rect: egui::Rect,
 ) -> bool {
@@ -113,7 +113,7 @@ fn touch_interactions(
 /// One pointer's drags, wheel scrolling and trackpad zoom.
 fn pointer_interactions(
     app: &mut OctantApp,
-    controller: &dyn PlotController,
+    controller: PlotController,
     response: &egui::Response,
     canvas_rect: egui::Rect,
 ) {

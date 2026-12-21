@@ -6,21 +6,16 @@ use crate::plots::PlotType;
 
 #[test]
 fn test_controller_dispatch_matches_plot_type() {
-    let types = [
-        PlotType::Heatmap,
-        PlotType::Line,
+    assert_eq!(controller_for(PlotType::Heatmap), PlotController::Heatmap);
+    assert_eq!(controller_for(PlotType::Line), PlotController::Line);
+    for pt in [
         PlotType::Surface,
         PlotType::Volume,
         PlotType::Sphere,
         PlotType::PointCloud,
-    ];
-
-    for pt in types {
-        let ctrl = controller_for(pt);
-        assert_eq!(ctrl.plot_type(), pt);
-        assert_eq!(ctrl.is_3d(), pt.is_3d());
-        assert_eq!(ctrl.draws_coastlines(), pt.draws_coastlines());
-        assert_eq!(ctrl.draws_categories(), pt.draws_categories());
+        PlotType::Points,
+    ] {
+        assert_eq!(controller_for(pt), PlotController::Orbit(pt));
     }
 }
 

@@ -24,9 +24,8 @@ UI and application files are decomposed into focused submodules (< 250 lines per
   - `overlays.rs`: Interactive canvas crop bounding box, reticles, hover indicator pins (`draw_canvas_overlays`).
   - `mod.rs`: Central viewport entry point `render_canvas(app, ui, canvas_rect)`.
 - **Plot Controllers Subsystem (`src/app/controllers/`)**:
-  - `traits.rs`: `PlotController`, a plot's canvas interaction (`reset_view`, `handle_drag`, `handle_pan`, `handle_zoom`, `handle_scroll`), what it draws (`draws_coastlines`, `draws_categories`) and the resolution it reads (`resolution_demand`).
-  - Controllers: `planar.rs` `HeatmapController` and `LineController`, `orbit.rs` `Orbit3DController` (surface, sphere, volume, point cloud).
-  - `mod.rs`: `controller_for(plot_type) -> &'static dyn PlotController` singleton dispatcher.
+  - `mod.rs`: `PlotController` `Copy` enum (`Heatmap`, `Line`, `Orbit(PlotType)`) and `controller_for(plot_type) -> PlotController`, handling canvas interaction (`reset_view`, `handle_drag`, `handle_pan`, `handle_zoom`, `handle_scroll`), `min_zoom`, and `resolution_demand`.
+  - Helpers: `planar.rs` (2D/1D pan/zoom and heatmap demand) and `orbit.rs` (3D orbit camera and demand for surface, sphere, volume, point cloud, points).
 - **Modular App State (`src/app/state/`)**:
   - `navigation.rs` (`app.view.nav`): 2D pan/zoom, 3D camera orbit/zoom, `view_interacting`.
   - `playback.rs` (`app.playback`): Animation timer, FPS, looping, `current_timestep`.

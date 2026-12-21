@@ -36,7 +36,7 @@ impl OctantApp {
     /// plots); an attribute its points lack changes nothing.
     pub(super) fn set_points_style(&mut self, s: &PointsSetting) -> Outcome {
         let meta = self.selected.metadata.as_ref();
-        let attributes = crate::app::pipeline::points::point_attributes_of(meta);
+        let attributes = crate::app::points::point_attributes_of(meta);
         let known = |key: &str, name: &str| {
             let found = attributes.iter().any(|a| a == name);
             if found {

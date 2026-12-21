@@ -20,14 +20,14 @@ Each renderer in `src/plots/` owns its GPU buffers and upload methods (`update_d
 4. **`PointCloudRenderer` (`point_cloud.rs`, `point_cloud_draw.rs`)**.
 5. **`VolumeRenderer` (`volume/`)**: the raymarcher (DVR, MIP, label surfaces, classic modes).
 
-Canvas interaction (drag, pan, zoom, view reset) and each plot's resolution demand live in `src/app/controllers/` (`controller_for(plot_type)`: `HeatmapController`, `LineController`, `Orbit3DController`), never in a renderer.
+Canvas interaction (drag, pan, zoom, view reset) and each plot's resolution demand live in `src/app/controllers/` (`controller_for(plot_type)` returning `PlotController::{Heatmap, Line, Orbit(PlotType)}`), never in a renderer.
 
 ## Adding New 3D Geometries (Hexagons, Prisms, Custom Meshes)
 
 To add a new 3D geometry shape (such as Hexagonal columns, icosahedra, or discrete global grid cells):
 
 ### Approach 1: Add as a Mode to `Mesh3DRenderer`
-1. Define the unit template builder in `src/plots/common.rs`:
+1. Define the unit template builder in `src/plots/common/geometry.rs`:
    ```rust
    pub fn build_unit_hex_prism<V, F>(mut make_vertex: F) -> (Vec<V>, Vec<u32>)
    where
@@ -60,7 +60,7 @@ To add a new 3D geometry shape (such as Hexagonal columns, icosahedra, or discre
    ```
 2. Register `PlotType::<NewGeom>` in `src/plots/mod.rs`.
 3. Add a dispatch match arm in `OctantApp::paint_active_plot()` in `src/app/pipeline/paint.rs`.
-4. Map the plot type to its `PlotController` in `src/app/controllers/mod.rs` `controller_for()` (`Orbit3DController` for a 3D plot), which handles its canvas interaction.
+4. Map the plot type to its `PlotController` in `src/app/controllers/mod.rs` `controller_for()` (`PlotController::Orbit(plot_type)` for a 3D plot), which handles its canvas interaction.
 
 ## Best Practices & Invariants
 
@@ -135,4 +135,4 @@ CPU mesh generation is reserved strictly for non-grid geometric processing and e
 
 ### 9. `egui_wgpu` Paint Callback
 - In `src/plots/` renderers, paint passes execute inside `egui_wgpu::CallbackTrait`.
-- Always use `setup_viewport_and_scissor` from `src/plots/common.rs` to clamp scissor rects strictly within physical surface bounds.
+- Always use `setup_viewport_and_scissor` from `src/plots/common/viewport.rs` to clamp scissor rects strictly within physical surface bounds.

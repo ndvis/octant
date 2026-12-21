@@ -14,6 +14,14 @@ mod data_tests;
 mod id;
 mod layer;
 mod load;
+mod overlay_channels;
+#[cfg(test)]
+mod overlay_composite_tests;
+#[cfg(test)]
+mod overlay_state_tests;
+mod overlays;
+#[cfg(test)]
+mod overlays_tests;
 pub mod points_state;
 mod renderers;
 mod selection;
@@ -34,6 +42,7 @@ pub use data::{ChannelVolume, LayerData, MeshGrid, PointGrid};
 pub use id::LayerId;
 pub use layer::{LABEL_BUF, Layer};
 pub use load::LoadState;
+pub use overlays::{MAX_OVERLAYS, OVERLAY_COLORMAPS};
 pub use renderers::LayerRenderers;
 pub use selection::{LevelChoice, VariableSelection};
 pub use source::{LabelStyle, Source};

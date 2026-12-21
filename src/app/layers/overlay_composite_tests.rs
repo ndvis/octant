@@ -1,7 +1,7 @@
 //! Each overlay's composite: its defaults, toggling it without touching the
 //! base layer, and its hover row.
 
-use crate::app::overlays::MAX_OVERLAYS;
+use crate::app::layers::MAX_OVERLAYS;
 use crate::app::test_support::{make_resident, memory_app, poll_until, selection_of};
 use crate::data::{DatasetMetadata, DimensionSelection, SliceRequest};
 use crate::ui::hover::card::{HoverValue, LayerValue};

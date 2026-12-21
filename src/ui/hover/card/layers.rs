@@ -1,7 +1,7 @@
 //! One row per overlay under the headline value: its color chip, its value
 //! with units, and its name, laid out once per frame.
 
-use crate::app::overlays::MAX_OVERLAYS;
+use crate::app::layers::MAX_OVERLAYS;
 use crate::ui::hover::card::layout::{CHIP_GAP, field_font, key_font, line, muted_color};
 use crate::ui::hover::card::model::HoverValue;
 use egui::text::{LayoutJob, TextFormat, TextWrapping};

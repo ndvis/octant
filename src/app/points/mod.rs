@@ -1,6 +1,12 @@
 //! Pipeline coordinator for `PlotType::Points`: plots a point store, decides which job its
-//! batches need next (`points_next.rs`) and runs it (`points_spawn.rs`), applies the replies (`points_poll.rs`), and uploads
-//! and paints them (`points_paint.rs`).
+//! batches need next (`next.rs`) and runs it (`spawn.rs`), applies the replies (`poll.rs`), and uploads
+//! and paints them (`paint.rs`).
+
+mod color;
+mod next;
+mod paint;
+mod poll;
+mod spawn;
 
 use crate::app::layers::LayerId;
 use crate::app::layers::points_state::PointsState;
@@ -197,7 +203,7 @@ impl OctantApp {
             return;
         }
         state.cache_limit = Some(limit);
-        // The browser's worker takes the limit with its next job (`points_spawn.rs`).
+        // The browser's worker takes the limit with its next job (`spawn.rs`).
         if let Some(src) = state.store.as_point_source()
             && !cfg!(target_arch = "wasm32")
         {

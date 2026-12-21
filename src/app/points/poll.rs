@@ -9,7 +9,7 @@ use crate::data::points::{BatchColorUpdate, BatchColumnUpdate, PointRefinement};
 use crate::data::points_job::PointReply;
 use crate::i18n::{DatasetKey, NoticesKey, tr};
 
-use super::points_color::{color_range, is_empty_direct_rgb};
+use super::color::{color_range, is_empty_direct_rgb};
 
 /// What a reply asks of the rest of the app.
 #[derive(Default)]
