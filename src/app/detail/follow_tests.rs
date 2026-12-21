@@ -78,7 +78,7 @@ fn the_hover_reads_the_overlay_tile_under_the_pointer() {
     rest_both(&mut app, id, 4.0);
     let norm = (0.47, 0.53);
     let base = detail_cell(&app, norm.0, norm.1).expect("base tile cell");
-    let mut rows = [LayerValue::EMPTY; crate::app::overlays::MAX_OVERLAYS];
+    let mut rows = [LayerValue::EMPTY; crate::app::layers::MAX_OVERLAYS];
     let at = HoverAt { cell: (0, 0), norm };
     assert_eq!(overlay_values(&app, at, &mut rows), 1);
     // The same values: the overlay's tile reads what the base tile does.

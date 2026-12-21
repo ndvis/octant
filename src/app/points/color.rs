@@ -5,7 +5,7 @@ use crate::app::OctantApp;
 use crate::data::points::{PointBatch, compute_percentile_range};
 use crate::utils::colormap::registry;
 
-use super::color::is_direct_point_color_var;
+use crate::app::pipeline::color::is_direct_point_color_var;
 
 /// Attributes holding codes or counts, coloured as categories.
 pub const CATEGORICAL_POINT_VARS: &[&str] = &[

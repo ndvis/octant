@@ -64,7 +64,7 @@ mod raycast_tests;
 mod tests;
 
 use crate::app::OctantApp;
-use crate::app::overlays::MAX_OVERLAYS;
+use crate::app::layers::MAX_OVERLAYS;
 use crate::data::{DatasetMetadata, VariableInfo};
 use crate::plots::PlotType;
 use crate::utils::colormap::evaluate_color_cpu;

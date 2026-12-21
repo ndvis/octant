@@ -107,8 +107,8 @@ into the `LayerStack`, and only plotted layers request data.
 2. Write the renderer in `src/plots/` and its shader in `src/plots/shaders/`. Read the camera from
    `plots/camera.rs`; uniform structs are `#[repr(C)]` `Pod` and get a check in
    `uniform_layout_tests.rs`.
-3. Implement `PlotController` ([traits.rs](src/app/controllers/traits.rs)), or reuse the planar or
-   orbit controller, and add its arm to `controller_for` (`app/controllers/mod.rs`).
+3. Add the new plot type to `PlotController` ([controllers/mod.rs](src/app/controllers/mod.rs))
+   and `controller_for` (reusing planar or orbit helpers).
 4. Give it a slot in `LayerRenderers` (`app/layers/renderers.rs`), a paint arm in
    `app/pipeline/paint_layer.rs` and a data projection in `app/block_loading/projection.rs`.
 5. Follow the compiler: `PlotType` matches are exhaustive, so the hover, settings, plot type

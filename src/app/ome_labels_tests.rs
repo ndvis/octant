@@ -123,7 +123,7 @@ fn label_images_overlay_their_image_with_exact_ids() {
 fn hovering_a_label_reads_its_id_color_and_properties() {
     let (mut app, meta) = ome_app();
     label_overlay(&mut app, &meta);
-    let mut rows = [LayerValue::EMPTY; crate::app::overlays::MAX_OVERLAYS];
+    let mut rows = [LayerValue::EMPTY; crate::app::layers::MAX_OVERLAYS];
     assert_eq!(overlay_values(&app, at((1, 0)), &mut rows), 1);
     assert_eq!(rows[0].value, HoverValue::Label(7));
     assert_eq!(rows[0].units, "class: nucleus");

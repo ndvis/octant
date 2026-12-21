@@ -1,6 +1,6 @@
 //! Capacity calculations, byte counts, and volume rendering validation.
 
-use crate::app::multiscale_window::ReadWindow;
+use crate::app::multiscale::window::ReadWindow;
 use crate::app::{DimConfig, OctantApp, VariableSelection};
 use crate::data::{VariableInfo, VolumeData};
 

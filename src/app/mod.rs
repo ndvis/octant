@@ -6,10 +6,11 @@
 //!   tables reading spoken or typed commands into actions.
 //! - `data_loading`: store inspection, cache lookup/miss handling, and
 //!   slice/variable loading (the I/O boundary).
-//! - `layers`: what a plot is drawn from (`VariableSelection`).
-//! - `overlays`: adding, removing and aligning overlays over the base layer.
+//! - `layers`: what a plot is drawn from (`VariableSelection`), overlays, and stack alignment.
+//! - `multiscale`: pyramid level selection, pinning, and read windows.
 //! - `pipeline`: GPU pipeline (re)build from `MatrixData`, color params,
 //!   3D aspect ratio.
+//! - `points`: `PlotType::Points` pipeline coordinator and batch loading.
 //! - `ui`: the `eframe::App` per-frame update/paint loop.
 
 mod actions;
@@ -37,28 +38,17 @@ mod frame_cache_bench_tests;
 mod landing;
 pub mod layers;
 pub(crate) mod multiscale;
-pub mod multiscale_pins;
-#[cfg(test)]
-mod multiscale_tests;
-pub(crate) mod multiscale_window;
 #[cfg(test)]
 mod ome_display_tests;
 #[cfg(test)]
 mod ome_labels_tests;
 #[cfg(test)]
 mod ome_volume_tests;
-mod overlay_channels;
-#[cfg(test)]
-mod overlay_composite_tests;
-#[cfg(test)]
-mod overlay_state_tests;
-pub mod overlays;
-#[cfg(test)]
-mod overlays_tests;
 mod panels;
 mod pipeline;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod point_cloud_bench_tests;
+pub mod points;
 #[cfg(test)]
 mod pyramid_tests;
 pub(crate) mod reprojection;

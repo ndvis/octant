@@ -2,8 +2,8 @@
 //! removing them, per-layer colormaps and their hover readings.
 
 use crate::app::OctantApp;
+use crate::app::layers::MAX_OVERLAYS;
 use crate::app::layers::{Alignment, LayerId};
-use crate::app::overlays::MAX_OVERLAYS;
 use crate::app::test_support::{make_resident, memory_app, poll_until, ranges, selection_of};
 use crate::data::{DatasetMetadata, SliceRequest};
 use crate::ui::hover::card::LayerValue;
@@ -211,7 +211,7 @@ fn an_overlay_color_range_resets_to_its_own_data() {
 
 #[test]
 fn every_overlay_colormap_is_a_sequential_map() {
-    use crate::app::overlays::OVERLAY_COLORMAPS;
+    use crate::app::layers::OVERLAY_COLORMAPS;
     for key in OVERLAY_COLORMAPS {
         let id = registry::find(key).unwrap_or_else(|| panic!("{key} is in the catalog"));
         let kind = registry::with_entry(id, |e| e.kind);
@@ -225,7 +225,7 @@ fn every_overlay_colormap_is_a_sequential_map() {
 
 #[test]
 fn new_overlays_take_unused_colormaps_of_the_set() {
-    use crate::app::overlays::OVERLAY_COLORMAPS;
+    use crate::app::layers::OVERLAY_COLORMAPS;
     let _registry = registry::test_lock();
     let (mut app, meta) = plotted_app();
     let base = app.layers.base.color.colormap;

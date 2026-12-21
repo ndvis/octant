@@ -6,7 +6,7 @@ use crate::app::OctantApp;
 use crate::app::layers::Layer;
 use crate::plots::{PlotType, PointsCallback, PointsRenderer, PointsUniformParams};
 
-use super::paint_layer::CanvasView;
+use crate::app::pipeline::paint_layer::CanvasView;
 
 /// Colours drawn with the point's intensity as its opacity.
 const TRANSLUCENT_POINT_COLOR: &str = "RGBA (Intensity)";
@@ -61,7 +61,7 @@ impl OctantApp {
     }
 
     /// Paints `PlotType::Points` via `PointsCallback`.
-    pub(super) fn paint_points(&self, ui: &egui::Ui, layer: &Layer, view: &CanvasView) {
+    pub(crate) fn paint_points(&self, ui: &egui::Ui, layer: &Layer, view: &CanvasView) {
         let (Some(renderer), Some(state)) = (&layer.renderers.points, &layer.data.scattered) else {
             return;
         };

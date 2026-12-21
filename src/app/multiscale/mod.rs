@@ -8,6 +8,11 @@
 //! `at_base` moves it back. Dimensions a level keeps whole (time, channel)
 //! keep their indices, so playback steps are the same on every level.
 
+pub mod pins;
+#[cfg(test)]
+mod tests;
+pub(crate) mod window;
+
 use std::ops::Range;
 
 use crate::app::layers::{LevelChoice, VariableSelection};
@@ -93,7 +98,7 @@ pub(crate) fn at_level(selection: &VariableSelection, level: usize) -> Option<Va
     let idx = variable_index(meta, &set.level(level)?.path)?;
     let mut moved = selection.clone();
     moved.variable_idx = idx;
-    moved.level0 = Some(super::multiscale_pins::Level0Indices::of(selection));
+    moved.level0 = Some(pins::Level0Indices::of(selection));
     let range = |d: usize, r: (usize, usize)| level_range(&set, level, d, r);
     let index = |d: usize, i: usize| {
         set.level_index(level, d, i as u64)
@@ -134,7 +139,7 @@ pub(crate) fn at_base(selection: &VariableSelection) -> Option<VariableSelection
     };
     let index = |d: usize, i: usize| set.base_index(level, d, i as u64).map_or(i, |i| i as usize);
     map_dims(&mut moved, range, index);
-    super::multiscale_pins::restore(&mut moved, selection, &set, level);
+    pins::restore(&mut moved, selection, &set, level);
     moved.level0 = None;
     Some(moved)
 }

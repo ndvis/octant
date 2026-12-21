@@ -3,7 +3,7 @@
 
 use crate::app::OctantApp;
 use crate::app::layers::Layer;
-use crate::app::overlays::MAX_OVERLAYS;
+use crate::app::layers::MAX_OVERLAYS;
 use crate::i18n::{HoverKey, tr};
 use crate::plots::PlotType;
 use crate::ui::hover::card::LayerValue;
