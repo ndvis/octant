@@ -155,7 +155,7 @@ fn pin_channel(app: &mut OctantApp, var_info: &VariableInfo) {
     let Some(c) = var_info.channel_axis() else {
         return;
     };
-    let is_tiff = app.selected.store_kind.is_geotiff();
+    let is_tiff = app.selected.format == crate::app::Format::GeoTiff;
     let Some(&cfg) = app.selected.dim_config.get(c) else {
         return;
     };

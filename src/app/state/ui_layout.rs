@@ -8,6 +8,8 @@ pub struct UiLayoutState {
     pub dataset_overlay_width: f32,
     pub show_hero: bool,
     pub hero_state: crate::ui::hero::HeroState,
+    /// The Dataset panel's format chip and override (`ui/dataset/format_pick.rs`).
+    pub format_pick: crate::ui::dataset::format_pick::FormatPick,
     pub show_variables_overlay: bool,
     pub show_settings_panel: bool,
     pub show_variable_controls: bool,
@@ -67,6 +69,7 @@ impl Default for UiLayoutState {
             dataset_overlay_width: 280.0,
             show_hero: true,
             hero_state: crate::ui::hero::HeroState::default(),
+            format_pick: Default::default(),
             show_variables_overlay: false,
             show_settings_panel: false,
             show_variable_controls: false,

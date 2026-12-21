@@ -102,8 +102,7 @@ async fn load_wasm(
     store: &StoreHandle,
     variable: &VariableInfo,
 ) -> Result<HashMap<String, CoordValues>, String> {
-    let format = crate::backends::web::WebFormat::of(store.source());
-    format.load_coordinates(store, variable).await
+    crate::backends::web::load_coordinates(store, variable).await
 }
 
 #[cfg(test)]
@@ -133,7 +132,7 @@ mod tests {
     fn a_variable_is_requested_once_until_its_dataset_is_forgotten() {
         let source = crate::DataSource::new(
             "none",
-            crate::DataSourceKind::Procedural,
+            crate::Format::Procedural(crate::ProceduralKind::Random),
             "none://",
             "Store",
         );

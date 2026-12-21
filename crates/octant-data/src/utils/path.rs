@@ -2,6 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::{Format, ProceduralKind};
+
 /// Expands leading `~` or `~/` in path strings to the user's home directory.
 pub fn expand_tilde(path: impl AsRef<Path>) -> PathBuf {
     let path_ref = path.as_ref();
@@ -48,78 +50,51 @@ pub(crate) fn is_grib_name(s: &str) -> bool {
     has_ext(s, GRIB_EXTS) || s.contains(".pgrb2")
 }
 
-/// Automatically infers the supported `StoreKind` from a given target URI, file path, or directory.
-///
-/// Returns `Ok(StoreKind)` for supported formats and sources, or `Err("Type not supported")` otherwise.
-pub fn infer_store_kind_from_target(target: &str) -> Result<crate::StoreKind, &'static str> {
-    use crate::StoreKind;
+/// The format of the source at `target` (an address, file or folder), or
+/// `Err("Type not supported")`; whether it is local comes from the address
+/// (`is_remote_uri`).
+pub fn infer_format(target: &str) -> Result<Format, &'static str> {
     let trimmed = target.trim();
     let trimmed = trimmed.strip_prefix("file://").unwrap_or(trimmed).trim();
     if trimmed.is_empty() {
         return Err("Type not supported");
     }
 
-    // 1. Procedural Known Sources
     if trimmed == "procedural://volume4d" {
-        return Ok(StoreKind::ProceduralVolume4D);
+        return Ok(Format::Procedural(ProceduralKind::Volume4D));
     }
     if trimmed.starts_with("procedural://") {
-        return Ok(StoreKind::ProceduralRandom);
+        return Ok(Format::Procedural(ProceduralKind::Random));
     }
 
-    // 2. Remote URIs (HTTP / HTTPS / S3 / GS / AZ / VCC / ICECHUNK+), and the
-    // browser's local files and folders, read like them.
+    // The browser's local files and folders, by what they hold.
     if trimmed.starts_with(crate::backends::local::SCHEME) {
-        let kind = crate::backends::local::kind_of(trimmed);
-        return kind
-            .map(|k| StoreKind::from_data_source_kind(&k))
-            .ok_or("Type not supported");
+        return crate::backends::local::format_of(trimmed).ok_or("Type not supported");
     }
     let lower = trimmed.to_lowercase();
-    if lower.starts_with("icechunk+")
-        || lower.starts_with("vcc://")
-        || lower.starts_with("http://")
-        || lower.starts_with("https://")
-        || lower.starts_with("s3://")
-        || lower.starts_with("gs://")
-        || lower.starts_with("az://")
-        // On a host over SSH, served by `octant-serve`: read as over HTTP.
-        || lower.starts_with("ssh://")
-    {
+    if crate::is_remote_uri(&lower) {
         if lower.starts_with("icechunk+")
             || lower.starts_with("vcc://")
             || lower.contains("icechunk")
         {
-            return Ok(StoreKind::RemoteIcechunk);
+            return Ok(Format::Icechunk);
         }
         let path_part = lower.split('?').next().unwrap_or(&lower);
-        if has_ext(path_part, GEOTIFF_EXTS) {
-            return Ok(StoreKind::RemoteGeoTiff);
-        }
-        if has_ext(path_part, NETCDF_EXTS) {
-            return Ok(StoreKind::NetCdf);
-        }
-        if is_grib_name(path_part) {
-            return Ok(StoreKind::Grib);
-        }
-        if is_las_name(path_part) {
-            return Ok(StoreKind::Las);
-        }
-        return Ok(StoreKind::RemoteZarr);
+        return Ok(file_format(path_part).unwrap_or(Format::Zarr));
     }
 
-    // 3. Explicit Scheme Prefixes
+    // Explicit scheme prefixes.
     if trimmed.starts_with("netcdf://") || trimmed.starts_with("hdf5://") {
-        return Ok(StoreKind::NetCdf);
+        return Ok(Format::NetCdf);
     }
     if trimmed.starts_with("icechunk://") {
-        return Ok(StoreKind::LocalIcechunk);
+        return Ok(Format::Icechunk);
     }
     if trimmed.starts_with("zarr://") {
-        return Ok(StoreKind::LocalZarr);
+        return Ok(Format::Zarr);
     }
 
-    // 4. Local Filesystem (File or Directory)
+    // A local file or folder.
     let path = std::path::Path::new(trimmed);
     if path.is_dir() {
         if lower.contains("icechunk")
@@ -128,31 +103,36 @@ pub fn infer_store_kind_from_target(target: &str) -> Result<crate::StoreKind, &'
             || path.join("manifests").exists()
             || path.join("config.json").exists()
         {
-            return Ok(StoreKind::LocalIcechunk);
+            return Ok(Format::Icechunk);
         }
-        return Ok(StoreKind::LocalZarr);
+        return Ok(Format::Zarr);
     }
-
-    if has_ext(&lower, NETCDF_EXTS) {
-        return Ok(StoreKind::NetCdf);
-    }
-    if is_grib_name(&lower) {
-        return Ok(StoreKind::Grib);
-    }
-    if is_las_name(&lower) {
-        return Ok(StoreKind::Las);
-    }
-    if has_ext(&lower, GEOTIFF_EXTS) {
-        return Ok(StoreKind::LocalGeoTiff);
+    if let Some(format) = file_format(&lower) {
+        return Ok(format);
     }
     if lower.ends_with(".zarr") || lower.ends_with(".zip") {
-        return Ok(StoreKind::LocalZarr);
+        return Ok(Format::Zarr);
     }
     if lower.contains("icechunk") {
-        return Ok(StoreKind::LocalIcechunk);
+        return Ok(Format::Icechunk);
     }
 
     Err("Type not supported")
+}
+
+/// The single-file format lowercase `name` has by its extension.
+fn file_format(name: &str) -> Option<Format> {
+    if has_ext(name, GEOTIFF_EXTS) {
+        Some(Format::GeoTiff)
+    } else if has_ext(name, NETCDF_EXTS) {
+        Some(Format::NetCdf)
+    } else if is_grib_name(name) {
+        Some(Format::Grib)
+    } else if is_las_name(name) {
+        Some(Format::Las)
+    } else {
+        None
+    }
 }
 
 /// An iterator over ancestor directory or group paths in a hierarchical dataset.
@@ -200,7 +180,6 @@ pub fn ancestor_paths(path: &str) -> AncestorPaths<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::StoreKind;
 
     #[test]
     fn test_ancestor_paths() {
@@ -224,132 +203,90 @@ mod tests {
     }
 
     #[test]
-    fn test_infer_store_kind_from_target_procedural() {
+    fn test_infer_format_procedural() {
         assert_eq!(
-            infer_store_kind_from_target("procedural://volume4d"),
-            Ok(StoreKind::ProceduralVolume4D)
+            infer_format("procedural://volume4d"),
+            Ok(Format::Procedural(ProceduralKind::Volume4D))
         );
         assert_eq!(
-            infer_store_kind_from_target("procedural://matrix"),
-            Ok(StoreKind::ProceduralRandom)
+            infer_format("procedural://matrix"),
+            Ok(Format::Procedural(ProceduralKind::Random))
         );
         assert_eq!(
-            infer_store_kind_from_target("procedural://random"),
-            Ok(StoreKind::ProceduralRandom)
+            infer_format("procedural://random"),
+            Ok(Format::Procedural(ProceduralKind::Random))
         );
         assert_eq!(
-            infer_store_kind_from_target("procedural://matrix2d"),
-            Ok(StoreKind::ProceduralRandom)
+            infer_format("procedural://matrix2d"),
+            Ok(Format::Procedural(ProceduralKind::Random))
         );
         assert_eq!(
-            infer_store_kind_from_target("procedural://irregular"),
-            Ok(StoreKind::ProceduralRandom)
-        );
-    }
-
-    #[test]
-    fn test_infer_store_kind_from_target_remote() {
-        assert_eq!(
-            infer_store_kind_from_target("https://s3.bgc-jena.mpg.de/esdl.zarr"),
-            Ok(StoreKind::RemoteZarr)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("s3://bucket/dataset.zarr"),
-            Ok(StoreKind::RemoteZarr)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("https://example.com/repo_icechunk"),
-            Ok(StoreKind::RemoteIcechunk)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("s3://bucket/icechunk_store"),
-            Ok(StoreKind::RemoteIcechunk)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("icechunk+s3://my-bucket/dataset"),
-            Ok(StoreKind::RemoteIcechunk)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("icechunk+https://example.com/repo"),
-            Ok(StoreKind::RemoteIcechunk)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("vcc://container-bucket/key"),
-            Ok(StoreKind::RemoteIcechunk)
+            infer_format("procedural://irregular"),
+            Ok(Format::Procedural(ProceduralKind::Random))
         );
     }
 
     #[test]
-    fn test_infer_store_kind_from_target_supported_and_unsupported() {
+    fn test_infer_format_remote() {
         assert_eq!(
-            infer_store_kind_from_target("/data/sample.nc"),
-            Ok(StoreKind::NetCdf)
+            infer_format("https://s3.bgc-jena.mpg.de/esdl.zarr"),
+            Ok(Format::Zarr)
+        );
+        assert_eq!(infer_format("s3://bucket/dataset.zarr"), Ok(Format::Zarr));
+        assert_eq!(
+            infer_format("https://example.com/repo_icechunk"),
+            Ok(Format::Icechunk)
         );
         assert_eq!(
-            infer_store_kind_from_target("/data/sample.nc4"),
-            Ok(StoreKind::NetCdf)
+            infer_format("s3://bucket/icechunk_store"),
+            Ok(Format::Icechunk)
         );
         assert_eq!(
-            infer_store_kind_from_target("/data/sample.h5"),
-            Ok(StoreKind::NetCdf)
+            infer_format("icechunk+s3://my-bucket/dataset"),
+            Ok(Format::Icechunk)
         );
         assert_eq!(
-            infer_store_kind_from_target("/data/sample.hdf5"),
-            Ok(StoreKind::NetCdf)
+            infer_format("icechunk+https://example.com/repo"),
+            Ok(Format::Icechunk)
         );
         assert_eq!(
-            infer_store_kind_from_target("/data/sample.cdf"),
-            Ok(StoreKind::NetCdf)
+            infer_format("vcc://container-bucket/key"),
+            Ok(Format::Icechunk)
         );
+    }
+
+    #[test]
+    fn test_infer_format_supported_and_unsupported() {
+        assert_eq!(infer_format("/data/sample.nc"), Ok(Format::NetCdf));
+        assert_eq!(infer_format("/data/sample.nc4"), Ok(Format::NetCdf));
+        assert_eq!(infer_format("/data/sample.h5"), Ok(Format::NetCdf));
+        assert_eq!(infer_format("/data/sample.hdf5"), Ok(Format::NetCdf));
+        assert_eq!(infer_format("/data/sample.cdf"), Ok(Format::NetCdf));
+        assert_eq!(infer_format("netcdf:///path/to/data"), Ok(Format::NetCdf));
+        assert_eq!(infer_format("/path/to/dataset.zarr"), Ok(Format::Zarr));
+        assert_eq!(infer_format("/path/to/icechunk_repo"), Ok(Format::Icechunk));
+        assert_eq!(infer_format("file:///data/sample.nc"), Ok(Format::NetCdf));
+        assert_eq!(infer_format("file:///data/dataset.zarr"), Ok(Format::Zarr));
+        assert_eq!(infer_format("/data/elevation.tif"), Ok(Format::GeoTiff));
+        assert_eq!(infer_format("/data/satellite.tiff"), Ok(Format::GeoTiff));
+        assert_eq!(infer_format("/data/imagery.cog"), Ok(Format::GeoTiff));
         assert_eq!(
-            infer_store_kind_from_target("netcdf:///path/to/data"),
-            Ok(StoreKind::NetCdf)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("/path/to/dataset.zarr"),
-            Ok(StoreKind::LocalZarr)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("/path/to/icechunk_repo"),
-            Ok(StoreKind::LocalIcechunk)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("file:///data/sample.nc"),
-            Ok(StoreKind::NetCdf)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("file:///data/dataset.zarr"),
-            Ok(StoreKind::LocalZarr)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("/data/elevation.tif"),
-            Ok(StoreKind::LocalGeoTiff)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("/data/satellite.tiff"),
-            Ok(StoreKind::LocalGeoTiff)
-        );
-        assert_eq!(
-            infer_store_kind_from_target("/data/imagery.cog"),
-            Ok(StoreKind::LocalGeoTiff)
-        );
-        assert_eq!(
-            infer_store_kind_from_target(
+            infer_format(
                 "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/36/Q/WD/2020/7/S2A_36QWD_20200701_0_L2A/TCI.tif"
             ),
-            Ok(StoreKind::RemoteGeoTiff)
+            Ok(Format::GeoTiff)
         );
         assert_eq!(
-            infer_store_kind_from_target("https://example.com/data/elevation.tif?download=1"),
-            Ok(StoreKind::RemoteGeoTiff)
+            infer_format("https://example.com/data/elevation.tif?download=1"),
+            Ok(Format::GeoTiff)
         );
         assert_eq!(
-            infer_store_kind_from_target("s3://bucket/sentinel/raster.cog"),
-            Ok(StoreKind::RemoteGeoTiff)
+            infer_format("s3://bucket/sentinel/raster.cog"),
+            Ok(Format::GeoTiff)
         );
         assert_eq!(
-            infer_store_kind_from_target("https://example.com/model/output.nc"),
-            Ok(StoreKind::NetCdf)
+            infer_format("https://example.com/model/output.nc"),
+            Ok(Format::NetCdf)
         );
         for grib in [
             "/data/hrrr.t06z.wrfsfcf01.grib2",
@@ -357,11 +294,7 @@ mod tests {
             "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20261113/00/atmos/gfs.t00z.pgrb2.0p25.f000",
             "s3://noaa-hrrr-bdp-pds/hrrr.20261113/conus/hrrr.t00z.wrfsfcf00.grib2",
         ] {
-            assert_eq!(
-                infer_store_kind_from_target(grib),
-                Ok(StoreKind::Grib),
-                "{grib}"
-            );
+            assert_eq!(infer_format(grib), Ok(Format::Grib), "{grib}");
         }
         for las in [
             "/data/tile.las",
@@ -370,26 +303,13 @@ mod tests {
             "https://example.com/lidar/tile.copc.laz?sig=1",
             "s3://bucket/lidar/tile.laz",
         ] {
-            assert_eq!(
-                infer_store_kind_from_target(las),
-                Ok(StoreKind::Las),
-                "{las}"
-            );
+            assert_eq!(infer_format(las), Ok(Format::Las), "{las}");
         }
 
         // Unsupported types
-        assert_eq!(
-            infer_store_kind_from_target("sample.csv"),
-            Err("Type not supported")
-        );
-        assert_eq!(
-            infer_store_kind_from_target("image.png"),
-            Err("Type not supported")
-        );
-        assert_eq!(
-            infer_store_kind_from_target("document.pdf"),
-            Err("Type not supported")
-        );
-        assert_eq!(infer_store_kind_from_target(""), Err("Type not supported"));
+        assert_eq!(infer_format("sample.csv"), Err("Type not supported"));
+        assert_eq!(infer_format("image.png"), Err("Type not supported"));
+        assert_eq!(infer_format("document.pdf"), Err("Type not supported"));
+        assert_eq!(infer_format(""), Err("Type not supported"));
     }
 }

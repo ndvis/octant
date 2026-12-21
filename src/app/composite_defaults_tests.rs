@@ -4,7 +4,7 @@
 use crate::app::layers::LayerId;
 use crate::app::state::dimension_defaults::init_composite_defaults;
 use crate::app::state::dimension_defaults::init_variable_dimension_defaults;
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::data::{DatasetMetadata, DimensionSelection, VariableInfo};
 
 fn variable(dims: [&str; 3], shape: [u64; 3], attrs: &[(&str, &str)]) -> VariableInfo {
@@ -22,9 +22,9 @@ fn variable(dims: [&str; 3], shape: [u64; 3], attrs: &[(&str, &str)]) -> Variabl
 }
 
 /// An app staging `var` from a store of `kind`, with its defaults set.
-fn staged(kind: StoreKind, var: &VariableInfo) -> OctantApp {
+fn staged(kind: Format, var: &VariableInfo) -> OctantApp {
     let mut app = OctantApp::default();
-    app.selected.store_kind = kind;
+    app.selected.format = kind;
     app.selected.store_target = "memory://v".into();
     app.selected.metadata = Some(DatasetMetadata {
         variables: vec![var.clone()],
@@ -37,13 +37,13 @@ fn staged(kind: StoreKind, var: &VariableInfo) -> OctantApp {
 
 fn tiff(bands: u64, attrs: &[(&str, &str)]) -> OctantApp {
     let var = variable(["band", "y", "x"], [bands, 64, 64], attrs);
-    staged(StoreKind::RemoteGeoTiff, &var)
+    staged(Format::GeoTiff, &var)
 }
 
 #[test]
 fn a_zarr_band_dimension_opens_on_one_band_with_the_composite_off() {
     let var = variable(["y", "x", "band"], [256, 256, 128], &[]);
-    let app = staged(StoreKind::RemoteZarr, &var);
+    let app = staged(Format::Zarr, &var);
     assert_eq!(app.selected.dim_config[2].range, (0, 0));
     let composite = &app.layers.base.composite;
     assert!(!composite.enabled);
@@ -60,7 +60,7 @@ fn a_zarr_band_dimension_opens_on_one_band_with_the_composite_off() {
 #[test]
 fn a_composite_reads_only_the_selected_bands() {
     let var = variable(["y", "x", "band"], [256, 256, 128], &[]);
-    let mut app = staged(StoreKind::RemoteZarr, &var);
+    let mut app = staged(Format::Zarr, &var);
     app.selected.dim_config[2].range = (0, 8);
     let off = app.staged_layer_request(LayerId::BASE).expect("request");
     app.layers.base.composite.enabled = true;
@@ -96,7 +96,7 @@ fn only_rgb_rgba_and_cmyk_tiffs_open_in_color() {
 #[test]
 fn a_three_band_zarr_is_not_rgb() {
     let var = variable(["band", "y", "x"], [3, 64, 64], &[]);
-    let app = staged(StoreKind::RemoteZarr, &var);
+    let app = staged(Format::Zarr, &var);
     assert!(!app.layers.base.composite.enabled);
     assert_eq!(app.selected.dim_config[0].range, (0, 0));
 }

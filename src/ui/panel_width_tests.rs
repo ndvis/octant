@@ -248,7 +248,7 @@ fn wide_plate() -> crate::app::PlateState {
     };
     crate::app::PlateState::new(
         "https://example.org/plate.zarr",
-        crate::app::StoreKind::RemoteZarr,
+        crate::app::Format::Zarr,
         std::sync::Arc::new(plate),
     )
 }

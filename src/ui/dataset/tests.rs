@@ -88,12 +88,11 @@ fn the_format_select_keeps_its_width_whatever_format_it_shows() {
             let mut h = Harness::new(CANVAS);
             FontEngine::on_language_changed(&h.ctx, lang);
             let mut widths = Vec::new();
-            for (kind, _) in super::intake::FORMAT_OPTIONS {
-                let mut app = app();
-                app.selected.store_kind = kind;
+            let shown = super::format_pick::FORMAT_OPTIONS.map(Some);
+            for shown in shown.into_iter().chain([None]) {
                 let mut width = 0.0;
                 h.settle(3, &mut |ui: &mut Ui| {
-                    let row = ui.scope(|ui| super::intake::show_format_selector(&mut app, ui));
+                    let row = ui.scope(|ui| super::format_pick::format_select(ui, shown));
                     width = row.response.rect.width();
                 });
                 widths.push(width);

@@ -1,7 +1,7 @@
 //! The variable and dimension selection one plot is drawn from: the UI's
 //! staged selection (`OctantApp::selected`) and each plotted layer's.
 
-use crate::app::{DimConfig, StoreKind};
+use crate::app::{DimConfig, Format};
 use crate::data::DatasetMetadata;
 use crate::data::slice_request::{DimensionSelection, SliceRequest};
 use crate::plots::PlotType;
@@ -31,7 +31,7 @@ impl LevelChoice {
 /// A dataset variable with its dimension roles, indices and ranges.
 #[derive(Debug, Clone)]
 pub struct VariableSelection {
-    pub store_kind: StoreKind,
+    pub format: Format,
     pub store_target: String,
     pub metadata: Option<DatasetMetadata>,
     /// Counts changes of the staged `metadata` (copied along with it); keys
@@ -57,7 +57,7 @@ const DEFAULT_STORE: &str =
 impl Default for VariableSelection {
     fn default() -> Self {
         Self {
-            store_kind: StoreKind::RemoteZarr,
+            format: Format::Zarr,
             store_target: DEFAULT_STORE.to_string(),
             metadata: None,
             metadata_generation: 0,

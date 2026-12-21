@@ -17,13 +17,12 @@ impl BlockLoader {
     }
 
     /// The browser's [`load_one`](Self::load_one), reporting downloaded bytes
-    /// (`WebFormat::load_block`).
+    /// (`backends::web::load_block`).
     #[cfg(target_arch = "wasm32")]
     pub async fn load_one_wasm(
         request: &BlockRequest,
         on_progress: super::store::ProgressCallback<'_>,
     ) -> Result<OctantBlock, BlockStoreError> {
-        let format = crate::backends::web::WebFormat::of(request.store.source());
-        format.load_block(request, on_progress).await
+        crate::backends::web::load_block(request, on_progress).await
     }
 }

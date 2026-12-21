@@ -16,6 +16,7 @@ pub mod codecs;
 pub mod coordinates;
 pub mod crs;
 pub mod dataset;
+pub mod format;
 pub mod metadata;
 pub mod multiscale;
 pub mod notice;
@@ -30,7 +31,6 @@ pub mod procedural;
 pub mod render;
 pub mod slice_request;
 pub mod slicing;
-pub mod store_kind;
 #[cfg(test)]
 pub(crate) mod test_stores;
 pub mod utils;
@@ -41,7 +41,7 @@ pub const MAX_SLICE_BUFFER_BYTES: usize = 128 * 1024 * 1024;
 /// [`MAX_SLICE_BUFFER_BYTES`] in `f32` elements.
 pub const MAX_SLICE_BUFFER_ELEMENTS: usize = MAX_SLICE_BUFFER_BYTES / std::mem::size_of::<f32>();
 
-pub use store_kind::StoreKind;
+pub use format::{Format, ProceduralKind, is_remote_uri};
 
 pub use blocks::{
     BlockCache, BlockCacheKey, BlockLoader, BlockPrefetcher, BlockRequest, BlockStore,
@@ -52,9 +52,7 @@ pub use coordinates::{
     CartesianTopology, CoordinateGrid, CurvilinearTopology, DggsEllipsoid, DggsMetadata,
     GridTopology, HealpixTopology, Irregular1DTopology,
 };
-pub use dataset::{
-    DataSource, DataSourceKind, Dataset, DatasetManager, SourceFactory, StoreHandle,
-};
+pub use dataset::{DataSource, Dataset, DatasetManager, SourceFactory, StoreHandle};
 pub use metadata::{
     CoordValue, CoordValues, DatasetMetadata, SpacingCheck, VariableInfo, VariableTreeGroup,
 };

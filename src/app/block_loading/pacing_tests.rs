@@ -72,7 +72,7 @@ fn paused_outside_the_range_queues_the_steps_after_the_current_one() {
 #[test]
 fn only_chunked_remote_sources_count_their_stored_chunks() {
     use super::arrival_notices::stored_chunk_bytes;
-    use crate::data::{DataSourceKind as Kind, VariableInfo};
+    use crate::data::{Format as Kind, ProceduralKind, VariableInfo};
     // ARCO-ERA5's pressure-level temperature: 37 levels per chunk.
     let era5 = VariableInfo {
         data_type: "float32".into(),
@@ -81,12 +81,16 @@ fn only_chunked_remote_sources_count_their_stored_chunks() {
         ..VariableInfo::default()
     };
     assert_eq!(
-        stored_chunk_bytes(&era5, &Kind::RemoteZarr, "https://h/s"),
+        stored_chunk_bytes(&era5, &Kind::Zarr, "https://h/s"),
         37 * 721 * 1440 * 4
     );
     assert_eq!(stored_chunk_bytes(&era5, &Kind::NetCdf, "https://h/s"), 0);
     assert_eq!(
-        stored_chunk_bytes(&era5, &Kind::Procedural, "https://h/s"),
+        stored_chunk_bytes(
+            &era5,
+            &Kind::Procedural(ProceduralKind::Random),
+            "https://h/s"
+        ),
         0
     );
     // One chunk holding the whole array is the worst case for Zarr; NetCDF
@@ -98,11 +102,11 @@ fn only_chunked_remote_sources_count_their_stored_chunks() {
         ..era5.clone()
     };
     assert_eq!(
-        stored_chunk_bytes(&one_chunk, &Kind::RemoteZarr, "https://h/s"),
+        stored_chunk_bytes(&one_chunk, &Kind::Zarr, "https://h/s"),
         8760 * 721 * 1440 * 4
     );
     assert_eq!(
-        stored_chunk_bytes(&one_chunk, &Kind::RemoteIcechunk, "https://h/s"),
+        stored_chunk_bytes(&one_chunk, &Kind::Icechunk, "https://h/s"),
         0
     );
     assert_eq!(
@@ -111,10 +115,10 @@ fn only_chunked_remote_sources_count_their_stored_chunks() {
     );
     // An `icechunk+` address opened as Zarr reads as Icechunk.
     let repo = "icechunk+s3://b/r";
-    assert_eq!(stored_chunk_bytes(&one_chunk, &Kind::RemoteZarr, repo), 0);
-    // The browser's local folders register as remote Zarr but read from disk.
+    assert_eq!(stored_chunk_bytes(&one_chunk, &Kind::Zarr, repo), 0);
+    // The browser's local folders read from disk.
     let local = "local://folder/era5.zarr";
-    assert_eq!(stored_chunk_bytes(&era5, &Kind::RemoteZarr, local), 0);
+    assert_eq!(stored_chunk_bytes(&era5, &Kind::Zarr, local), 0);
     // A chunk running past a small array's edge counts only the array's part.
     let edge = VariableInfo {
         shape: vec![10, 4],
@@ -122,7 +126,7 @@ fn only_chunked_remote_sources_count_their_stored_chunks() {
         ..era5.clone()
     };
     assert_eq!(
-        stored_chunk_bytes(&edge, &Kind::RemoteZarr, "https://h/s"),
+        stored_chunk_bytes(&edge, &Kind::Zarr, "https://h/s"),
         10 * 4 * 4
     );
 }

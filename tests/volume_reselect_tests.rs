@@ -6,7 +6,7 @@
 mod common;
 use common::drain;
 
-use octant::app::{OctantApp, StoreKind};
+use octant::app::{Format, OctantApp, ProceduralKind};
 use octant::data::{BlockStore, backends::ProceduralBlockStore};
 use octant::plots::PlotType;
 
@@ -17,7 +17,7 @@ fn new_volume_app() -> OctantApp {
     let mut app = OctantApp::default();
     let store = ProceduralBlockStore::open("procedural://volume4d").expect("open procedural store");
     let meta = store.inspect().expect("inspect procedural store");
-    app.selected.store_kind = StoreKind::ProceduralVolume4D;
+    app.selected.format = Format::Procedural(ProceduralKind::Volume4D);
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
     app.ui.layout.show_hero = false;
@@ -168,7 +168,7 @@ fn new_depth_animated_app(chunk: u64) -> OctantApp {
     let store = ProceduralBlockStore::open("procedural://volume4d").expect("open procedural store");
     let mut meta = store.inspect().expect("inspect procedural store");
     meta.variables[0].chunk_shape = vec![1, chunk, 32, 32];
-    app.selected.store_kind = StoreKind::ProceduralVolume4D;
+    app.selected.format = Format::Procedural(ProceduralKind::Volume4D);
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
     app.ui.layout.show_hero = false;

@@ -8,20 +8,17 @@ use super::CrsRef;
 #[test]
 #[ignore = "reads remote stores"]
 fn crs_of_real_stores() {
-    use crate::StoreKind;
+    use crate::Format;
     use crate::{DataSource, SourceFactory};
-    let open = |kind: StoreKind, target: &str| {
-        let id = StoreKind::make_source_id(kind, target);
-        let source = DataSource::new(&id, kind.to_data_source_kind(), target, "Store");
+    let open = |kind: Format, target: &str| {
+        let id = Format::source_id(kind, target);
+        let source = DataSource::new(&id, kind, target, "Store");
         let handle = SourceFactory::open(source).expect("open");
         handle.inspect().expect("inspect")
     };
     let tci = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/36/Q/WD/2020/7/S2A_36QWD_20200701_0_L2A/TCI.tif";
     let eopf = "https://s3.explorer.eopf.copernicus.eu/esa-zarr-sentinel-explorer-fra/tests-output/sentinel-2-l2a/S2C_MSIL2A_20260120T084301_N0511_R064_T36UXA_20260120T122910.zarr/measurements/reflectance";
-    for (kind, target) in [
-        (StoreKind::RemoteGeoTiff, tci),
-        (StoreKind::RemoteZarr, eopf),
-    ] {
+    for (kind, target) in [(Format::GeoTiff, tci), (Format::Zarr, eopf)] {
         let meta = open(kind, target);
         for var in meta.variables.iter().filter(|v| v.shape.len() >= 2) {
             assert_eq!(var.crs, Some(CrsRef::Epsg(32636)), "{target}: {}", var.name);
@@ -29,7 +26,7 @@ fn crs_of_real_stores() {
         eprintln!("{target}: {} variables in EPSG:32636", meta.variables.len());
     }
     let cmip6 = "https://storage.googleapis.com/cmip6/CMIP6/CMIP/MPI-M/MPI-ESM1-2-HR/historical/r1i1p1f1/Amon/tas/gn/v20190710/";
-    let meta = open(StoreKind::RemoteZarr, cmip6);
+    let meta = open(Format::Zarr, cmip6);
     let tas = meta
         .variables
         .iter()

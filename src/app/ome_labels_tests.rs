@@ -7,7 +7,7 @@ use serde_json::json;
 
 use crate::app::layers::{Alignment, LayerId};
 use crate::app::test_support::{TARGET, make_resident, selection_of};
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::data::backends::zarr::GenericZarrBlockStore;
 use crate::data::blocks::BlockStore;
 use crate::data::ome::test_support::Fixture;
@@ -44,13 +44,8 @@ fn ome_app() -> (OctantApp, DatasetMetadata) {
     let mut app = OctantApp::default();
     let zarr = GenericZarrBlockStore::new(fixture.memory(), TARGET, "zarr", "Zarr");
     let meta = zarr.inspect().expect("inspect");
-    let source_id = StoreKind::make_source_id(StoreKind::RemoteZarr, TARGET);
-    let source = DataSource::new(
-        &source_id,
-        StoreKind::RemoteZarr.to_data_source_kind(),
-        TARGET,
-        "Store",
-    );
+    let source_id = Format::source_id(Format::Zarr, TARGET);
+    let source = DataSource::new(&source_id, Format::Zarr, TARGET, "Store");
     let handle = StoreHandle::new(source.clone(), Arc::new(zarr));
     app.data
         .dataset_manager

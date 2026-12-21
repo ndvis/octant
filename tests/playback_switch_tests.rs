@@ -8,7 +8,7 @@ mod common;
 use common::drain;
 use std::time::{Duration, Instant};
 
-use octant::app::{OctantApp, StoreKind};
+use octant::app::{Format, OctantApp, ProceduralKind};
 use octant::data::{BlockStore, backends::ProceduralBlockStore};
 use octant::plots::PlotType;
 
@@ -20,7 +20,7 @@ fn playing(plot: PlotType) -> OctantApp {
     let mut app = OctantApp::default();
     let store = ProceduralBlockStore::open("procedural://volume4d").expect("open procedural store");
     let meta = store.inspect().expect("inspect procedural store");
-    app.selected.store_kind = StoreKind::ProceduralVolume4D;
+    app.selected.format = Format::Procedural(ProceduralKind::Volume4D);
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
     app.ui.layout.show_hero = false;
@@ -126,7 +126,7 @@ fn switching_plot_type_while_playing_shows_the_new_layout() {
     let mut app = OctantApp::default();
     let store = ProceduralBlockStore::open("procedural://volume4d").expect("open procedural store");
     let meta = store.inspect().expect("inspect procedural store");
-    app.selected.store_kind = StoreKind::ProceduralVolume4D;
+    app.selected.format = Format::Procedural(ProceduralKind::Volume4D);
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
     app.ui.layout.show_hero = false;
@@ -162,7 +162,7 @@ fn test_switch_from_volume_to_heatmap_cleans_and_updates_bounds() {
     // 1. First plot a 2D dataset (random)
     let store2d = ProceduralBlockStore::open("procedural://random").expect("open random");
     let meta2d = store2d.inspect().expect("inspect random");
-    app.selected.store_kind = StoreKind::ProceduralRandom;
+    app.selected.format = Format::Procedural(ProceduralKind::Random);
     app.selected.store_target = "procedural://random".to_string();
     app.load_new_metadata(meta2d);
     app.ui.layout.show_hero = false;
@@ -183,7 +183,7 @@ fn test_switch_from_volume_to_heatmap_cleans_and_updates_bounds() {
     // 2. Now open procedural://volume4d and plot as Volume
     let store4d = ProceduralBlockStore::open("procedural://volume4d").expect("open volume4d");
     let meta4d = store4d.inspect().expect("inspect volume4d");
-    app.selected.store_kind = StoreKind::ProceduralVolume4D;
+    app.selected.format = Format::Procedural(ProceduralKind::Volume4D);
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta4d);
     app.selected.plot_type = PlotType::Volume;
@@ -225,7 +225,7 @@ fn test_single_step_playback_past_cache_eviction() {
     let mut app = OctantApp::default();
     let store = ProceduralBlockStore::open("procedural://volume4d").expect("open procedural store");
     let meta = store.inspect().expect("inspect procedural store");
-    app.selected.store_kind = StoreKind::ProceduralVolume4D;
+    app.selected.format = Format::Procedural(ProceduralKind::Volume4D);
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
     app.ui.layout.show_hero = false;
@@ -268,7 +268,7 @@ fn plotted_variable_stays_visible_while_inspecting_and_exploring_another_dataset
     let store1 =
         ProceduralBlockStore::open("procedural://volume4d").expect("open procedural store 1");
     let meta1 = store1.inspect().expect("inspect procedural store 1");
-    app.selected.store_kind = StoreKind::ProceduralVolume4D;
+    app.selected.format = Format::Procedural(ProceduralKind::Volume4D);
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta1);
     app.ui.layout.show_hero = false;

@@ -8,7 +8,7 @@ use zarrs::storage::store::MemoryStore;
 
 use crate::app::layers::LayerId;
 use crate::app::test_support::{TARGET, poll_until, register_store, write_array};
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::plots::PlotType;
 
 const STEPS: usize = 8;
@@ -33,7 +33,7 @@ fn volume_app_from(mut app: OctantApp) -> OctantApp {
     );
     let meta = register_store(&mut app, store, TARGET);
     let var = meta.variables[0].clone();
-    app.selected.store_kind = StoreKind::RemoteZarr;
+    app.selected.format = Format::Zarr;
     app.selected.store_target = TARGET.to_string();
     app.load_new_metadata(meta);
     app.ui.layout.show_hero = false;

@@ -5,7 +5,7 @@
 //! its workers.
 
 use crate::app::layers::LayerId;
-use crate::app::{OctantApp, SpatialRole, StoreKind};
+use crate::app::{Format, OctantApp, ProceduralKind, SpatialRole};
 use crate::data::BlockStore;
 use crate::data::backends::ProceduralBlockStore;
 use crate::plots::PlotType;
@@ -23,7 +23,7 @@ fn heatmap_app() -> OctantApp {
     let mut app = OctantApp::default();
     let store = ProceduralBlockStore::open("procedural://volume4d").expect("open procedural store");
     let meta = store.inspect().expect("inspect procedural store");
-    app.selected.store_kind = StoreKind::ProceduralVolume4D;
+    app.selected.format = Format::Procedural(ProceduralKind::Volume4D);
     app.selected.store_target = "procedural://volume4d".to_string();
     app.load_new_metadata(meta);
     app.ui.layout.show_hero = false;

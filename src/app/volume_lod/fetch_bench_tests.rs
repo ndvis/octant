@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use crate::app::layers::LayerId;
 use crate::app::multiscale::to_level;
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::data::multiscale::bricks::{BRICK, BrickKey, Bricks};
 use crate::data::{BlockRequest, DataSource, Dataset, SourceFactory};
 
@@ -39,15 +39,15 @@ const STORES: [(&str, &str); 4] = [
 /// it cannot be read.
 fn opened(url: &str) -> Option<OctantApp> {
     let mut app = OctantApp::default();
-    let kind = StoreKind::RemoteZarr;
-    let source_id = StoreKind::make_source_id(kind, url);
-    let source = DataSource::new(&source_id, kind.to_data_source_kind(), url, "Store");
+    let kind = Format::Zarr;
+    let source_id = Format::source_id(kind, url);
+    let source = DataSource::new(&source_id, kind, url, "Store");
     let handle = SourceFactory::open(source.clone()).ok()?;
     let meta = handle.inspect().ok()?;
     app.data
         .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
-    app.selected.store_kind = kind;
+    app.selected.format = kind;
     app.selected.store_target = url.to_string();
     app.load_new_metadata(meta.clone());
     let idx = meta.variables.iter().position(|v| v.multiscale.is_some())?;

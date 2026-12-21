@@ -8,7 +8,7 @@ use zarrs::metadata::v3::MetadataV3;
 use zarrs::storage::store::MemoryStore;
 
 use crate::app::layers::VariableSelection;
-use crate::app::{AnimationRole, OctantApp, SpatialRole, StoreKind};
+use crate::app::{AnimationRole, Format, OctantApp, SpatialRole};
 use crate::data::backends::zarr::GenericZarrBlockStore;
 use crate::data::blocks::BlockStore;
 use crate::data::{BlockCacheKey, DataSource, Dataset, DatasetMetadata, SliceRequest, StoreHandle};
@@ -145,8 +145,8 @@ pub(crate) fn register_store(
 ) -> DatasetMetadata {
     let zarr = GenericZarrBlockStore::new(store, target, "zarr", "Zarr");
     let meta = zarr.inspect().expect("inspect");
-    let source_id = StoreKind::make_source_id(StoreKind::RemoteZarr, target);
-    let kind = StoreKind::RemoteZarr.to_data_source_kind();
+    let source_id = Format::source_id(Format::Zarr, target);
+    let kind = Format::Zarr;
     let source = DataSource::new(&source_id, kind, target, "Store");
     let handle = StoreHandle::new(source.clone(), Arc::new(zarr));
     app.data
@@ -169,7 +169,7 @@ pub(crate) fn selection_of(
     let var = meta.variables.get(idx).cloned().expect("variable");
     crate::app::state::dimension_defaults::init_variable_dimension_defaults(app, &var);
     let mut selection = VariableSelection {
-        store_kind: StoreKind::RemoteZarr,
+        format: Format::Zarr,
         store_target: TARGET.to_string(),
         metadata: Some(meta.clone()),
         variable_idx: idx,
@@ -195,7 +195,7 @@ pub(crate) fn indices(sel: &VariableSelection) -> Vec<usize> {
 
 /// Puts `request`'s block of the in-memory store into the app's block cache.
 pub(crate) fn make_resident(app: &mut OctantApp, request: &SliceRequest) {
-    let source_id = StoreKind::make_source_id(StoreKind::RemoteZarr, TARGET);
+    let source_id = Format::source_id(Format::Zarr, TARGET);
     let handle = app
         .data
         .dataset_manager

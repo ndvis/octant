@@ -1,6 +1,6 @@
+use crate::app::Format;
 use crate::app::OctantApp;
-use crate::app::StoreKind;
-use crate::data::{DataSourceKind, Dataset};
+use crate::data::Dataset;
 use crate::i18n::{DatasetKey, fill, tr};
 use crate::ui::flow_row;
 use crate::ui::icons::{Icon, IconSize, UiIconExt, icon_button_width};
@@ -18,7 +18,7 @@ pub fn show_dataset_manager(app: &mut OctantApp, ui: &mut egui::Ui) {
 
     ui.add_space(4.0);
 
-    let mut to_activate: Option<(String, StoreKind)> = None;
+    let mut to_activate: Option<(String, Format)> = None;
     let mut to_delete: Option<String> = None;
 
     egui::ScrollArea::vertical()
@@ -64,15 +64,15 @@ fn loaded_row(ui: &mut egui::Ui, loaded: usize) -> bool {
     clear_all
 }
 
-fn source_kind_icon(kind: &DataSourceKind) -> Icon {
-    match kind {
-        DataSourceKind::RemoteZarr => Icon::Globe,
-        DataSourceKind::LocalZarr => Icon::Folder,
-        DataSourceKind::RemoteIcechunk | DataSourceKind::LocalIcechunk => Icon::Icechunk,
-        DataSourceKind::NetCdf | DataSourceKind::Grib | DataSourceKind::Las => Icon::Folder,
-        DataSourceKind::RemoteGeoTiff => Icon::Globe,
-        DataSourceKind::LocalGeoTiff => Icon::Folder,
-        DataSourceKind::Procedural => Icon::PlotPlane,
+/// A dataset's icon: its format's, a globe for a remote Zarr or GeoTIFF.
+fn source_icon(source: &crate::data::DataSource) -> Icon {
+    match source.format {
+        Format::Icechunk => Icon::Icechunk,
+        Format::Procedural(_) => Icon::PlotPlane,
+        Format::Zarr | Format::GeoTiff if crate::data::is_remote_uri(&source.uri) => Icon::Globe,
+        Format::Zarr | Format::GeoTiff | Format::NetCdf | Format::Grib | Format::Las => {
+            Icon::Folder
+        }
     }
 }
 
@@ -80,11 +80,11 @@ fn show_dataset_row(
     ui: &mut egui::Ui,
     d: &Dataset,
     is_active: bool,
-    to_activate: &mut Option<(String, StoreKind)>,
+    to_activate: &mut Option<(String, Format)>,
     to_delete: &mut Option<String>,
 ) {
     ui.horizontal(|ui| {
-        ui.icon(source_kind_icon(&d.source.kind), IconSize::Xs);
+        ui.icon(source_icon(&d.source), IconSize::Xs);
         // The remove button at the right end, then the name filling the rest
         // of the row, truncated to fit.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -106,10 +106,7 @@ fn show_dataset_row(
                 })
                 .clicked()
             {
-                *to_activate = Some((
-                    d.source.uri.clone(),
-                    StoreKind::from_data_source_kind(&d.source.kind),
-                ));
+                *to_activate = Some((d.source.uri.clone(), d.source.format));
             }
         });
     });

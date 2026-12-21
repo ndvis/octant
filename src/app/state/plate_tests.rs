@@ -41,7 +41,7 @@ fn idr_plate_well_lists_its_fields() {
 fn a_read_that_stops_reports_a_failure_and_the_well_can_be_retried() {
     let mut plate = super::PlateState::new(
         "https://x/plate.zarr",
-        crate::app::StoreKind::RemoteZarr,
+        crate::app::Format::Zarr,
         std::sync::Arc::default(),
     );
     drop(super::fetch::Reply {

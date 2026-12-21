@@ -1,59 +1,44 @@
 use crate::app::OctantApp;
-use crate::app::StoreKind;
+use crate::app::{Format, ProceduralKind};
 use crate::i18n::{CommonKey, DatasetKey, tr};
 use crate::ui::flow_row;
-use crate::ui::icons::{Icon, IconSize, UiIconExt, icon_button_width};
+use crate::ui::icons::{Icon, UiIconExt, icon_button_width};
 
-const SAMPLE_PRESETS: [(DatasetKey, &str, Option<StoreKind>); 4] = [
+const SAMPLE_PRESETS: [(DatasetKey, &str, Option<Format>); 4] = [
     (
         DatasetKey::SampleSeasFire,
         "https://s3.bgc-jena.mpg.de:9000/misc/seasfire_rechunked.zarr",
-        Some(StoreKind::RemoteZarr),
+        Some(Format::Zarr),
     ),
     (
         DatasetKey::SampleSentinel2,
         "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/36/Q/WD/2020/7/S2A_36QWD_20200701_0_L2A/TCI.tif",
-        Some(StoreKind::RemoteGeoTiff),
+        Some(Format::GeoTiff),
     ),
     (
         DatasetKey::FormatVolume4D,
         "procedural://volume4d",
-        Some(StoreKind::ProceduralVolume4D),
+        Some(Format::Procedural(ProceduralKind::Volume4D)),
     ),
     (
         DatasetKey::SampleMatrixTest,
         "procedural://matrix2d",
-        Some(StoreKind::ProceduralRandom),
+        Some(Format::Procedural(ProceduralKind::Random)),
     ),
 ];
 
-pub(super) const FORMAT_OPTIONS: [(StoreKind, DatasetKey); 11] = [
-    (StoreKind::RemoteZarr, DatasetKey::FormatRemoteZarr),
-    (StoreKind::LocalZarr, DatasetKey::FormatLocalZarr),
-    (StoreKind::RemoteIcechunk, DatasetKey::FormatRemoteIcechunk),
-    (StoreKind::LocalIcechunk, DatasetKey::FormatLocalIcechunk),
-    (StoreKind::RemoteGeoTiff, DatasetKey::FormatRemoteGeoTiff),
-    (StoreKind::LocalGeoTiff, DatasetKey::FormatLocalGeoTiff),
-    (StoreKind::NetCdf, DatasetKey::FormatLocalNetCdf),
-    (StoreKind::Grib, DatasetKey::FormatGrib),
-    (StoreKind::Las, DatasetKey::FormatLas),
-    (StoreKind::ProceduralVolume4D, DatasetKey::FormatVolume4D),
-    (StoreKind::ProceduralRandom, DatasetKey::FormatMatrix2D),
-];
-
-/// Renders the source intake controls: URL/path text input, format selection,
-/// quick sample presets, gallery opener, and drop zone.
+/// Renders the source intake controls: URL/path text input, its format
+/// (`format_pick.rs`), quick sample presets, gallery opener, and drop zone.
 pub fn show_source_intake(app: &mut OctantApp, ui: &mut egui::Ui) {
     ui.label(egui::RichText::new(tr(DatasetKey::SourceUrlOrPath)).strong());
 
     let has_input = !app.selected.store_target.is_empty();
     if show_input_bar(app, ui) {
-        let target = app.selected.store_target.clone();
-        app.submit_or_activate_source(&target, Some(app.selected.store_kind));
+        app.submit_typed_source();
     }
 
     ui.add_space(4.0);
-    show_format_selector(app, ui);
+    super::format_pick::show_format_pick(app, ui);
 
     ui.add_space(4.0);
     show_intake_actions(app, ui, has_input);
@@ -65,9 +50,6 @@ pub fn show_source_intake(app: &mut OctantApp, ui: &mut egui::Ui) {
 /// Narrowest the source field gets beside the Load button; any narrower and
 /// the button moves below it.
 const MIN_FIELD_W: f32 = 100.0;
-
-/// Width of the format select, whatever format it shows.
-const FORMAT_SELECT_W: f32 = 160.0;
 
 /// The source field and the Load button; whether either submitted it.
 fn show_input_bar(app: &mut OctantApp, ui: &mut egui::Ui) -> bool {
@@ -138,9 +120,6 @@ fn show_intake_actions(app: &mut OctantApp, ui: &mut egui::Ui, has_input: bool) 
                 for (label, url, kind) in SAMPLE_PRESETS {
                     if ui.button(tr(label)).clicked() {
                         app.selected.store_target = url.to_string();
-                        if let Some(k) = kind {
-                            app.selected.store_kind = k;
-                        }
                         app.submit_or_activate_source(url, kind);
                     }
                 }
@@ -168,71 +147,4 @@ fn show_intake_actions(app: &mut OctantApp, ui: &mut egui::Ui, has_input: bool) 
             app.selected.store_target.clear();
         }
     });
-}
-
-fn format_label(kind: StoreKind) -> DatasetKey {
-    match kind {
-        StoreKind::RemoteZarr => DatasetKey::FormatRemoteZarr,
-        StoreKind::LocalZarr => DatasetKey::FormatLocalZarr,
-        StoreKind::RemoteIcechunk => DatasetKey::FormatRemoteIcechunk,
-        StoreKind::LocalIcechunk => DatasetKey::FormatLocalIcechunk,
-        StoreKind::RemoteGeoTiff => DatasetKey::FormatRemoteGeoTiffShort,
-        StoreKind::LocalGeoTiff => DatasetKey::FormatLocalGeoTiffShort,
-        StoreKind::NetCdf => DatasetKey::FormatLocalNetCdfShort,
-        StoreKind::Grib => DatasetKey::FormatGribShort,
-        StoreKind::Las => DatasetKey::FormatLasShort,
-        StoreKind::ProceduralVolume4D => DatasetKey::FormatVolume4DShort,
-        StoreKind::ProceduralRandom => DatasetKey::FormatMatrix2DShort,
-    }
-}
-
-/// The format select: its selected name is cut to `FORMAT_SELECT_W` (the
-/// full name on hover when cut) so a long one never widens the panel; the
-/// list opens at full width.
-pub(super) fn show_format_selector(app: &mut OctantApp, ui: &mut egui::Ui) {
-    ui.horizontal_wrapped(|ui| {
-        ui.icon(Icon::Dataset, IconSize::Xs);
-        ui.label(egui::RichText::new(tr(DatasetKey::FormatLabel)).weak());
-
-        let mut selected = app.selected.store_kind;
-        let name = tr(format_label(selected));
-        let cut = format_name_is_cut(ui, name);
-        let size = egui::vec2(FORMAT_SELECT_W, ui.spacing().interact_size.y);
-        ui.allocate_ui(size, |ui| {
-            let select = egui::ComboBox::from_id_salt("dataset_store_kind_select")
-                .width(FORMAT_SELECT_W)
-                .truncate()
-                .selected_text(name)
-                .show_ui(ui, |ui| {
-                    for (kind, label) in &FORMAT_OPTIONS {
-                        // Files above, generated data below.
-                        if *kind == StoreKind::ProceduralVolume4D {
-                            ui.separator();
-                        }
-                        ui.selectable_value(&mut selected, *kind, tr(*label));
-                    }
-                });
-            if cut {
-                select.response.on_hover_text(name);
-            }
-        });
-
-        if selected != app.selected.store_kind {
-            app.selected.store_kind = selected;
-        }
-    });
-}
-
-/// Whether the format select cuts `name`: wider than its room beside the
-/// select's arrow and padding.
-fn format_name_is_cut(ui: &egui::Ui, name: &str) -> bool {
-    let [name_w] = flow_row::cached_widths(ui, "dataset_format_name", name, |ui| {
-        [flow_row::text_width(ui, name, egui::TextStyle::Button)]
-    });
-    let spacing = ui.spacing();
-    let room = FORMAT_SELECT_W
-        - spacing.button_padding.x * 2.0
-        - spacing.icon_spacing
-        - spacing.icon_width;
-    name_w > room
 }

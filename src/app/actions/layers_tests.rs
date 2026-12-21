@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use super::{AppAction, Done, Failure, NameKind};
 use crate::app::test_support::{TARGET, make_resident, memory_app};
-use crate::app::{OctantApp, PlateState, StoreKind};
+use crate::app::{Format, OctantApp, PlateState};
 use crate::data::SliceRequest;
 use crate::data::ome::OmePlate;
 use crate::data::ome::plate::PlateWell;
@@ -17,7 +17,7 @@ fn plotted_app() -> OctantApp {
         make_resident(&mut app, &SliceRequest::full_range(name, &[3, 5, 4]));
     }
     app.selected.store_target = TARGET.to_string();
-    app.selected.store_kind = StoreKind::RemoteZarr;
+    app.selected.format = Format::Zarr;
     app.load_new_metadata(meta);
     app.run_utterance("plot t2m");
     app
@@ -102,11 +102,7 @@ fn a_well_is_picked_by_its_name() {
         wells: vec![well("A/1", 0, 0), well("B/2", 1, 1)],
         ..Default::default()
     };
-    let plate = PlateState::new(
-        "https://x/plate.zarr",
-        StoreKind::RemoteZarr,
-        Arc::new(layout),
-    );
+    let plate = PlateState::new("https://x/plate.zarr", Format::Zarr, Arc::new(layout));
     let mut app = OctantApp {
         data: crate::app::state::DataContext {
             plate: Some(plate),
@@ -150,11 +146,7 @@ fn one_well_plate(fields: crate::app::state::plate::WellFields) -> OctantApp {
         }],
         ..Default::default()
     };
-    let mut plate = PlateState::new(
-        "https://x/plate.zarr",
-        StoreKind::RemoteZarr,
-        Arc::new(layout),
-    );
+    let mut plate = PlateState::new("https://x/plate.zarr", Format::Zarr, Arc::new(layout));
     plate.set_well_fields("A/1", fields);
     OctantApp {
         data: crate::app::state::DataContext {

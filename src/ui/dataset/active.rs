@@ -1,5 +1,5 @@
 use crate::app::OctantApp;
-use crate::app::StoreKind;
+use crate::app::{Format, ProceduralKind};
 use crate::i18n::{DatasetKey, fill, tr};
 use crate::ui::icons::{Icon, IconSize, IconTone, UiIconExt};
 
@@ -9,19 +9,18 @@ pub fn show_active_dataset(app: &mut OctantApp, ui: &mut egui::Ui) {
         show_active_empty(ui);
         return;
     };
-    let store_kind = app.selected.store_kind;
+    let format = app.selected.format;
     let target = app.selected.store_target.as_str();
     let name = meta.name.as_str();
     let var_count = meta.variables.len();
     let store_type = meta.store_type.as_str();
 
-    let action = show_active_card(ui, store_kind, target, name, var_count, store_type);
+    let action = show_active_card(ui, format, target, name, var_count, store_type);
     if action.inspect_variables {
         app.set_panel_open(crate::ui::panel_layout::Panel::Variables, true);
     }
     if action.reload {
-        let reload_target = app.selected.store_target.clone();
-        app.submit_or_activate_source(&reload_target, Some(app.selected.store_kind));
+        app.submit_typed_source();
     }
 }
 
@@ -45,24 +44,29 @@ fn show_active_empty(ui: &mut egui::Ui) {
         });
 }
 
-fn store_badge(kind: StoreKind) -> (Icon, &'static str, IconTone) {
+fn store_badge(kind: Format, uri: &str) -> (Icon, &'static str, IconTone) {
+    let remote = crate::data::is_remote_uri(uri);
     match kind {
-        StoreKind::RemoteZarr | StoreKind::LocalZarr => (Icon::Globe, "Zarr", IconTone::Accent),
-        StoreKind::RemoteIcechunk | StoreKind::LocalIcechunk => {
-            (Icon::Icechunk, "Icechunk", IconTone::Info)
-        }
-        StoreKind::RemoteGeoTiff | StoreKind::LocalGeoTiff => {
-            (Icon::Folder, "GeoTIFF", IconTone::Success)
-        }
-        StoreKind::NetCdf => (Icon::Folder, "NetCDF", IconTone::Muted),
-        StoreKind::Grib => (Icon::Folder, "GRIB2", IconTone::Muted),
-        StoreKind::Las => (Icon::PlotPointCloud, "LiDAR", IconTone::Accent),
-        StoreKind::ProceduralVolume4D => (
+        Format::Zarr => (
+            if remote { Icon::Globe } else { Icon::Folder },
+            "Zarr",
+            IconTone::Accent,
+        ),
+        Format::Icechunk => (Icon::Icechunk, "Icechunk", IconTone::Info),
+        Format::GeoTiff => (
+            if remote { Icon::Globe } else { Icon::Folder },
+            "GeoTIFF",
+            IconTone::Success,
+        ),
+        Format::NetCdf => (Icon::Folder, "NetCDF", IconTone::Muted),
+        Format::Grib => (Icon::Folder, "GRIB2", IconTone::Muted),
+        Format::Las => (Icon::PlotPointCloud, "LiDAR", IconTone::Accent),
+        Format::Procedural(ProceduralKind::Volume4D) => (
             Icon::PlotVolume,
             tr(DatasetKey::BadgeVolume4D),
             IconTone::Warning,
         ),
-        StoreKind::ProceduralRandom => (
+        Format::Procedural(ProceduralKind::Random) => (
             Icon::PlotPlane,
             tr(DatasetKey::BadgeMatrix2D),
             IconTone::Warning,
@@ -72,13 +76,13 @@ fn store_badge(kind: StoreKind) -> (Icon, &'static str, IconTone) {
 
 fn show_active_card(
     ui: &mut egui::Ui,
-    kind: StoreKind,
+    kind: Format,
     uri: &str,
     name: &str,
     var_count: usize,
     store_type: &str,
 ) -> ActiveAction {
-    let (badge_icon, badge_text, badge_tone) = store_badge(kind);
+    let (badge_icon, badge_text, badge_tone) = store_badge(kind, uri);
     let mut action = ActiveAction::default();
 
     egui::Frame::default()

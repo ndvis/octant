@@ -7,7 +7,7 @@ use crate::app::layers::{Alignment, LayerId, follow_base_window};
 use crate::app::test_support::{
     add_memory_dataset, make_resident, memory_app, poll_until, selection_of,
 };
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::data::{CoordValues, DatasetMetadata, SliceRequest};
 use crate::plots::PlotType;
 
@@ -63,7 +63,7 @@ fn an_overlay_waits_for_its_coordinates_then_draws() {
 
     // Both datasets' coordinates arrive and match.
     for target in [crate::app::test_support::TARGET, OTHER] {
-        let source = StoreKind::make_source_id(StoreKind::RemoteZarr, target);
+        let source = Format::source_id(Format::Zarr, target);
         app.merge_variable_coordinates(&source, lat_lon());
     }
     assert_eq!(

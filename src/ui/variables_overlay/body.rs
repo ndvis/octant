@@ -27,8 +27,7 @@ pub(super) fn show_list(
             tr(VariablesKey::NoMetadataLoaded),
             tr(VariablesKey::FetchStoreMetadata),
         ) {
-            let target = app.selected.store_target.clone();
-            app.submit_or_activate_source(&target, Some(app.selected.store_kind));
+            app.submit_typed_source();
         }
         return;
     };

@@ -74,11 +74,11 @@ pub async fn size(url: &str) -> Result<u64, String> {
     read::size(url).await
 }
 #[cfg(target_arch = "wasm32")]
-pub use registry::{kind_of, release, take_opened};
+pub use registry::{format_of, release, take_opened};
 
 /// The store kind of the local source at `url`; the desktop has none.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn kind_of(_url: &str) -> Option<crate::DataSourceKind> {
+pub fn format_of(_url: &str) -> Option<crate::Format> {
     None
 }
 

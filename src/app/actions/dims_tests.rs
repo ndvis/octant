@@ -8,7 +8,7 @@ use zarrs::storage::store::MemoryStore;
 
 use super::{DimRole, Done, Failure};
 use crate::app::test_support::{TARGET, register_store, write_array, write_coordinate};
-use crate::app::{OctantApp, SpatialRole, StoreKind};
+use crate::app::{Format, OctantApp, SpatialRole};
 
 /// The store's own address: coordinates are cached by address.
 const DIMS_TARGET: &str = "memory://dims";
@@ -25,7 +25,7 @@ fn dims_app() -> OctantApp {
     let mut app = OctantApp::default();
     let meta = register_store(&mut app, store, DIMS_TARGET);
     app.selected.store_target = DIMS_TARGET.to_string();
-    app.selected.store_kind = StoreKind::RemoteZarr;
+    app.selected.format = Format::Zarr;
     app.load_new_metadata(meta);
     app
 }
@@ -123,7 +123,7 @@ fn a_value_beyond_the_dimension_is_answered() {
     // Without coordinates a number is a 1-based position.
     let (mut plain, meta) = crate::app::test_support::memory_app();
     plain.selected.store_target = TARGET.to_string();
-    plain.selected.store_kind = StoreKind::RemoteZarr;
+    plain.selected.format = Format::Zarr;
     plain.load_new_metadata(meta);
     run(&mut plain, "select t2m");
     assert!(matches!(
@@ -157,7 +157,7 @@ fn cf_named_app() -> OctantApp {
     let mut app = OctantApp::default();
     let meta = register_store(&mut app, store, "memory://cf-named");
     app.selected.store_target = "memory://cf-named".to_string();
-    app.selected.store_kind = StoreKind::RemoteZarr;
+    app.selected.format = Format::Zarr;
     app.load_new_metadata(meta);
     app
 }

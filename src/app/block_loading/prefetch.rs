@@ -92,7 +92,7 @@ impl OctantApp {
         // A fetch decodes whole stored chunks, however little of them it reads.
         let source = store_handle.source();
         let stored_bytes =
-            super::arrival_notices::stored_chunk_bytes(var_info, &source.kind, &source.uri);
+            super::arrival_notices::stored_chunk_bytes(var_info, &source.format, &source.uri);
         let (max_concurrent, budget) = self.prefetch_pacing(
             id,
             cs,

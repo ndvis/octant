@@ -7,7 +7,7 @@
 use std::time::{Duration, Instant};
 
 use crate::app::layers::LayerId;
-use crate::app::{AnimationRole, OctantApp, SpatialRole, StoreKind};
+use crate::app::{AnimationRole, Format, OctantApp, SpatialRole};
 use crate::data::{DataSource, Dataset, DatasetMetadata, SourceFactory, VariableInfo};
 use crate::plots::PlotType;
 
@@ -16,16 +16,16 @@ const RANGE_BYTES: u64 = 512 * 1024 * 1024;
 const ERA5: &str = "https://earthmover-icechunk-era5.s3.us-east-1.amazonaws.com/icechunkV2";
 
 /// An app with the remote store `target` open and its metadata loaded.
-fn open_remote(target: &str, kind: StoreKind) -> (OctantApp, DatasetMetadata) {
+fn open_remote(target: &str, kind: Format) -> (OctantApp, DatasetMetadata) {
     let mut app = OctantApp::default();
-    let source_id = StoreKind::make_source_id(kind, target);
-    let source = DataSource::new(&source_id, kind.to_data_source_kind(), target, "Store");
+    let source_id = Format::source_id(kind, target);
+    let source = DataSource::new(&source_id, kind, target, "Store");
     let handle = SourceFactory::open(source.clone()).expect("open store");
     let meta = handle.inspect().expect("inspect store");
     app.data
         .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
-    app.selected.store_kind = kind;
+    app.selected.format = kind;
     app.selected.store_target = target.to_string();
     app.load_new_metadata(meta.clone());
     app.ui.layout.show_hero = false;
@@ -140,7 +140,7 @@ fn smallest_level(meta: &DatasetMetadata) -> Option<(usize, usize)> {
 #[test]
 #[ignore = "reads remote stores"]
 fn prefetch_network_era5_t2m_range() {
-    let (mut app, meta) = open_remote(ERA5, StoreKind::RemoteIcechunk);
+    let (mut app, meta) = open_remote(ERA5, Format::Icechunk);
     for v in meta.variables.iter().filter(|v| v.name.ends_with("t2m")) {
         eprintln!(
             "t2m variable '{}' dims {:?} chunks {:?}",
@@ -160,7 +160,7 @@ fn prefetch_network_microscopy_time_lapses() {
         ("idr0052-mitosis", "idr0052A/5514375.zarr"),
     ] {
         let store = format!("{idr}/{path}");
-        let (mut app, meta) = open_remote(&store, StoreKind::RemoteZarr);
+        let (mut app, meta) = open_remote(&store, Format::Zarr);
         let (idx, time) = smallest_level(&meta).expect("a level with a t axis");
         check_range(&mut app, key, idx, time);
     }
@@ -179,7 +179,7 @@ fn wait(app: &mut OctantApp, what: &str, done: impl Fn(&OctantApp) -> bool) {
 
 /// ERA5 `u10` plotted with `sst` overlaid, both at step 0; the overlay's id.
 fn two_layer_app() -> (OctantApp, LayerId) {
-    let (mut app, meta) = open_remote(ERA5, StoreKind::RemoteIcechunk);
+    let (mut app, meta) = open_remote(ERA5, Format::Icechunk);
     let index = |name: &str| meta.variables.iter().position(|v| v.name == name);
     let base = index("single/spatial/u10").expect("u10");
     app.selected.variable_idx = base;
@@ -255,7 +255,7 @@ const CMIP6_PR: &str = "https://storage.googleapis.com/cmip6/CMIP6/HighResMIP/EC
 #[ignore = "reads remote stores"]
 fn prefetch_network_cmip6_pr_volume_playback() {
     for plot_type in [PlotType::Volume, PlotType::PointCloud] {
-        let (mut app, meta) = open_remote(CMIP6_PR, StoreKind::RemoteZarr);
+        let (mut app, meta) = open_remote(CMIP6_PR, Format::Zarr);
         let idx = meta
             .variables
             .iter()

@@ -2,13 +2,13 @@
 //! from the layer's own selection so every layer loads alike.
 
 use crate::app::layers::{LayerId, VariableSelection};
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::data::{DimensionSelection, SliceRequest, StoreHandle, VariableInfo};
 
 /// A layer's request over its selected ranges, before the animated window.
 pub(crate) struct LayerRequest {
     pub source_id: String,
-    store_kind: StoreKind,
+    format: Format,
     store_target: String,
     pub var: VariableInfo,
     pub anim_dim: Option<usize>,
@@ -21,7 +21,7 @@ pub(crate) fn source_id_or(selection: &VariableSelection, fallback: &str) -> Str
     if selection.store_target.is_empty() {
         fallback.to_string()
     } else {
-        StoreKind::make_source_id(selection.store_kind, &selection.store_target)
+        Format::source_id(selection.format, &selection.store_target)
     }
 }
 
@@ -58,7 +58,7 @@ impl OctantApp {
         let request = selection.slice_request(&var.name, &var.shape);
         LayerRequest {
             source_id: self.selection_source_id(selection),
-            store_kind: selection.store_kind,
+            format: selection.format,
             store_target: selection.store_target.clone(),
             anim_dim: selection.animated_dim(),
             var,
@@ -144,11 +144,7 @@ impl crate::app::DataContext {
     /// The open store `request` reads from (opening it when needed); `None`
     /// while the dataset can't be opened.
     pub(crate) fn request_store(&self, request: &LayerRequest) -> Option<StoreHandle> {
-        self.resolve_store_handle(
-            &request.source_id,
-            &request.store_target,
-            request.store_kind,
-        )
+        self.resolve_store_handle(&request.source_id, &request.store_target, request.format)
     }
 
     /// Whether the block cache holds step `step` of `request`.

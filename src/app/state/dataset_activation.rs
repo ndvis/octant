@@ -1,7 +1,7 @@
 //! Dataset activation, export requests, and RGB/CMYK channel introspection.
 
+use super::Format;
 use super::app_state::OctantApp;
-use super::store_kind::StoreKind;
 use crate::app::layers::LayerId;
 
 impl OctantApp {
@@ -20,14 +20,10 @@ impl OctantApp {
 
         if let Some(dataset) = existing {
             let uri = dataset.source.uri.clone();
-            let kind = StoreKind::resolve_with_inferred(
-                None,
-                &uri,
-                StoreKind::from_data_source_kind(&dataset.source.kind),
-            );
+            let format = dataset.source.format;
             let meta = dataset.metadata.clone();
             self.selected.store_target = uri;
-            self.selected.store_kind = kind;
+            self.selected.format = format;
             if let Some(meta) = meta {
                 self.follow_plate(&meta);
                 self.ui.layout.show_panel(
@@ -163,7 +159,7 @@ impl OctantApp {
         } else {
             staged
         };
-        selection.store_kind.is_geotiff()
+        selection.format == Format::GeoTiff
     }
 
     /// Layer `id`'s `(start, end)` selection of dimension `dim_idx`: its

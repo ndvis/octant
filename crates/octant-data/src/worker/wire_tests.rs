@@ -5,7 +5,7 @@ use super::wire::{BlockHeader, FromWorker, LocalRead, ToWorker};
 use crate::i18n::Language;
 use crate::octant_block::OctantBlock;
 use crate::slice_request::{DimensionSelection, SliceRequest};
-use crate::{DataSource, DataSourceKind};
+use crate::{DataSource, Format};
 
 fn block() -> OctantBlock {
     let coordinates = HashMap::from([
@@ -104,7 +104,7 @@ fn messages_to_the_worker_read_back() {
         ToWorker::Budget { bytes: 64 << 20 },
         ToWorker::Load {
             id: 9,
-            source: DataSource::new("id", DataSourceKind::RemoteZarr, "https://x/a.zarr", "a"),
+            source: DataSource::new("id", Format::Zarr, "https://x/a.zarr", "a"),
             slice: SliceRequest::new(
                 "t2m",
                 vec![
@@ -116,7 +116,7 @@ fn messages_to_the_worker_read_back() {
         },
         ToWorker::Inspect {
             id: 4,
-            source: DataSource::new("id", DataSourceKind::NetCdf, "local://2/f.nc", "f"),
+            source: DataSource::new("id", Format::NetCdf, "local://2/f.nc", "f"),
             language: Language::default(),
         },
         ToWorker::Release {

@@ -163,22 +163,21 @@ mod tests {
 
     #[test]
     fn every_format_gets_its_reader_over_ssh() {
-        use crate::StoreKind;
-        let kind =
-            |path: &str| crate::utils::infer_store_kind_from_target(&format!("ssh://hpc/{path}"));
+        use crate::Format;
+        let kind = |path: &str| crate::utils::infer_format(&format!("ssh://hpc/{path}"));
         for (path, expected) in [
-            ("run.nc", StoreKind::NetCdf),
-            ("~/run.nc4", StoreKind::NetCdf),
-            ("out.h5", StoreKind::NetCdf),
-            ("out.hdf5", StoreKind::NetCdf),
-            ("vars.mat", StoreKind::NetCdf),
-            ("gfs.t00z.pgrb2.0p25.f000", StoreKind::Grib),
-            ("era.grib2", StoreKind::Grib),
-            ("dem.tif", StoreKind::RemoteGeoTiff),
-            ("ortho.cog", StoreKind::RemoteGeoTiff),
-            ("run.zarr", StoreKind::RemoteZarr),
-            ("cells.ome.zarr", StoreKind::RemoteZarr),
-            ("sim.icechunk", StoreKind::RemoteIcechunk),
+            ("run.nc", Format::NetCdf),
+            ("~/run.nc4", Format::NetCdf),
+            ("out.h5", Format::NetCdf),
+            ("out.hdf5", Format::NetCdf),
+            ("vars.mat", Format::NetCdf),
+            ("gfs.t00z.pgrb2.0p25.f000", Format::Grib),
+            ("era.grib2", Format::Grib),
+            ("dem.tif", Format::GeoTiff),
+            ("ortho.cog", Format::GeoTiff),
+            ("run.zarr", Format::Zarr),
+            ("cells.ome.zarr", Format::Zarr),
+            ("sim.icechunk", Format::Icechunk),
         ] {
             assert_eq!(kind(path), Ok(expected), "{path}");
         }

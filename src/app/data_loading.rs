@@ -1,5 +1,5 @@
 use super::OctantApp;
-use super::state::StoreKind;
+use super::state::Format;
 use crate::data::notice::Severity;
 use crate::data::{DatasetMetadata, StoreHandle};
 use crate::i18n::{NoticesKey as N, tr};
@@ -9,23 +9,22 @@ impl OctantApp {
         self.data.is_loading = true;
         self.clear_active_metadata();
 
-        let store_kind = self.selected.store_kind;
+        let format = self.selected.format;
         self.selected.store_target = self.selected.store_target.trim().to_string();
         let target_input = self.selected.store_target.clone();
 
         // Fresh metadata holds no coordinates: its variables are read again when chosen.
         self.data
             .coordinate_loader
-            .forget(&StoreKind::make_source_id(store_kind, &target_input));
+            .forget(&Format::source_id(format, &target_input));
 
         let (tx, rx) = std::sync::mpsc::sync_channel(1);
         self.data.metadata_rx = Some(rx);
 
         #[cfg(not(target_arch = "wasm32"))]
         crate::utils::executor::TaskExecutor::spawn_background(move || {
-            let kind = store_kind.to_data_source_kind();
-            let source_id = StoreKind::make_source_id(store_kind, &target_input);
-            let source = crate::data::DataSource::new(&source_id, kind, &target_input, "Store");
+            let source_id = Format::source_id(format, &target_input);
+            let source = crate::data::DataSource::new(&source_id, format, &target_input, "Store");
 
             let res = crate::utils::executor::catch_panic(|| {
                 crate::data::SourceFactory::open(source)
@@ -45,30 +44,17 @@ impl OctantApp {
             crate::data::worker::warm();
             let target_clone = target_input.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let kind = store_kind.to_data_source_kind();
-                let source_id = StoreKind::make_source_id(store_kind, &target_clone);
-                let source = crate::data::DataSource::new(&source_id, kind, &target_clone, "Store");
+                let source_id = Format::source_id(format, &target_clone);
+                let source =
+                    crate::data::DataSource::new(&source_id, format, &target_clone, "Store");
 
                 let res: Result<(crate::data::DatasetMetadata, crate::data::StoreHandle), String> =
                     async {
-                        // NetCDF opens by URL: picked or dropped files (`local://`) and remote ones.
-                        let path = match store_kind {
-                            StoreKind::NetCdf | StoreKind::Grib | StoreKind::Las => {
-                                !target_clone.contains("://")
-                            }
-                            kind => matches!(
-                                kind,
-                                StoreKind::LocalZarr
-                                    | StoreKind::LocalIcechunk
-                                    | StoreKind::LocalGeoTiff
-                            ),
-                        };
-                        if path {
+                        if !source.reads_in_browser() {
                             let refused = crate::i18n::DatasetKey::BrowserLocalPaths;
                             return Err(crate::i18n::tr(refused).to_owned());
                         }
-                        let format = crate::data::backends::web::WebFormat::of(&source);
-                        let inspected = format.inspect(&source).await;
+                        let inspected = crate::data::backends::web::inspect(&source).await;
                         let handle =
                             crate::data::SourceFactory::open(source).map_err(|e| e.to_string())?;
                         let meta = match inspected {
@@ -92,7 +78,7 @@ impl OctantApp {
     /// Activates an existing dataset from the dataset manager if already loaded,
     /// or initiates store inspection in the background if not yet loaded.
     /// A share link (`app/share/`) is queued as the commands it holds.
-    pub fn submit_or_activate_source(&mut self, target: &str, explicit_kind: Option<StoreKind>) {
+    pub fn submit_or_activate_source(&mut self, target: &str, explicit_kind: Option<Format>) {
         let trimmed = target.trim();
         if trimmed.is_empty() {
             return;
@@ -102,8 +88,13 @@ impl OctantApp {
             return;
         }
 
-        self.selected.store_kind =
-            StoreKind::resolve_with_inferred(explicit_kind, trimmed, self.selected.store_kind);
+        let Some(format) = Format::resolve(explicit_kind, trimmed) else {
+            // Nothing names its format: the Dataset panel asks for one.
+            self.ui.layout.format_pick.open_for(trimmed);
+            self.notify(Severity::Warning, tr(N::UnsupportedFile), trimmed);
+            return;
+        };
+        self.selected.format = format;
 
         if self.try_activate_dataset(trimmed) {
             if let Some(meta) = &self.selected.metadata {
@@ -116,6 +107,14 @@ impl OctantApp {
             self.selected.store_target = trimmed.to_string();
             self.inspect_active_store();
         }
+    }
+
+    /// Opens the address typed in the Dataset panel as the format chosen for
+    /// it there, else the one the address names.
+    pub fn submit_typed_source(&mut self) {
+        let target = self.selected.store_target.clone();
+        let chosen = self.ui.layout.format_pick.for_target(&target);
+        self.submit_or_activate_source(&target, chosen);
     }
 
     /// Takes a finished background inspection (`inspect_active_store`): its
@@ -142,6 +141,9 @@ impl OctantApp {
         match result {
             Ok((metadata, handle)) => self.activate_inspected(metadata, handle),
             Err(err) => {
+                // A wrong format fails too: the Dataset panel offers another.
+                let target = &self.selected.store_target;
+                self.ui.layout.format_pick.open_for(target);
                 self.ui.layout.hero_state.loaded = false;
                 self.clear_active_metadata();
                 self.notify(Severity::Error, tr(N::CouldntOpenDataset), &err);

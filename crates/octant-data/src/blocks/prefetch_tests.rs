@@ -6,7 +6,7 @@ use crate::blocks::BlockCache;
 use crate::blocks::{BlockPrefetcher, BlockStore, BlockStoreError};
 use crate::octant_block::OctantBlock;
 use crate::slice_request::{DimensionSelection, SliceRequest};
-use crate::{BlockRequest, DataSource, DataSourceKind, StoreHandle};
+use crate::{BlockRequest, DataSource, Format, StoreHandle};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
@@ -39,7 +39,12 @@ impl BlockStore for Store {
 
 pub(super) fn request(store: Store) -> (impl Fn() -> BlockRequest, Arc<AtomicUsize>) {
     let fetches = store.fetches.clone();
-    let source = DataSource::new("test", DataSourceKind::Procedural, "test", "test");
+    let source = DataSource::new(
+        "test",
+        Format::Procedural(crate::ProceduralKind::Random),
+        "test",
+        "test",
+    );
     let handle = StoreHandle::new(source, Arc::new(store));
     let slice = SliceRequest::new("temperature", vec![DimensionSelection::range(0, 10)]);
     (

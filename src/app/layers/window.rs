@@ -18,7 +18,7 @@ pub fn overlay_selection(
     meta.variables.get(var_idx)?;
     base.variable_info()?;
     let mut selection = VariableSelection {
-        store_kind: dataset.store_kind,
+        format: dataset.format,
         store_target: dataset.store_target.clone(),
         metadata: Some(meta.clone()),
         metadata_generation: dataset.metadata_generation,

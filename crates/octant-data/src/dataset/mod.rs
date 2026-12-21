@@ -12,4 +12,4 @@ pub use factory::SourceFactory;
 pub use handle::StoreHandle;
 pub use item::Dataset;
 pub use manager::DatasetManager;
-pub use source::{DataSource, DataSourceKind};
+pub use source::DataSource;

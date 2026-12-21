@@ -5,7 +5,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp, ProceduralKind};
 use crate::data::backends::ProceduralBlockStore;
 use crate::data::blocks::{BlockStore, BlockStoreError};
 use crate::data::octant_block::OctantBlock;
@@ -75,9 +75,9 @@ pub(super) fn unplotted_app(
     let inner = ProceduralBlockStore::open(TARGET).expect("open procedural store");
     let mut meta = inner.inspect().expect("inspect");
     edit(&mut meta);
-    let kind = StoreKind::ProceduralVolume4D;
-    let source_id = StoreKind::make_source_id(kind, TARGET);
-    let source = DataSource::new(&source_id, kind.to_data_source_kind(), TARGET, "Store");
+    let kind = Format::Procedural(ProceduralKind::Volume4D);
+    let source_id = Format::source_id(kind, TARGET);
+    let source = DataSource::new(&source_id, kind, TARGET, "Store");
     let handle = StoreHandle::new(
         source.clone(),
         Arc::new(SlowStore {
@@ -90,7 +90,7 @@ pub(super) fn unplotted_app(
     app.data
         .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
-    app.selected.store_kind = kind;
+    app.selected.format = kind;
     app.selected.store_target = TARGET.to_string();
     app.load_new_metadata(meta);
     app.ui.layout.show_hero = false;

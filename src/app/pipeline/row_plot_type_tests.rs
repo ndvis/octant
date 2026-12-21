@@ -5,7 +5,7 @@ use std::sync::Arc;
 use zarrs::storage::store::MemoryStore;
 
 use crate::app::test_support::{TARGET, poll_until, register_store, render_state, write_array};
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::plots::PlotType;
 
 /// Plots `row` (1 x 8) as a heatmap; with `browse`, stages the 2D `grid`
@@ -22,7 +22,7 @@ fn plotted_row(browse: bool) -> Option<OctantApp> {
     let index = |name| meta.variables.iter().position(|v| v.name == name);
     let (row, grid) = (index("row")?, index("grid")?);
     let var = meta.variables.get(row)?.clone();
-    app.selected.store_kind = StoreKind::RemoteZarr;
+    app.selected.format = Format::Zarr;
     app.selected.store_target = TARGET.to_string();
     app.load_new_metadata(meta);
     app.ui.layout.show_hero = false;

@@ -207,7 +207,7 @@ fn healpix_match(base_var: &VariableInfo, overlay_var: &VariableInfo, name: &str
 }
 
 fn same_dataset(a: &VariableSelection, b: &VariableSelection) -> bool {
-    a.store_kind == b.store_kind && a.store_target == b.store_target
+    a.format == b.format && a.store_target == b.store_target
 }
 
 /// The dimension of `var` named `name` (ASCII case-insensitive), or matching

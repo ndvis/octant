@@ -4,7 +4,7 @@ use serde_json::json;
 
 use super::schema::{Names, action_of, tools};
 use super::{AppAction, Done, Failure};
-use crate::app::StoreKind;
+use crate::app::Format;
 use crate::app::test_support::{TARGET, memory_app};
 
 fn tool<'t>(all: &'t [super::schema::Tool], name: &str) -> &'t super::schema::Tool {
@@ -90,7 +90,7 @@ fn calls_become_actions_or_say_why_not() {
     assert!(action_of("launch_rockets", &json!({})).is_err());
     let (mut app, meta) = memory_app();
     app.selected.store_target = TARGET.to_string();
-    app.selected.store_kind = StoreKind::RemoteZarr;
+    app.selected.format = Format::Zarr;
     app.load_new_metadata(meta);
     assert_eq!(
         app.call_tool("select_variable", &json!({ "path": "sst" })),

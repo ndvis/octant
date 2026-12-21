@@ -49,7 +49,7 @@ impl OctantApp {
         let store = self.data.resolve_store_handle(
             &source_id,
             &selection.store_target,
-            selection.store_kind,
+            selection.format,
         )?;
         Some((source_id, store, variable))
     }
