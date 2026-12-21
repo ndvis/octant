@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use super::cell_side;
 use crate::app::OctantApp;
-use crate::app::{PlateState, StoreKind};
+use crate::app::{Format, PlateState};
 use crate::data::DatasetMetadata;
 use crate::data::ome::{OmeDataset, OmePlate};
 
@@ -17,11 +17,7 @@ fn cells_fill_the_width_within_bounds() {
 
 #[test]
 fn a_plate_contains_its_fields_only() {
-    let plate = PlateState::new(
-        "https://x/plate.zarr/",
-        StoreKind::RemoteZarr,
-        Arc::default(),
-    );
+    let plate = PlateState::new("https://x/plate.zarr/", Format::Zarr, Arc::default());
     assert!(plate.contains("https://x/plate.zarr"));
     assert!(plate.contains("https://x/plate.zarr/B/2/1"));
     assert!(!plate.contains("https://x/plate.zarr2/B/2/1"));
@@ -113,11 +109,7 @@ fn arrows_move_focus_between_wells() {
         wells: vec![well("A/1", 0, 0), well("A/3", 0, 2), well("B/1", 1, 0)],
         ..Default::default()
     };
-    let plate = PlateState::new(
-        "https://x/plate.zarr",
-        StoreKind::RemoteZarr,
-        Arc::new(layout),
-    );
+    let plate = PlateState::new("https://x/plate.zarr", Format::Zarr, Arc::new(layout));
     let mut app = OctantApp {
         data: crate::app::DataContext {
             plate: Some(plate),

@@ -5,7 +5,7 @@
 use crate::app::layers::{LayerId, VariableSelection};
 use crate::app::test_support::render_state;
 use crate::app::test_support::{TARGET, poll_until, register_store, write_array};
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::data::octant_block::OctantBlock;
 use crate::data::slicing::ChannelColorConfig;
 use crate::plots::PlotType;
@@ -179,7 +179,7 @@ fn a_narrow_point_cloud_blends_on_the_gpu_until_drawn_as_a_volume() {
     };
     let meta = register_store(&mut app, store, TARGET);
     let var = meta.variables[0].clone();
-    app.selected.store_kind = StoreKind::RemoteZarr;
+    app.selected.format = Format::Zarr;
     app.selected.store_target = TARGET.to_string();
     app.load_new_metadata(meta);
     app.ui.layout.show_hero = false;

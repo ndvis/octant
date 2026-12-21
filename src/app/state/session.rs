@@ -1,7 +1,7 @@
 //! Session lifecycle, view resets, color ranges, and plotted synchronization.
 
+use super::Format;
 use super::app_state::OctantApp;
-use super::store_kind::StoreKind;
 use crate::app::layers::LayerId;
 
 const LANGUAGE_STORAGE_KEY: &str = "octant_language";
@@ -128,7 +128,7 @@ impl OctantApp {
 
     /// Returns the source_id string for the currently selected (UI active) store.
     pub fn selected_source_id(&self) -> String {
-        StoreKind::make_source_id(self.selected.store_kind, &self.selected.store_target)
+        Format::source_id(self.selected.format, &self.selected.store_target)
     }
 
     /// Returns the effective plot type that is currently plotted and rendered on canvas.

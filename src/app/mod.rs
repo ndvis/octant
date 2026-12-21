@@ -1,6 +1,6 @@
 //! `OctantApp`
 //!
-//! - `state`: struct definition, config enums (`StoreKind`, `SpatialRole`,
+//! - `state`: struct definition, config enums (`Format`, `SpatialRole`,
 //!   `AnimationRole`, `DimConfig`), and construction.
 //! - `actions`: the action layer: `AppAction`, `dispatch`, and the phrase
 //!   tables reading spoken or typed commands into actions.
@@ -91,6 +91,6 @@ pub use state::line_series::{LineColoring, series_line_at, series_t};
 pub use state::plate::{PlateState, WellFields};
 pub use state::plot_configs::PointsPlotConfig;
 pub use state::{
-    AnimationRole, DataContext, DimConfig, MeshDetail, OctantApp, SliceAxis, SliceMode, Slicer,
-    SpatialRole, StoreKind, VolumeSurface,
+    AnimationRole, DataContext, DimConfig, Format, MeshDetail, OctantApp, ProceduralKind,
+    SliceAxis, SliceMode, Slicer, SpatialRole, VolumeSurface,
 };

@@ -2,12 +2,8 @@
 
 use std::sync::Arc;
 
-use super::{
-    handle::StoreHandle,
-    source::{DataSource, DataSourceKind},
-};
-#[cfg(target_arch = "wasm32")]
-use crate::backends::web::WebFormat;
+use super::{handle::StoreHandle, source::DataSource};
+use crate::Format;
 use crate::blocks::{BlockStore, BlockStoreError};
 
 use crate::backends::{array_file::ArrayFileBlockStore, procedural::ProceduralBlockStore};
@@ -22,56 +18,44 @@ pub struct SourceFactory;
 impl SourceFactory {
     pub fn open(requested: DataSource) -> Result<StoreHandle, BlockStoreError> {
         let source = reachable(&requested)?;
-        let backend: Arc<dyn BlockStore> = match &source.kind {
-            #[cfg(not(target_arch = "wasm32"))]
-            DataSourceKind::LocalZarr => Arc::new(ZarrBlockStore::open_local(&source.uri)?),
+        let uri = &source.uri;
+        let backend: Arc<dyn BlockStore> = match source.format {
             // A desktop path, which the browser cannot read: its store says so.
             #[cfg(target_arch = "wasm32")]
-            DataSourceKind::LocalZarr
-            | DataSourceKind::LocalIcechunk
-            | DataSourceKind::LocalGeoTiff => {
-                crate::backends::WasmZarrBlockStore::open_local_notice(&source.uri)
+            Format::Zarr | Format::Icechunk | Format::GeoTiff if !source.reads_in_browser() => {
+                crate::backends::WasmZarrBlockStore::open_local_notice(uri)
             }
 
             #[cfg(not(target_arch = "wasm32"))]
-            DataSourceKind::RemoteZarr => Arc::new(ZarrBlockStore::open_remote(&source.uri)?),
-            #[cfg(target_arch = "wasm32")]
-            DataSourceKind::RemoteZarr if WebFormat::of(&source) == WebFormat::Zarr => {
-                crate::backends::WasmZarrBlockStore::get_or_create(&source.uri)
+            Format::Zarr if crate::is_remote_uri(uri) => {
+                Arc::new(ZarrBlockStore::open_remote(uri)?)
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            Format::Zarr => Arc::new(ZarrBlockStore::open_local(uri)?),
+            #[cfg(target_arch = "wasm32")]
+            Format::Zarr => crate::backends::WasmZarrBlockStore::get_or_create(uri),
 
             #[cfg(not(target_arch = "wasm32"))]
-            DataSourceKind::LocalIcechunk | DataSourceKind::RemoteIcechunk => {
-                Arc::new(IcechunkBlockStore::open(&source.uri)?)
-            }
-            // `icechunk+` addresses opened as Zarr read as Icechunk (`WebFormat::of`).
+            Format::Icechunk => Arc::new(IcechunkBlockStore::open(uri)?),
             #[cfg(target_arch = "wasm32")]
-            DataSourceKind::RemoteZarr | DataSourceKind::RemoteIcechunk => {
-                crate::backends::icechunk::wasm::WasmIcechunkBlockStore::get_or_create(&source.uri)
+            Format::Icechunk => {
+                crate::backends::icechunk::wasm::WasmIcechunkBlockStore::get_or_create(uri)
             }
 
-            DataSourceKind::Procedural => Arc::new(ProceduralBlockStore::open(&source.uri)?),
+            Format::Procedural(_) => Arc::new(ProceduralBlockStore::open(uri)?),
 
             // Single-file N-D array formats (NetCDF, HDF5, MATLAB v7.3, GRIB2).
-            DataSourceKind::NetCdf | DataSourceKind::Grib => {
-                Arc::new(ArrayFileBlockStore::open_local(&source.uri)?)
-            }
+            Format::NetCdf | Format::Grib => Arc::new(ArrayFileBlockStore::open_local(uri)?),
 
             #[cfg(not(target_arch = "wasm32"))]
-            DataSourceKind::LocalGeoTiff | DataSourceKind::RemoteGeoTiff => {
-                Arc::new(GeoTiffBlockStore::open(&source.uri)?)
-            }
+            Format::GeoTiff => Arc::new(GeoTiffBlockStore::open(uri)?),
             #[cfg(target_arch = "wasm32")]
-            DataSourceKind::RemoteGeoTiff => {
-                crate::backends::geotiff::WasmGeoTiffBlockStore::get_or_create(&source.uri)
-            }
+            Format::GeoTiff => crate::backends::geotiff::WasmGeoTiffBlockStore::get_or_create(uri),
 
             #[cfg(not(target_arch = "wasm32"))]
-            DataSourceKind::Las => Arc::new(LasBlockStore::open(&source.uri)?),
+            Format::Las => Arc::new(LasBlockStore::open(uri)?),
             #[cfg(target_arch = "wasm32")]
-            DataSourceKind::Las => Arc::new(crate::backends::las::wasm::WasmLasBlockStore::open(
-                &source.uri,
-            )?),
+            Format::Las => Arc::new(crate::backends::las::wasm::WasmLasBlockStore::open(uri)?),
         };
 
         // The dataset keeps the address it was opened by (`ssh://...`), not the tunnel's.
@@ -93,11 +77,7 @@ fn reachable(source: &DataSource) -> Result<DataSource, BlockStoreError> {
         let tunnels = &crate::utils::remote::tunnel::TUNNELS;
         tunnels.watch();
         let address = (tunnels.resolve(&source.uri)).map_err(|e| e.to_string())?;
-        let mut opened = source.clone();
-        if address.starts_with("icechunk+") && opened.kind == DataSourceKind::RemoteZarr {
-            opened.kind = DataSourceKind::RemoteIcechunk;
-        }
-        opened.uri = address;
+        let opened = DataSource::new(&source.id, source.format, address, &source.display_name);
         Ok(opened)
     }
 }

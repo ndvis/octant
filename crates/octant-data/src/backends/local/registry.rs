@@ -2,7 +2,7 @@
 //! last looked (`take_opened`).
 
 use super::path;
-use crate::DataSourceKind;
+use crate::Format;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -24,11 +24,11 @@ pub(super) enum Source {
 struct Registered {
     name: String,
     source: Source,
-    kind: DataSourceKind,
+    kind: Format,
 }
 
-/// A source opened (its URL and store kind) or why it could not be.
-pub type Opened = Result<(String, DataSourceKind), String>;
+/// A source opened (its URL and format) or why it could not be.
+pub type Opened = Result<(String, Format), String>;
 
 thread_local! {
     static SOURCES: RefCell<HashMap<u32, Registered>> = RefCell::new(HashMap::new());
@@ -37,7 +37,7 @@ thread_local! {
 }
 
 /// Registers `source`, named `name`, as a store of `kind`; its URL.
-fn register(name: &str, source: Source, kind: DataSourceKind) -> String {
+fn register(name: &str, source: Source, kind: Format) -> String {
     let id = NEXT_ID.with(|n| n.replace(n.get() + 1));
     let registered = Registered {
         name: name.to_owned(),
@@ -63,10 +63,10 @@ pub(super) fn file_of(url: &str) -> Option<web_sys::File> {
     }
 }
 
-/// The store kind of the local source at `url`.
-pub fn kind_of(url: &str) -> Option<DataSourceKind> {
+/// The format of the local source at `url`.
+pub fn format_of(url: &str) -> Option<Format> {
     let (id, _) = path::parse(url)?;
-    SOURCES.with(|s| s.borrow().get(&id).map(|r| r.kind.clone()))
+    SOURCES.with(|s| s.borrow().get(&id).map(|r| r.kind))
 }
 
 /// Forgets the local source at `url` (its dataset closed).
@@ -82,8 +82,8 @@ pub fn release(url: &str) {
 pub(super) async fn open(name: String, source: Source, wake: Rc<dyn Fn()>) {
     let opened = match registered(&name, &source).await {
         Some(found) => Ok(found),
-        None => match super::read::kind_in(&source, &name).await {
-            Some(kind) => Ok((register(&name, source, kind.clone()), kind)),
+        None => match super::read::format_in(&source, &name).await {
+            Some(kind) => Ok((register(&name, source, kind), kind)),
             None => Err(name),
         },
     };
@@ -96,12 +96,12 @@ pub(super) async fn open(name: String, source: Source, wake: Rc<dyn Fn()>) {
 /// browser can tell apart: picked folders (`isSameEntry`) and files (size
 /// and modification time); a listed or dropped folder of the same name may
 /// be another one.
-async fn registered(name: &str, source: &Source) -> Option<(String, DataSourceKind)> {
-    let same_name: Vec<(u32, Source, DataSourceKind)> = SOURCES.with(|s| {
+async fn registered(name: &str, source: &Source) -> Option<(String, Format)> {
+    let same_name: Vec<(u32, Source, Format)> = SOURCES.with(|s| {
         let sources = s.borrow();
         let found = sources.iter().filter(|(_, r)| r.name == name);
         found
-            .map(|(id, r)| (*id, r.source.clone(), r.kind.clone()))
+            .map(|(id, r)| (*id, r.source.clone(), r.kind))
             .collect()
     });
     for (id, other, kind) in same_name {

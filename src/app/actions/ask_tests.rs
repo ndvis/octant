@@ -3,14 +3,14 @@
 use super::dims_tests::run;
 use super::{AppAction, Done};
 use crate::app::test_support::{TARGET, make_resident, memory_app};
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::data::{DatasetMetadata, SliceRequest, VariableInfo};
 
 fn active_app() -> OctantApp {
     let (mut app, meta) = memory_app();
     make_resident(&mut app, &SliceRequest::full_range("t2m", &[3, 5, 4]));
     app.selected.store_target = TARGET.to_string();
-    app.selected.store_kind = StoreKind::RemoteZarr;
+    app.selected.format = Format::Zarr;
     app.load_new_metadata(meta);
     app
 }

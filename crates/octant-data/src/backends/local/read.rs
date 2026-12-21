@@ -4,7 +4,7 @@
 
 use super::path;
 use super::registry::{Source, source_of};
-use crate::DataSourceKind;
+use crate::Format;
 use js_sys::{Array, Function, Promise, Reflect, Uint8Array};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -66,27 +66,23 @@ pub async fn size(url: &str) -> Result<u64, String> {
     Ok(file_at(url).await?.size() as u64)
 }
 
-/// The store kind `source`, named `name`, opens as: a file by its extension
-/// (GeoTIFF only), a folder as Icechunk when it holds Icechunk's `repo` or
-/// main branch reference, else Zarr.
-pub(super) async fn kind_in(source: &Source, name: &str) -> Option<DataSourceKind> {
+/// The format `source`, named `name`, opens as: a file by its extension
+/// (GeoTIFF, NetCDF, GRIB or LiDAR), a folder as Icechunk when it holds
+/// Icechunk's `repo` or main branch reference, else Zarr.
+pub(super) async fn format_in(source: &Source, name: &str) -> Option<Format> {
     if let Source::File(_) = source {
-        use crate::StoreKind;
-        return match crate::utils::infer_store_kind_from_target(name) {
-            Ok(kind) if kind.is_geotiff() => Some(DataSourceKind::RemoteGeoTiff),
-            Ok(StoreKind::NetCdf) => Some(DataSourceKind::NetCdf),
-            Ok(StoreKind::Grib) => Some(DataSourceKind::Grib),
-            Ok(StoreKind::Las) => Some(DataSourceKind::Las),
+        return match crate::utils::infer_format(name) {
+            Ok(f @ (Format::GeoTiff | Format::NetCdf | Format::Grib | Format::Las)) => Some(f),
             _ => None,
         };
     }
     let marks = ["repo", "refs/branch.main/ref.json"];
     for key in marks {
         if file_in(source, key).await.is_ok() {
-            return Some(DataSourceKind::RemoteIcechunk);
+            return Some(Format::Icechunk);
         }
     }
-    Some(DataSourceKind::RemoteZarr)
+    Some(Format::Zarr)
 }
 
 async fn file_at(url: &str) -> Result<web_sys::File, String> {

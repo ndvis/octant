@@ -1,5 +1,6 @@
 pub mod active;
 pub mod cache_stats;
+pub mod format_pick;
 pub mod intake;
 pub mod manager;
 #[cfg(test)]

@@ -8,7 +8,7 @@ use super::composite::{
 };
 use super::entries_2d::resolve_2d_plot_entries;
 use super::field::HoverField;
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::data::octant_block::OctantBlock;
 use crate::data::{CoordValues, DatasetMetadata, VariableInfo};
 
@@ -63,7 +63,7 @@ fn composite_app(labels: Option<&[&str]>, channels: [usize; 3]) -> OctantApp {
     app.layers.base.composite.rgb_channels = channels;
     *app.layers.base.selection_mut() = VariableSelection {
         metadata: Some(metadata(labels)),
-        store_kind: StoreKind::LocalGeoTiff,
+        format: Format::GeoTiff,
         ..Default::default()
     };
     app.apply_2d_projection(
@@ -195,7 +195,7 @@ fn cmyk_volume_is_named_from_the_dataset_tags() {
     app.layers.base.composite.enabled = true;
     *app.layers.base.selection_mut() = VariableSelection {
         metadata: Some(meta),
-        store_kind: StoreKind::LocalGeoTiff,
+        format: Format::GeoTiff,
         ..Default::default()
     };
     assert!(
@@ -219,7 +219,7 @@ fn cmyk_volume_projection_draws_converted_inks() {
     app.layers.base.composite.enabled = true;
     *app.layers.base.selection_mut() = VariableSelection {
         metadata: Some(metadata(None)),
-        store_kind: StoreKind::LocalGeoTiff,
+        format: Format::GeoTiff,
         ..Default::default()
     };
     // The band axis is the channel, so the raster becomes a one-voxel-deep volume.

@@ -35,7 +35,7 @@ impl crate::app::DataContext {
         &self,
         source_id: &str,
         target_input: &str,
-        kind: crate::app::StoreKind,
+        kind: crate::app::Format,
     ) -> Option<crate::data::StoreHandle> {
         if let Some(d) = self.dataset_manager.get(source_id) {
             return Some(d.store.clone());
@@ -59,7 +59,6 @@ impl crate::app::DataContext {
             return None;
         }
         // Auto-open through SourceFactory if not yet in dataset_manager
-        let kind = kind.to_data_source_kind();
         let source = crate::data::DataSource::new(source_id, kind, target_input, "Store");
         crate::utils::executor::catch_panic(|| {
             crate::data::SourceFactory::open(source).map_err(|e| e.to_string())

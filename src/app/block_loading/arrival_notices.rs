@@ -4,7 +4,7 @@
 
 use crate::app::OctantApp;
 use crate::data::notice::Severity;
-use crate::data::{DataSourceKind, OctantBlock, VariableInfo};
+use crate::data::{Format, OctantBlock, VariableInfo};
 use crate::i18n::{NoticesKey as N, filled, tr};
 
 /// Stored chunks past this many bytes, decoded, make every step slow: a fetch
@@ -13,15 +13,13 @@ pub(crate) const LARGE_CHUNK_BYTES: usize = 64 * 1024 * 1024;
 
 /// Whether a fetch from a source of `kind` at `uri` downloads whole stored
 /// chunks: remote Zarr, Icechunk and GeoTIFF (tiles), not the browser's
-/// local files and folders, which register as those kinds but read from
-/// disk. Readers without chunks (NetCDF, GRIB) read what they need;
-/// procedural data is generated.
-fn fetches_whole_chunks(kind: &DataSourceKind, uri: &str) -> bool {
-    let remote = matches!(
-        kind,
-        DataSourceKind::RemoteZarr | DataSourceKind::RemoteIcechunk | DataSourceKind::RemoteGeoTiff
-    );
-    remote && !uri.starts_with(crate::data::backends::local::SCHEME)
+/// local files and folders, which read from disk. Readers without chunks
+/// (NetCDF, GRIB) read what they need; procedural data is generated.
+fn fetches_whole_chunks(kind: &Format, uri: &str) -> bool {
+    let chunked = matches!(kind, Format::Zarr | Format::Icechunk | Format::GeoTiff);
+    chunked
+        && crate::data::is_remote_uri(uri)
+        && !uri.starts_with(crate::data::backends::local::SCHEME)
 }
 
 /// Bytes of one stored chunk of `var`, decoded, when its source of `kind`
@@ -29,7 +27,7 @@ fn fetches_whole_chunks(kind: &DataSourceKind, uri: &str) -> bool {
 /// An array stored as one chunk counts whole (the worst case), except from
 /// Icechunk (an `icechunk+` address opened as Zarr included), whose browser
 /// inspection reports that shape when it cannot read the array's metadata.
-pub(crate) fn stored_chunk_bytes(var: &VariableInfo, kind: &DataSourceKind, uri: &str) -> usize {
+pub(crate) fn stored_chunk_bytes(var: &VariableInfo, kind: &Format, uri: &str) -> usize {
     // A Zarr chunk may run past the array's edge; only the array's part matters.
     let clamped = || {
         var.chunk_shape
@@ -37,8 +35,7 @@ pub(crate) fn stored_chunk_bytes(var: &VariableInfo, kind: &DataSourceKind, uri:
             .zip(&var.shape)
             .map(|(&c, &s)| c.min(s))
     };
-    let icechunk = *kind == DataSourceKind::RemoteIcechunk
-        || crate::utils::remote::strip_scheme(uri, "icechunk+").is_some();
+    let icechunk = kind.at(uri) == Format::Icechunk;
     let unknown = icechunk && clamped().eq(var.shape.iter().copied());
     if !fetches_whole_chunks(kind, uri) || var.chunk_shape.len() != var.shape.len() || unknown {
         return 0;
@@ -129,7 +126,7 @@ impl OctantApp {
         let Some(var) = selection.variable_info() else {
             return;
         };
-        let kind = selection.store_kind.to_data_source_kind();
+        let kind = selection.format;
         let bytes = stored_chunk_bytes(var, &kind, &selection.store_target);
         if bytes <= LARGE_CHUNK_BYTES {
             return;

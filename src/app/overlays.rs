@@ -51,7 +51,7 @@ impl OctantApp {
             let staged = &self.selected;
             let shown = self.layers.iter().any(|layer| {
                 let s = layer.selection();
-                s.store_kind == staged.store_kind
+                s.format == staged.format
                     && s.store_target == staged.store_target
                     && s.metadata
                         .as_ref()

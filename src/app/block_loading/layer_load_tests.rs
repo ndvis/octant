@@ -178,7 +178,7 @@ fn the_plot_never_takes_the_staged_variables_animated_dimension() {
 fn a_store_that_cannot_open_says_so() {
     let (mut app, meta) = memory_app();
     app.selected = selection_of(&mut app, &meta, "elev");
-    app.selected.store_kind = crate::app::StoreKind::LocalGeoTiff;
+    app.selected.format = crate::app::Format::GeoTiff;
     app.selected.store_target = "/nonexistent/octant-b9.tif".into();
 
     app.load_selected_variable_block();
@@ -203,8 +203,7 @@ fn browsing_a_variable_that_cannot_be_a_volume_leaves_the_plotted_volume() {
     app.selected = staged;
 
     // A block of the plotted t2m arrives (its lookahead) while sst is staged.
-    let source_id =
-        crate::app::StoreKind::make_source_id(crate::app::StoreKind::RemoteZarr, TARGET);
+    let source_id = crate::app::Format::source_id(crate::app::Format::Zarr, TARGET);
     let store = app
         .data
         .dataset_manager

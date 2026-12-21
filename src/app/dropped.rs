@@ -1,7 +1,7 @@
 //! Opening dropped files and folders: on the desktop their paths, on the
 //! web the local sources dropped or picked (`data::backends::local`).
 
-use super::{OctantApp, StoreKind};
+use super::{Format, OctantApp};
 use crate::data::notice::Severity;
 use crate::i18n::{NoticesKey as N, tr};
 
@@ -17,7 +17,7 @@ impl OctantApp {
         if path_str.is_empty() {
             return;
         }
-        match crate::utils::infer_store_kind_from_target(&path_str) {
+        match crate::utils::infer_format(&path_str) {
             Ok(_) => self.open_dropped_source(ctx, &path_str, None),
             Err(_) => self.refuse_dropped(ctx, &path_str),
         }
@@ -30,16 +30,15 @@ impl OctantApp {
     pub(super) fn open_dropped(&mut self, ctx: &egui::Context) {
         for opened in crate::data::backends::local::take_opened() {
             match opened {
-                Ok((url, kind)) => {
-                    let kind = StoreKind::from_data_source_kind(&kind);
-                    self.open_dropped_source(ctx, &url, Some(kind));
+                Ok((url, format)) => {
+                    self.open_dropped_source(ctx, &url, Some(format));
                 }
                 Err(name) => self.refuse_dropped(ctx, &name),
             }
         }
     }
 
-    fn open_dropped_source(&mut self, ctx: &egui::Context, target: &str, kind: Option<StoreKind>) {
+    fn open_dropped_source(&mut self, ctx: &egui::Context, target: &str, kind: Option<Format>) {
         crate::ui::drop_zone::clear_drop_zone_warning(ctx);
         self.ui.layout.hero_state.input = target.to_string();
         self.selected.store_target = target.to_string();

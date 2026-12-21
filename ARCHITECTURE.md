@@ -58,7 +58,7 @@ into the `LayerStack`, and only plotted layers request data.
 
 | Area | Where | What | Reference |
 |---|---|---|---|
-| Sources and readers | `crates/octant-data/src/dataset/`, `crates/octant-data/src/backends/` | `DataSourceKind`, `SourceFactory`, one `BlockStore` per format; single-file formats share `backends/range/` for byte I/O, and NetCDF, HDF5, MATLAB and GRIB share `ArrayFileReader` (`backends/array_file/reader.rs`) | [data.md](.agents/skills/octant-data-engine/data.md) |
+| Sources and readers | `crates/octant-data/src/dataset/`, `crates/octant-data/src/backends/` | `Format`, `SourceFactory`, one `BlockStore` per format; single-file formats share `backends/range/` for byte I/O, and NetCDF, HDF5, MATLAB and GRIB share `ArrayFileReader` (`backends/array_file/reader.rs`) | [data.md](.agents/skills/octant-data-engine/data.md) |
 | Blocks and caching | `crates/octant-data/src/blocks/`, `crates/octant-data/src/worker/` | `BlockCache` (LRU), prefetcher, coordinate loader, memory budget; browser data workers and their job protocol | [data.md](.agents/skills/octant-data-engine/data.md) |
 | Metadata and coordinates | `crates/octant-data/src/metadata/`, `crates/octant-data/src/coordinates/`, `crates/octant-data/src/crs/`, `crates/octant-data/src/calibration/` | variables and dimensions, grids and topologies (DGGS, HEALPix), CRS discovery, scale/offset and fill values | [data.md](.agents/skills/octant-data-engine/data.md) |
 | OME-Zarr and pyramids | `crates/octant-data/src/ome/`, `crates/octant-data/src/multiscale/`, `src/app/detail/`, `src/app/volume_lod/` | OME images, labels, plates; OME, GeoZarr and GeoTIFF level stacks; detail tiles and bricked multiresolution volumes | [data.md](.agents/skills/octant-data-engine/data.md), [volume_lod.md](.agents/skills/octant-rendering-wgpu/volume_lod.md) |
@@ -94,9 +94,10 @@ into the `LayerStack`, and only plotted layers request data.
    `backends/array_file/`, as GRIB does.
 2. Store values in `Arc<[f32]>` and index blocks in stored order through
    `crates/octant-data/src/block_orientation.rs`.
-3. Add one `DataSourceKind` variant ([source.rs](crates/octant-data/src/dataset/source.rs)), no catch-all, and
-   match it in `crates/octant-data/src/dataset/factory.rs`, `crates/octant-data/src/store_kind.rs`, `src/ui/dataset/manager.rs`
-   (`source_kind_icon`), `crates/octant-data/src/utils/path.rs` and `crates/octant-data/src/backends/web.rs` (`WebFormat::of`).
+3. Add one `Format` variant ([format.rs](crates/octant-data/src/format.rs)), no catch-all (local or remote comes
+   from the address, `is_remote_uri`), and match it in `crates/octant-data/src/dataset/factory.rs`,
+   `crates/octant-data/src/utils/path.rs` (`infer_format`), `src/ui/dataset/manager.rs` (`source_icon`),
+   `src/ui/dataset/format_pick.rs` (`FORMAT_OPTIONS`) and `crates/octant-data/src/backends/web.rs`.
 4. Check it in the browser: the store must build for `wasm32` and open inside a data worker.
 
 ## Adding a plot type

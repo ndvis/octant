@@ -42,7 +42,7 @@ fn other_block(app: &OctantApp) -> (BlockRequest, Sender<()>, Receiver<()>) {
     let source_id = app.selection_source_id(&sel);
     let handle = app
         .data
-        .resolve_store_handle(&source_id, &sel.store_target, sel.store_kind)
+        .resolve_store_handle(&source_id, &sel.store_target, sel.format)
         .expect("store");
     let (open, gate) = channel();
     let (started, starts) = channel();

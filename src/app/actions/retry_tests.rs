@@ -8,7 +8,7 @@ use zarrs::storage::store::MemoryStore;
 
 use super::{Done, Failure};
 use crate::app::test_support::{write_array, write_coordinate};
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::data::backends::zarr::GenericZarrBlockStore;
 use crate::data::blocks::{BlockStore, BlockStoreError};
 use crate::data::octant_block::OctantBlock;
@@ -54,8 +54,8 @@ fn failing_app() -> OctantApp {
     write_coordinate(&store, "lat", &[10.0, 20.0], json!({}));
     let zarr = GenericZarrBlockStore::new(store, TARGET, "zarr", "Zarr");
     let meta = zarr.inspect().expect("inspect");
-    let source_id = StoreKind::make_source_id(StoreKind::RemoteZarr, TARGET);
-    let kind = StoreKind::RemoteZarr.to_data_source_kind();
+    let source_id = Format::source_id(Format::Zarr, TARGET);
+    let kind = Format::Zarr;
     let source = DataSource::new(&source_id, kind, TARGET, "Store");
     let handle = StoreHandle::new(source.clone(), Arc::new(FailingCoords(zarr)));
     let mut app = OctantApp::default();
@@ -63,7 +63,7 @@ fn failing_app() -> OctantApp {
         .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
     app.selected.store_target = TARGET.to_string();
-    app.selected.store_kind = StoreKind::RemoteZarr;
+    app.selected.format = Format::Zarr;
     app.load_new_metadata(meta);
     app
 }

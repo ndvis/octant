@@ -45,7 +45,7 @@ pub async fn load(
     request: &crate::blocks::BlockRequest,
     on_progress: crate::blocks::ProgressCallback<'_>,
 ) -> Result<crate::octant_block::OctantBlock, crate::blocks::BlockStoreError> {
-    if crate::backends::web::WebFormat::of(request.store.source()).in_worker() {
+    if request.store.source().reads_in_browser() {
         match pool::load(request).await {
             pool::Outcome::Block(block) => return Ok(block),
             pool::Outcome::Failed(error) => return Err(error.into()),

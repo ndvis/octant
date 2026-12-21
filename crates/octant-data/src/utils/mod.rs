@@ -14,7 +14,7 @@ pub mod units;
 
 pub use metadata::extract_store_variables as extract_store_variables_consolidated;
 pub use metadata::resolve_array_dimension_names;
-pub use path::{expand_tilde, expand_tilde_str, infer_store_kind_from_target};
+pub use path::{expand_tilde, expand_tilde_str, infer_format};
 pub use units::{
     ByteSize, CountMetric, calculate_variable_size_bytes, data_type_bytes, format_byte_size,
 };

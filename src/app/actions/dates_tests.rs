@@ -8,7 +8,7 @@ use zarrs::storage::store::MemoryStore;
 use super::dims_tests::{dim_index, run};
 use super::{Done, Failure};
 use crate::app::test_support::{TARGET, register_store, write_array, write_coordinate};
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 
 /// `tas(time, lat)` over `time` (in `units`) with `tas` staged.
 fn timed_app(target: &str, time: &[f32], units: &str) -> OctantApp {
@@ -25,7 +25,7 @@ fn open_tas(store: Arc<MemoryStore>, target: &str) -> OctantApp {
     let mut app = OctantApp::default();
     let meta = register_store(&mut app, store, target);
     app.selected.store_target = target.to_string();
-    app.selected.store_kind = StoreKind::RemoteZarr;
+    app.selected.format = Format::Zarr;
     app.load_new_metadata(meta);
     run(&mut app, "select tas");
     app

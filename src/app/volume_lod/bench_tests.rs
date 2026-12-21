@@ -11,7 +11,7 @@
 use std::time::{Duration, Instant};
 
 use crate::app::pipeline::paint_layer::CanvasView;
-use crate::app::{OctantApp, StoreKind};
+use crate::app::{Format, OctantApp};
 use crate::data::{DataSource, Dataset, SourceFactory};
 use crate::plots::PlotType;
 
@@ -33,15 +33,15 @@ const RUNS: usize = 9;
 fn plotted() -> (OctantApp, Duration) {
     let mut app = OctantApp::default();
     app.wgpu_render_state = crate::app::test_support::render_state();
-    let kind = StoreKind::RemoteZarr;
-    let source_id = StoreKind::make_source_id(kind, BEECHNUT);
-    let source = DataSource::new(&source_id, kind.to_data_source_kind(), BEECHNUT, "Store");
+    let kind = Format::Zarr;
+    let source_id = Format::source_id(kind, BEECHNUT);
+    let source = DataSource::new(&source_id, kind, BEECHNUT, "Store");
     let handle = SourceFactory::open(source.clone()).expect("open store");
     let meta = handle.inspect().expect("inspect store");
     app.data
         .dataset_manager
         .add(Dataset::new(&source_id, source, handle));
-    app.selected.store_kind = kind;
+    app.selected.format = kind;
     app.selected.store_target = BEECHNUT.to_string();
     app.load_new_metadata(meta.clone());
     app.ui.layout.show_hero = false;

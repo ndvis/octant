@@ -1,6 +1,6 @@
 //! The worker's side: loads blocks as the page would (`BlockLoader::load_one_wasm`),
 //! from stores it opens itself, once each, by inspecting them as the page
-//! does (`WebFormat::inspect`), and keeps until their dataset closes. Every `REPORT_MS` it sends the
+//! does (`backends::web::inspect`), and keeps until their dataset closes. Every `REPORT_MS` it sends the
 //! page what its fetches counted and the toasts reported here. Local files
 //! are read through the page ([`read_from_page`]).
 
@@ -189,20 +189,18 @@ pub(super) async fn open(source: &DataSource) -> Opened {
             .unwrap_or_else(|_| Err("The store did not open".to_owned()));
     }
     OPENING.with_borrow_mut(|o| o.insert(source.clone(), Vec::new()));
-    use crate::backends::web::WebFormat;
-    // Single-file array formats open here, never through `WebFormat::inspect`, which the page links.
-    let inspected = match WebFormat::of(source) {
-        WebFormat::NetCdf | WebFormat::Grib => {
-            crate::backends::array_file::store_wasm::open(source)
-                .await
-                .err()
-                .map(Err)
-        }
-        WebFormat::Las => crate::backends::las::wasm::open(source)
+    use crate::Format;
+    // Single-file array formats open here, never through `backends::web::inspect`, which the page links.
+    let inspected = match source.format {
+        Format::NetCdf | Format::Grib => crate::backends::array_file::store_wasm::open(source)
             .await
             .err()
             .map(Err),
-        format => format.inspect(source).await,
+        Format::Las => crate::backends::las::wasm::open(source)
+            .await
+            .err()
+            .map(Err),
+        _ => crate::backends::web::inspect(source).await,
     };
     let opened = match inspected {
         Some(Err(e)) => Err(e),

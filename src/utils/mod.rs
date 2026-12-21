@@ -6,8 +6,7 @@ pub mod diagnostics;
 pub use octant_data::utils::{
     ByteSize, CountMetric, calculate_variable_size_bytes, data_type_bytes, error, executor,
     expand_tilde, expand_tilde_str, extract_store_variables_consolidated, format_byte_size, grid,
-    grid_flips, infer_store_kind_from_target, metadata, path, remote,
-    resolve_array_dimension_names, units,
+    grid_flips, infer_format, metadata, path, remote, resolve_array_dimension_names, units,
 };
 pub mod height;
 pub mod math;

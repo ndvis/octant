@@ -118,9 +118,9 @@ impl OctantApp {
         }
         let slice = sel.slice_request(&var.name, &var.shape);
         let source_id = self.selection_source_id(&sel);
-        let handle =
-            self.data
-                .resolve_store_handle(&source_id, &sel.store_target, sel.store_kind)?;
+        let handle = self
+            .data
+            .resolve_store_handle(&source_id, &sel.store_target, sel.format)?;
         Some(LevelRead {
             key: BlockCacheKey::new(source_id, &slice),
             dims: var.dimension_names,

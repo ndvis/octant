@@ -15,7 +15,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 
 use fetch::{WellResult, ZarrV2, fetch_well};
 
-use super::StoreKind;
+use super::Format;
 use crate::data::ome::{OmePlate, OmeWell};
 
 /// A well's fields, as far as they are known.
@@ -31,7 +31,7 @@ pub enum WellFields {
 pub struct PlateState {
     /// The plate's own store (its root group).
     pub url: String,
-    pub store_kind: StoreKind,
+    pub format: Format,
     pub plate: Arc<OmePlate>,
     /// Index into `plate.wells` of the picked well.
     pub well: Option<usize>,
@@ -48,11 +48,11 @@ pub struct PlateState {
 }
 
 impl PlateState {
-    pub fn new(url: &str, store_kind: StoreKind, plate: Arc<OmePlate>) -> Self {
+    pub fn new(url: &str, format: Format, plate: Arc<OmePlate>) -> Self {
         let (tx, rx) = channel();
         Self {
             url: url.trim_end_matches('/').to_string(),
-            store_kind,
+            format,
             plate,
             well: None,
             acquisition: None,
@@ -160,10 +160,7 @@ impl crate::app::OctantApp {
                     open.plate = plate;
                     open.opened = None;
                 }
-                _ => {
-                    self.data.plate =
-                        Some(PlateState::new(&target, self.selected.store_kind, plate))
-                }
+                _ => self.data.plate = Some(PlateState::new(&target, self.selected.format, plate)),
             }
             self.ui
                 .layout
@@ -193,7 +190,7 @@ impl crate::app::OctantApp {
             return;
         };
         let url = plate.field_url(path, field);
-        let kind = plate.store_kind;
+        let kind = plate.format;
         self.submit_or_activate_source(&url, Some(kind));
     }
 }

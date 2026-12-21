@@ -187,7 +187,7 @@ pub(super) fn app_of(
     use crate::app::test_support::register_store;
     let mut app = crate::app::OctantApp::default();
     let meta = register_store(&mut app, store, target);
-    let id = crate::app::StoreKind::make_source_id(crate::app::StoreKind::RemoteZarr, target);
+    let id = crate::app::Format::source_id(crate::app::Format::Zarr, target);
     if let Some(dataset) = app.data.dataset_manager.get_mut(&id) {
         dataset.metadata = Some(meta);
     }
