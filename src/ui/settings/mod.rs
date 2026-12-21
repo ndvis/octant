@@ -1,3 +1,4 @@
+mod camera_motion;
 mod channel_display;
 mod clipping;
 mod coastline;

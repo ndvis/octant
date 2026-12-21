@@ -1,5 +1,6 @@
 //! Viewport pan, zoom, and 3D camera navigation state.
 
+use super::camera_motion::CameraMotion;
 use crate::plots::PlotType;
 use crate::plots::camera::{self, OrbitCamera};
 
@@ -34,6 +35,8 @@ pub struct NavigationState {
     /// A window the heatmap shows once it draws its plot (`SetView`), applied
     /// by `render_canvas`, which knows the canvas.
     pub pending_view: Option<PendingView>,
+    /// Smooth camera motion state (release inertia, damped scroll zoom, transitions).
+    pub motion: CameraMotion,
 }
 
 /// A part of the plotted quad: `u` and `v` fractions.
@@ -63,6 +66,7 @@ impl Default for NavigationState {
             view_interacting: false,
             visible_uv: ((0.0, 1.0), (0.0, 1.0)),
             pending_view: None,
+            motion: CameraMotion::default(),
         }
     }
 }
@@ -79,16 +83,19 @@ impl NavigationState {
     }
 
     pub fn reset_heatmap(&mut self) {
+        self.motion.cancel();
         self.heatmap_zoom = 1.0;
         self.heatmap_pan = egui::Vec2::ZERO;
     }
 
     pub fn reset_line(&mut self) {
+        self.motion.cancel();
         self.line_zoom = 1.0;
         self.line_pan = egui::Vec2::ZERO;
     }
 
     pub fn reset_3d_camera(&mut self) {
+        self.motion.cancel();
         self.sphere_rotation_x = 0.25;
         self.sphere_rotation_y = 0.0;
         self.sphere_zoom = camera::DEFAULT_DISTANCE;

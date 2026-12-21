@@ -83,6 +83,9 @@ pub fn render_canvas(app: &mut OctantApp, ui: &mut egui::Ui, canvas_rect: egui::
         && !crate::ui::slice_gizmo::interact(app, ui, &response)
     {
         handle_canvas_interactions(app, ui, &response, canvas_rect, canvas_plot_type);
+    } else {
+        // A glide paused under the compass or gizmo would resume on release.
+        app.view.nav.motion.cancel();
     }
     keys::handle_canvas_keys(app, ui, &response, canvas_rect, canvas_plot_type);
 

@@ -128,6 +128,7 @@ impl OctantApp {
         let min = crate::app::controllers::controller_for(plot_type).min_zoom();
         let limits = (min, self.view.nav.heatmap_max_zoom);
         let (zoom, pan) = heatmap_view_for(view.window, canvas_rect.size(), aspect, limits);
+        self.view.nav.motion.cancel();
         self.view.nav.heatmap_zoom = zoom;
         self.view.nav.heatmap_pan = pan;
         self.view.nav.pending_view = None;

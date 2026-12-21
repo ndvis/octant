@@ -208,5 +208,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "为每个标签整体着色",
         SettingsKey::LabelsOutline => "轮廓",
         SettingsKey::LabelsOutlineHover => "仅绘制标签之间的边界",
+        SettingsKey::SmoothCamera => "平滑运动",
+        SettingsKey::SmoothCameraHover => "启用惯性滑动、阻尼缩放和平滑视图过渡",
+        SettingsKey::CameraMotionAdvanced => "高级",
+        SettingsKey::MotionCoastTau => "惯性衰减",
+        SettingsKey::MotionZoomTau => "缩放阻尼",
+        SettingsKey::MotionVelocityEma => "速度平滑",
+        SettingsKey::MotionMinSpeed => "停止阈值",
+        SettingsKey::MotionMaxSpeed => "最大速度",
+        SettingsKey::MotionReleasePause => "释放停顿",
+        SettingsKey::MotionTweenDuration => "过渡时长",
     })
 }

@@ -87,6 +87,7 @@ fn zoom_keys(
     ];
     for (action, factor) in zooms {
         if take(action).is_some() {
+            app.view.nav.motion.cancel();
             controller.handle_zoom(&mut app.view.nav, factor, anchor, rect);
             moved = true;
         }
@@ -120,9 +121,11 @@ fn arrow(
         false
     } else if plot_type.is_3d() && !alt {
         // The view turns toward the arrow, as dragging the other way.
+        app.view.nav.motion.cancel();
         controller.handle_drag(&mut app.view.nav, -direction * STEP);
         true
     } else {
+        app.view.nav.motion.cancel();
         let far = if alt && !plot_type.is_3d() { FAST } else { 1.0 };
         controller.handle_pan(&mut app.view.nav, -direction * STEP * far, rect);
         true

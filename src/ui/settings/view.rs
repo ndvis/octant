@@ -12,6 +12,8 @@ use crate::ui::number_input::LocalizedInput;
 /// and the colorbars' box transparency while one shows, each group set apart.
 pub(crate) fn show_view_controls(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) {
     toggles_row(app, ui, support);
+    ui.add_space(GROUP_GAP);
+    super::camera_motion::show_camera_motion(app, ui);
     if support.slice.is_yes() {
         ui.add_space(GROUP_GAP);
         ui.horizontal_wrapped(|ui| super::slicer::show_slicer(app, ui));

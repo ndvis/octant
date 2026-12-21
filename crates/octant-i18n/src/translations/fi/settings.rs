@@ -253,5 +253,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "Väritä jokainen tunniste kokonaan",
         SettingsKey::LabelsOutline => "Ääriviiva",
         SettingsKey::LabelsOutlineHover => "Piirrä vain tunnisteiden rajat",
+        SettingsKey::SmoothCamera => "Pehmeä liike",
+        SettingsKey::SmoothCameraHover => "Ota käyttöön liuku, vaimennettu zoomaus ja pehmeät siirtymät",
+        SettingsKey::CameraMotionAdvanced => "Lisäasetukset",
+        SettingsKey::MotionCoastTau => "Liun vaimennus",
+        SettingsKey::MotionZoomTau => "Zoomin vaimennus",
+        SettingsKey::MotionVelocityEma => "Nopeuden tasoitus",
+        SettingsKey::MotionMinSpeed => "Pysäytyskynnys",
+        SettingsKey::MotionMaxSpeed => "Enimmäisnopeus",
+        SettingsKey::MotionReleasePause => "Vapautustauko",
+        SettingsKey::MotionTweenDuration => "Siirtymäaika",
     })
 }

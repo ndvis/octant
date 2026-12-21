@@ -25,6 +25,7 @@ impl OctantApp {
             return Err(Failure::Refused);
         }
         let nav = &mut self.view.nav;
+        nav.motion.cancel();
         nav.sphere_rotation_x = pitch.to_radians().clamp(-PITCH_LIMIT, PITCH_LIMIT);
         // Wrapped: a huge yaw would leave too few f32 steps for dragging.
         nav.sphere_rotation_y = yaw.rem_euclid(360.0).to_radians();

@@ -225,7 +225,11 @@ fn handle_dial_turn(
         }
     } else {
         if dial_resp.clicked() {
-            app.view.nav.sphere_rotation_y = 0.0;
+            if app.view.nav.motion.params.enabled {
+                app.view.nav.start_yaw_tween(0.0);
+            } else {
+                app.view.nav.sphere_rotation_y = 0.0;
+            }
             app.view.nav.sphere_auto_rotate = false;
         } else if hovered_dial {
             ui.ctx().set_cursor_icon(CursorIcon::Grab);
