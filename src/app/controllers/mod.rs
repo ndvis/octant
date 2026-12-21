@@ -94,18 +94,6 @@ impl PlotController {
         }
     }
 
-    /// Handles `scroll` points of mouse wheel scrolling over `mouse_pos`.
-    pub fn handle_scroll(
-        self,
-        nav: &mut NavigationState,
-        scroll: f32,
-        mouse_pos: egui::Pos2,
-        rect: egui::Rect,
-    ) {
-        let factor = crate::utils::scroll_zoom_factor(scroll);
-        self.handle_zoom(nav, factor, mouse_pos, rect);
-    }
-
     /// What this plot needs from a multiscale variable `var` with dimension
     /// roles `dim_config`, drawn on a canvas of `canvas_px` physical pixels
     /// (`crate::data::multiscale::fit_level` picks the level from it).

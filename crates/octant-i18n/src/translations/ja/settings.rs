@@ -232,5 +232,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "各ラベル全体を塗る",
         SettingsKey::LabelsOutline => "輪郭",
         SettingsKey::LabelsOutlineHover => "ラベル間の境界だけを描く",
+        SettingsKey::SmoothCamera => "滑らかな操作",
+        SettingsKey::SmoothCameraHover => "慣性スライド、滑らかなズーム、アニメーション遷移を有効化",
+        SettingsKey::CameraMotionAdvanced => "詳細設定",
+        SettingsKey::MotionCoastTau => "慣性減衰",
+        SettingsKey::MotionZoomTau => "ズーム減衰",
+        SettingsKey::MotionVelocityEma => "速度平滑化",
+        SettingsKey::MotionMinSpeed => "停止しきい値",
+        SettingsKey::MotionMaxSpeed => "最大初速",
+        SettingsKey::MotionReleasePause => "解放猶予",
+        SettingsKey::MotionTweenDuration => "遷移時間",
     })
 }

@@ -251,5 +251,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "Jedes Label ganz einfärben",
         SettingsKey::LabelsOutline => "Kontur",
         SettingsKey::LabelsOutlineHover => "Nur die Grenzen zwischen Labels zeichnen",
+        SettingsKey::SmoothCamera => "Sanfte Bewegung",
+        SettingsKey::SmoothCameraHover => "Auslauf-Trägheit, gedämpftes Zoomen und weiche Übergänge aktivieren",
+        SettingsKey::CameraMotionAdvanced => "Erweitert",
+        SettingsKey::MotionCoastTau => "Auslaufzeit",
+        SettingsKey::MotionZoomTau => "Zoom-Dämpfung",
+        SettingsKey::MotionVelocityEma => "Glättung",
+        SettingsKey::MotionMinSpeed => "Stoppschwelle",
+        SettingsKey::MotionMaxSpeed => "Max. Schwung",
+        SettingsKey::MotionReleasePause => "Loslass-Pause",
+        SettingsKey::MotionTweenDuration => "Übergangszeit",
     })
 }

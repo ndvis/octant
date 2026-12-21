@@ -249,5 +249,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "Зафарбувати кожну мітку повністю",
         SettingsKey::LabelsOutline => "Контур",
         SettingsKey::LabelsOutlineHover => "Малювати лише межі між мітками",
+        SettingsKey::SmoothCamera => "Плавний рух",
+        SettingsKey::SmoothCameraHover => "Увімкнути інерцію, плавний зум і анімацію переходів",
+        SettingsKey::CameraMotionAdvanced => "Додатково",
+        SettingsKey::MotionCoastTau => "Затухання інерції",
+        SettingsKey::MotionZoomTau => "Демпфування зуму",
+        SettingsKey::MotionVelocityEma => "Згладжування швидкості",
+        SettingsKey::MotionMinSpeed => "Поріг зупинки",
+        SettingsKey::MotionMaxSpeed => "Макс. швидкість",
+        SettingsKey::MotionReleasePause => "Пауза відпускання",
+        SettingsKey::MotionTweenDuration => "Час переходу",
     })
 }

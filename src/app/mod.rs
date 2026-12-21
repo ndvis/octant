@@ -75,6 +75,7 @@ pub(crate) mod window_title;
 pub use layers::VariableSelection;
 #[allow(unused_imports)] // used by tests and the library, not the binary
 pub(crate) use pipeline::needs_pyramid;
+pub use state::camera_motion::CameraMotionParams;
 pub use state::dimension_defaults;
 pub use state::line_profile::LineLayout;
 pub use state::line_series::{LineColoring, series_line_at, series_t};

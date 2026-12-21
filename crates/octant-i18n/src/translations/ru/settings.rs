@@ -249,5 +249,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "Закрасить каждую метку целиком",
         SettingsKey::LabelsOutline => "Контур",
         SettingsKey::LabelsOutlineHover => "Рисовать только границы между метками",
+        SettingsKey::SmoothCamera => "Плавное движение",
+        SettingsKey::SmoothCameraHover => "Включить инерцию, плавный зум и анимацию переходов",
+        SettingsKey::CameraMotionAdvanced => "Дополнительно",
+        SettingsKey::MotionCoastTau => "Затухание инерции",
+        SettingsKey::MotionZoomTau => "Демпфирование зума",
+        SettingsKey::MotionVelocityEma => "Сглаживание скорости",
+        SettingsKey::MotionMinSpeed => "Порог остановки",
+        SettingsKey::MotionMaxSpeed => "Макс. скорость",
+        SettingsKey::MotionReleasePause => "Пауза отпускания",
+        SettingsKey::MotionTweenDuration => "Время перехода",
     })
 }

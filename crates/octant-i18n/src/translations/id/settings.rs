@@ -242,5 +242,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "Warnai setiap label secara penuh",
         SettingsKey::LabelsOutline => "Garis tepi",
         SettingsKey::LabelsOutlineHover => "Gambar hanya batas antar label",
+        SettingsKey::SmoothCamera => "Gerakan halus",
+        SettingsKey::SmoothCameraHover => "Aktifkan inersia lepas, zoom teredam, dan transisi halus",
+        SettingsKey::CameraMotionAdvanced => "Lanjutan",
+        SettingsKey::MotionCoastTau => "Redaman inersia",
+        SettingsKey::MotionZoomTau => "Redaman zoom",
+        SettingsKey::MotionVelocityEma => "Penghalusan kecepatan",
+        SettingsKey::MotionMinSpeed => "Batas berhenti",
+        SettingsKey::MotionMaxSpeed => "Kecepatan maks",
+        SettingsKey::MotionReleasePause => "Jeda lepas",
+        SettingsKey::MotionTweenDuration => "Durasi transisi",
     })
 }

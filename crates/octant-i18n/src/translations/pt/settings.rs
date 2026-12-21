@@ -257,5 +257,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "Colorir cada rótulo por inteiro",
         SettingsKey::LabelsOutline => "Contorno",
         SettingsKey::LabelsOutlineHover => "Desenhar só as bordas entre rótulos",
+        SettingsKey::SmoothCamera => "Movimento suave",
+        SettingsKey::SmoothCameraHover => "Ativar inércia ao soltar, zoom amortecido e transições suaves",
+        SettingsKey::CameraMotionAdvanced => "Avançado",
+        SettingsKey::MotionCoastTau => "Decaimento inércia",
+        SettingsKey::MotionZoomTau => "Amortecimento zoom",
+        SettingsKey::MotionVelocityEma => "Suavização velocidade",
+        SettingsKey::MotionMinSpeed => "Limite de parada",
+        SettingsKey::MotionMaxSpeed => "Velocidade máx",
+        SettingsKey::MotionReleasePause => "Pausa ao soltar",
+        SettingsKey::MotionTweenDuration => "Duração transição",
     })
 }

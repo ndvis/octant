@@ -231,5 +231,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "각 레이블 전체에 색 칠하기",
         SettingsKey::LabelsOutline => "윤곽선",
         SettingsKey::LabelsOutlineHover => "레이블 사이 경계만 그리기",
+        SettingsKey::SmoothCamera => "부드러운 움직임",
+        SettingsKey::SmoothCameraHover => "관성 이동, 부드러운 줌, 애니메이션 전환 활성화",
+        SettingsKey::CameraMotionAdvanced => "고급",
+        SettingsKey::MotionCoastTau => "관성 감쇠",
+        SettingsKey::MotionZoomTau => "줌 감쇠",
+        SettingsKey::MotionVelocityEma => "속도 평활화",
+        SettingsKey::MotionMinSpeed => "정지 임계값",
+        SettingsKey::MotionMaxSpeed => "최대 속도",
+        SettingsKey::MotionReleasePause => "해제 지연",
+        SettingsKey::MotionTweenDuration => "전환 시간",
     })
 }

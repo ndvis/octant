@@ -263,5 +263,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "Remplir chaque étiquette en entier",
         SettingsKey::LabelsOutline => "Contour",
         SettingsKey::LabelsOutlineHover => "Dessiner seulement les bords entre étiquettes",
+        SettingsKey::SmoothCamera => "Mouvement fluide",
+        SettingsKey::SmoothCameraHover => "Activer l'inertie, le zoom amorti et les transitions fluides",
+        SettingsKey::CameraMotionAdvanced => "Avancé",
+        SettingsKey::MotionCoastTau => "Décroissance inertie",
+        SettingsKey::MotionZoomTau => "Amortissement zoom",
+        SettingsKey::MotionVelocityEma => "Lissage vitesse",
+        SettingsKey::MotionMinSpeed => "Seuil d'arrêt",
+        SettingsKey::MotionMaxSpeed => "Vitesse max",
+        SettingsKey::MotionReleasePause => "Pause au relâchement",
+        SettingsKey::MotionTweenDuration => "Durée transition",
     })
 }

@@ -237,5 +237,15 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::LabelsFillHover => "Color every label whole",
         SettingsKey::LabelsOutline => "Outline",
         SettingsKey::LabelsOutlineHover => "Draw only the boundaries between labels",
+        SettingsKey::SmoothCamera => "Smooth motion",
+        SettingsKey::SmoothCameraHover => "Enable release inertia, damped wheel zoom, and eased view transitions",
+        SettingsKey::CameraMotionAdvanced => "Advanced",
+        SettingsKey::MotionCoastTau => "Inertia decay",
+        SettingsKey::MotionZoomTau => "Zoom damping",
+        SettingsKey::MotionVelocityEma => "Velocity smoothing",
+        SettingsKey::MotionMinSpeed => "Stop threshold",
+        SettingsKey::MotionMaxSpeed => "Max flick speed",
+        SettingsKey::MotionReleasePause => "Release pause",
+        SettingsKey::MotionTweenDuration => "Transition time",
     }
 }

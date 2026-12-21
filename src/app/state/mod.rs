@@ -3,6 +3,10 @@
 pub mod active_dataset;
 pub mod alpha_state;
 pub mod app_state;
+pub mod camera_motion;
+#[cfg(test)]
+mod camera_motion_tests;
+mod camera_tween;
 pub mod colormap_state;
 pub mod data_context;
 pub mod dataset_activation;

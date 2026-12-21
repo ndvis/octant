@@ -245,5 +245,15 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::LabelsFillHover => "Fargelegg hver etikett helt",
         SettingsKey::LabelsOutline => "Kontur",
         SettingsKey::LabelsOutlineHover => "Tegn bare grensene mellom etiketter",
+        SettingsKey::SmoothCamera => "Myk bevegelse",
+        SettingsKey::SmoothCameraHover => "Aktiver treghet, dempet zoom og myke overganger",
+        SettingsKey::CameraMotionAdvanced => "Avansert",
+        SettingsKey::MotionCoastTau => "Treghetsdemping",
+        SettingsKey::MotionZoomTau => "Zoomdemping",
+        SettingsKey::MotionVelocityEma => "Hastighetsutjevning",
+        SettingsKey::MotionMinSpeed => "Stoppterskel",
+        SettingsKey::MotionMaxSpeed => "Maks hastighet",
+        SettingsKey::MotionReleasePause => "Slipp-pause",
+        SettingsKey::MotionTweenDuration => "Overgangstid",
     })
 }
