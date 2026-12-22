@@ -22,12 +22,12 @@ fn variables_on_disk(bytes: &[u8], name: &str) -> Vec<String> {
 #[test]
 fn local_grib_files_open_through_the_grib_reader() {
     let names = variables_on_disk(RRFS_PEVAP, "plain.grib2");
-    assert!(names.contains(&"missing".to_owned()), "{names:?}");
+    assert_eq!(names, ["PEVAP", "y", "x", "crs"]);
     // GRIB from bulletin feeds starts with a WMO header.
     let mut bulletin = b"\x01\r\r\n123\r\r\nYTXZ98 KWBC 010000\r\r\n".to_vec();
     bulletin.extend(RRFS_PEVAP);
     let names = variables_on_disk(&bulletin, "bulletin.grib2");
-    assert!(names.contains(&"missing".to_owned()), "{names:?}");
+    assert_eq!(names, ["PEVAP", "y", "x", "crs"]);
     assert!(
         !is_grib(b"CDF\x01 dimension GRIB_level"),
         "a NetCDF header naming GRIB"
