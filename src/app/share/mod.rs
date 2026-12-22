@@ -26,6 +26,7 @@ use super::actions::{AppAction, DimRole};
 use super::reprojection::DisplayProjection;
 
 mod build;
+mod camera_value;
 pub(crate) use build::pair;
 #[cfg(test)]
 mod camera_tests;

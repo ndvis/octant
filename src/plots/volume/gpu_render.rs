@@ -43,6 +43,7 @@ pub(super) fn camera(rotation_y: f32, target: [f32; 3]) -> CameraUniform {
         distance: 2.5,
         target,
         aspect: 1.0,
+        ..OrbitCamera::default()
     }
     .uniform()
 }

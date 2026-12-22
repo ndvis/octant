@@ -19,7 +19,7 @@ pub fn mesh_hit_key(app: &OctantApp, rect: Rect, hover_pos: Pos2) -> Option<u64>
     if !matches!(plot_type, PlotType::Sphere | PlotType::Surface) {
         return None;
     }
-    let (mesh, base) = (&app.view.plot_configs.mesh, &app.layers.base);
+    let (mesh, base, nav) = (&app.view.plot_configs.mesh, &app.layers.base, &app.view.nav);
     let floats = [
         hover_pos.x,
         hover_pos.y,
@@ -27,12 +27,14 @@ pub fn mesh_hit_key(app: &OctantApp, rect: Rect, hover_pos: Pos2) -> Option<u64>
         rect.min.y,
         rect.max.x,
         rect.max.y,
-        app.view.nav.sphere_rotation_x,
-        app.view.nav.sphere_rotation_y,
-        app.view.nav.sphere_zoom,
-        app.view.nav.orbit_target[0],
-        app.view.nav.orbit_target[1],
-        app.view.nav.orbit_target[2],
+        nav.sphere_rotation_x,
+        nav.sphere_rotation_y,
+        nav.sphere_tilt,
+        nav.sphere_heading,
+        nav.sphere_zoom,
+        nav.orbit_target[0],
+        nav.orbit_target[1],
+        nav.orbit_target[2],
         mesh.surface_displacement,
         mesh.sphere_displacement,
         base.color.range_min,

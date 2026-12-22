@@ -224,13 +224,17 @@ pub enum AppAction {
         y_to: String,
     },
     /// Turns the 3D camera to `pitch` and `yaw` (degrees) at `distance`
-    /// from what it looks at, `target` (the center without one).
+    /// from what it looks at, `target` (the center without one); the globe
+    /// also to `globe`, its tilt and heading (degrees, level and north-up
+    /// without one).
     SetCamera {
         pitch: f32,
         yaw: f32,
         distance: f32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         target: Option<[f32; 3]>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        globe: Option<[f32; 2]>,
     },
 }
 

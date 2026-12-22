@@ -218,5 +218,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::MotionMaxSpeed => "最大速度",
         SettingsKey::MotionReleasePause => "释放停顿",
         SettingsKey::MotionTweenDuration => "过渡时长",
+        SettingsKey::SphereTilt => "倾斜",
+        SettingsKey::SphereTiltHover => "将球体相机向地平线倾斜 (0° = 垂直向下)",
+        SettingsKey::SphereHeading => "方位",
+        SettingsKey::SphereHeadingHover => "旋转球体方位 (-180° 至 180°，0° = 正北朝上)",
     })
 }

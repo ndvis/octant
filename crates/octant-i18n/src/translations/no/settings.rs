@@ -255,5 +255,11 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::MotionMaxSpeed => "Maks hastighet",
         SettingsKey::MotionReleasePause => "Slipp-pause",
         SettingsKey::MotionTweenDuration => "Overgangstid",
+        SettingsKey::SphereTilt => "Helning",
+        SettingsKey::SphereTiltHover => "Vipp globuskameraet mot horisonten (0° = rett ned)",
+        SettingsKey::SphereHeading => "Retning",
+        SettingsKey::SphereHeadingHover => {
+            "Roter globusens retning (-180° til 180°, 0° = nord opp)"
+        }
     })
 }

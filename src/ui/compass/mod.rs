@@ -44,9 +44,10 @@ pub(super) struct CompassFrame {
     pub turning: bool,
 }
 
-/// Computes the compass state for `plot_type` and `rotation_y` (orbit yaw).
+/// Computes the compass state for `plot_type` and `rotation_y` (orbit yaw for
+/// rotating ground plots, or `sphere_heading` for `PlotType::Sphere`).
 pub fn compass_state(plot_type: PlotType, rotation_y: f32) -> CompassState {
-    let interactive = plot_type.has_rotating_ground();
+    let interactive = compass_is_interactive(plot_type);
     let north_angle = if interactive { -rotation_y } else { 0.0 };
     CompassState {
         north_angle,
@@ -96,6 +97,10 @@ pub fn shown_dial(app: &OctantApp, canvas_rect: egui::Rect) -> Option<egui::Rect
 
 fn compass_visible(app: &OctantApp, plot_type: PlotType) -> bool {
     app.ui.layout.compass_shown(plot_type) && is_georeferenced_plot(app, plot_type)
+}
+
+fn compass_is_interactive(plot_type: PlotType) -> bool {
+    plot_type.has_rotating_ground() || plot_type == PlotType::Sphere
 }
 
 /// Pointer position only when the canvas or compass layer is topmost under it
@@ -168,7 +173,7 @@ pub fn interact(
     if !active_press {
         return false;
     }
-    in_buttons(pos, box_rect) || (plot_type.has_rotating_ground() && in_dial(pos, dial))
+    in_buttons(pos, box_rect) || (compass_is_interactive(plot_type) && in_dial(pos, dial))
 }
 
 /// Draws the compass rose (and its interactive dial / hover controls when not exporting).
@@ -195,11 +200,17 @@ pub fn draw_compass(
     let hovered_controls = pos.is_some_and(|p| box_rect.contains(p));
     let hovered_dial =
         hovered_controls && in_dial(pos, dial) && !in_buttons(pos, box_rect) && !dragging;
+    let angle = if plot_type == PlotType::Sphere {
+        app.view.nav.sphere_heading
+    } else {
+        app.view.nav.sphere_rotation_y
+    };
+    let state = compass_state(plot_type, angle);
     let frame = CompassFrame {
         dial,
         box_rect,
         plot_type,
-        state: compass_state(plot_type, app.view.nav.sphere_rotation_y),
+        state,
         hovered_controls,
         hovered_dial,
         dragging,

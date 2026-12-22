@@ -259,5 +259,11 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::MotionMaxSpeed => "Макс. швидкість",
         SettingsKey::MotionReleasePause => "Пауза відпускання",
         SettingsKey::MotionTweenDuration => "Час переходу",
+        SettingsKey::SphereTilt => "Нахил",
+        SettingsKey::SphereTiltHover => "Нахилити камеру глобуса до горизонту (0° = вертикально вниз)",
+        SettingsKey::SphereHeading => "Курс",
+        SettingsKey::SphereHeadingHover => {
+            "Повернути курс глобуса (-180° до 180°, 0° = північ угорі)"
+        }
     })
 }

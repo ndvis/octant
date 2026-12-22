@@ -6,7 +6,9 @@
 use super::{Done, Failure, Outcome};
 use crate::app::OctantApp;
 use crate::plots::PlotType;
-use crate::plots::camera::{MAX_DISTANCE, PITCH_LIMIT, TARGET_LIMIT, min_distance};
+use crate::plots::camera::{
+    MAX_DISTANCE, MAX_SPHERE_TILT, PITCH_LIMIT, TARGET_LIMIT, min_distance,
+};
 
 impl OctantApp {
     pub(super) fn set_camera(
@@ -15,9 +17,11 @@ impl OctantApp {
         yaw: f32,
         distance: f32,
         target: Option<[f32; 3]>,
+        globe: Option<[f32; 2]>,
     ) -> Outcome {
         let target = target.unwrap_or_default();
-        if ![pitch, yaw, distance]
+        let [tilt, heading] = globe.unwrap_or_default();
+        if ![pitch, yaw, distance, tilt, heading]
             .iter()
             .chain(&target)
             .all(|v| v.is_finite())
@@ -26,6 +30,8 @@ impl OctantApp {
         }
         let nav = &mut self.view.nav;
         nav.motion.cancel();
+        nav.sphere_tilt = tilt.to_radians().clamp(0.0, MAX_SPHERE_TILT);
+        nav.sphere_heading = heading.rem_euclid(360.0).to_radians();
         nav.sphere_rotation_x = pitch.to_radians().clamp(-PITCH_LIMIT, PITCH_LIMIT);
         // Wrapped: a huge yaw would leave too few f32 steps for dragging.
         nav.sphere_rotation_y = yaw.rem_euclid(360.0).to_radians();

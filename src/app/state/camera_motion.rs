@@ -193,7 +193,13 @@ impl NavigationState {
         let delta = self.motion.velocity * dt;
         let controller = controller_for(plot_type);
         match self.motion.drag_kind {
-            DragKind::Orbit => controller.handle_drag(self, delta),
+            // The globe coasts as its grab turned it, so releasing keeps the speed.
+            DragKind::Orbit => {
+                let c = canvas_rect.center();
+                if !controller.handle_sphere_grab(self, c, c + delta, canvas_rect) {
+                    controller.handle_drag(self, delta);
+                }
+            }
             DragKind::Pan => controller.handle_pan(self, delta, canvas_rect),
         }
         let tau = self.motion.params.coast_tau.max(1e-3);

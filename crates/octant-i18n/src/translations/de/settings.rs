@@ -261,5 +261,11 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::MotionMaxSpeed => "Max. Schwung",
         SettingsKey::MotionReleasePause => "Loslass-Pause",
         SettingsKey::MotionTweenDuration => "Übergangszeit",
+        SettingsKey::SphereTilt => "Neigung",
+        SettingsKey::SphereTiltHover => "Globuskamera zum Horizont neigen (0° = senkrecht von oben)",
+        SettingsKey::SphereHeading => "Richtung",
+        SettingsKey::SphereHeadingHover => {
+            "Globus um die Oberflächennormale drehen (-180° bis 180°, 0° = Norden oben)"
+        }
     })
 }

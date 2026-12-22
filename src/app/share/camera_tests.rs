@@ -1,4 +1,5 @@
-//! A 3D plot's camera through a link (`camera=pitch,yaw,distance[,tx,ty,tz]`):
+//! A 3D plot's camera through a link (`camera=pitch,yaw,distance[,tx,ty,tz]`,
+//! the globe's `[,tilt,heading]`):
 //! written for every 3D plot, the default view too, replayed as
 //! `SetCamera`, clamped as the orbit controller clamps.
 
@@ -36,6 +37,7 @@ fn camera(pitch: f32, yaw: f32, distance: f32, target: Option<[f32; 3]>) -> AppA
         yaw,
         distance,
         target,
+        globe: None,
     }
 }
 
@@ -56,7 +58,22 @@ fn camera_reads_into_set_camera_after_the_view() {
     assert_eq!(read("14.3,-30,2.6"), Some(camera(14.3, -30.0, 2.6, None)));
     let with_target = Some(camera(20.0, 45.0, 1.8, Some([0.1, 0.0, -0.2])));
     assert_eq!(read("20,45,1.8,0.1,0,-0.2"), with_target);
-    for bad in ["14,30", "14,30,2,1", "a,b,c", "nan,0,2", "0,inf,2"] {
+    let globe = AppAction::SetCamera {
+        pitch: 10.0,
+        yaw: 20.0,
+        distance: 1.5,
+        target: None,
+        globe: Some([30.0, -45.0]),
+    };
+    assert_eq!(read("10,20,1.5,30,-45"), Some(globe));
+    for bad in [
+        "14,30",
+        "14,30,2,1",
+        "a,b,c",
+        "nan,0,2",
+        "0,inf,2",
+        "1,2,3,4,5,6,7",
+    ] {
         assert_eq!(read(bad), None, "{bad}");
     }
 }
@@ -113,11 +130,22 @@ fn a_3d_plot_s_camera_is_written_even_at_the_default_view() {
         "{link}"
     );
 
-    // The sphere looks at its center: no target.
+    // The sphere looks at its center: no target; its tilt and heading
+    // (within ±180 degrees) when either is set.
     let mut sphere = plotted_as(PlotType::Sphere);
     sphere.view.nav.orbit_target = [0.3, 0.0, 0.0];
     sphere.view.nav.sphere_zoom = 1.8;
     assert_eq!(value(&link_of(&mut sphere), "camera"), Some("14.3,0,1.8"));
+    sphere.view.nav.sphere_tilt = 0.6;
+    sphere.view.nav.sphere_heading = 5.0;
+    let link = link_of(&mut sphere);
+    assert_eq!(
+        value(&link, "camera"),
+        Some("14.3,0,1.8,34.4,-73.5"),
+        "{link}"
+    );
+    sphere.view.nav.sphere_tilt = 0.0;
+    sphere.view.nav.sphere_heading = 0.0;
     // Close to the globe the distance keeps its third decimal.
     sphere.view.nav.sphere_zoom = 1.004;
     assert_eq!(value(&link_of(&mut sphere), "camera"), Some("14.3,0,1.004"));
@@ -150,4 +178,28 @@ fn a_3d_plot_s_link_turns_the_receiver_s_camera_the_same() {
     let turn = |yaw: f32| yaw.rem_euclid(std::f32::consts::TAU);
     assert!((turn(a.sphere_rotation_y) - turn(b.sphere_rotation_y)).abs() < 0.001);
     assert!((a.sphere_zoom - b.sphere_zoom).abs() < 0.01);
+}
+
+#[test]
+fn a_tilted_globe_s_link_tilts_and_turns_the_receiver_s_globe() {
+    let mut sender = plotted_as(PlotType::Sphere);
+    sender.view.nav.sphere_tilt = 0.6;
+    sender.view.nav.sphere_heading = 5.0;
+    let link = link_of(&mut sender);
+
+    let mut receiver = plotted_as(PlotType::Sphere);
+    let actions = parse_share(&link).unwrap_or_default();
+    let set = actions
+        .iter()
+        .find(|a| matches!(a, AppAction::SetCamera { .. }));
+    let done = receiver.dispatch(set.cloned().unwrap_or(AppAction::ResetView));
+    assert!(done.is_ok(), "{done:?}");
+    assert_eq!(link_of(&mut receiver), link);
+    let nav = &receiver.view.nav;
+    assert!((nav.sphere_tilt - 0.6).abs() < 0.001, "{}", nav.sphere_tilt);
+    assert!(
+        (nav.sphere_heading - 5.0).abs() < 0.001,
+        "{}",
+        nav.sphere_heading
+    );
 }

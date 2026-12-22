@@ -111,13 +111,16 @@ fn bearing_and_north_angle_match_orbit_camera_yaw() {
 }
 
 #[test]
-fn heatmap_and_sphere_keep_north_up_and_non_interactive() {
-    for plot in [PlotType::Heatmap, PlotType::Sphere] {
-        let s = compass_state(plot, 1.23);
-        assert_eq!(s.north_angle, 0.0);
-        assert_eq!(s.bearing_deg, 0);
-        assert!(!s.interactive);
-    }
+fn heatmap_keeps_north_up_and_non_interactive_while_sphere_is_interactive() {
+    let h = compass_state(PlotType::Heatmap, 1.23);
+    assert_eq!(h.north_angle, 0.0);
+    assert_eq!(h.bearing_deg, 0);
+    assert!(!h.interactive);
+
+    let s = compass_state(PlotType::Sphere, FRAC_PI_2);
+    assert_eq!(s.bearing_deg, 90);
+    assert!((s.north_angle + FRAC_PI_2).abs() < 1e-6);
+    assert!(s.interactive);
 }
 
 #[test]
@@ -163,4 +166,163 @@ fn pointer_angle_and_wrap_pi_track_clockwise_wheel_drag() {
     // Crossing the ±π seam wraps to the shortest signed delta.
     let seam = super::controls::wrap_pi((PI - 0.1) - (-PI + 0.1));
     assert!((seam + 0.2).abs() < 1e-5);
+}
+
+#[test]
+fn clicking_sphere_compass_resets_heading_and_preserves_tilt() {
+    let ctx = egui::Context::default();
+    let canvas = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(400.0, 300.0));
+    let dial = super::dial_rect(canvas, None).expect("default dial");
+    let center = dial.center();
+
+    let mut app = crate::app::OctantApp::default();
+    let meta = crate::data::metadata::DatasetMetadata {
+        variables: vec![variable(&["lat", "lon"], Some(CrsRef::Geographic))],
+        ..Default::default()
+    };
+    let dims = vec![
+        crate::app::DimConfig {
+            spatial: crate::app::SpatialRole::Y,
+            ..Default::default()
+        },
+        crate::app::DimConfig {
+            spatial: crate::app::SpatialRole::X,
+            ..Default::default()
+        },
+    ];
+    app.selected.metadata = Some(meta.clone());
+    app.selected.plot_type = PlotType::Sphere;
+    app.selected.dim_config = dims.clone();
+    app.layers.base.selection_mut().metadata = Some(meta);
+    app.layers.base.selection_mut().plot_type = PlotType::Sphere;
+    app.layers.base.selection_mut().dim_config = dims;
+    *app.ui.layout.compass_shown_mut(PlotType::Sphere) = true;
+    assert!(
+        super::compass_visible(&app, PlotType::Sphere),
+        "test fixture must have a visible sphere compass"
+    );
+
+    app.view.nav.sphere_rotation_x = 0.4;
+    app.view.nav.sphere_rotation_y = 1.2;
+    app.view.nav.sphere_heading = 5.4; // wraps via TAU toward 0
+    app.view.nav.sphere_tilt = 0.7;
+
+    let run_frame = |app: &mut crate::app::OctantApp, events: Vec<egui::Event>| {
+        let input = egui::RawInput {
+            screen_rect: Some(canvas),
+            events,
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            // Render the Sphere Heading/Tilt sliders before the canvas (as
+            // show_chrome does when Settings is open) to guard against
+            // SliderClamping::Always cancelling active tweens on rounding.
+            egui::Panel::left("test_settings").show(ui, |ui| {
+                crate::ui::settings::sphere_tilt_row(app, ui);
+            });
+            egui::CentralPanel::default().show(ui, |ui| {
+                let canvas_resp =
+                    ui.interact(canvas, egui::Id::unique("test_canvas"), egui::Sense::drag());
+                if !super::interact(app, ui, &canvas_resp, canvas, PlotType::Sphere) {
+                    crate::app::canvas::handle_canvas_interactions(
+                        app,
+                        ui,
+                        &canvas_resp,
+                        canvas,
+                        PlotType::Sphere,
+                    );
+                } else {
+                    app.view.nav.motion.cancel();
+                }
+                super::draw_compass(app, ui, &canvas_resp, canvas, PlotType::Sphere);
+            });
+        });
+        out.textures_delta.clear();
+        out
+    };
+
+    // Two warm-up frames so egui's Area finishes its initial sizing pass.
+    let _ = run_frame(&mut app, vec![egui::Event::PointerMoved(center)]);
+    let _ = run_frame(&mut app, vec![egui::Event::PointerMoved(center)]);
+    // Drag the compass dial from top to right to rotate sphere_heading.
+    let top = egui::pos2(center.x, center.y - 12.0);
+    let right = egui::pos2(center.x + 12.0, center.y);
+    app.view.nav.sphere_heading = 0.0;
+    let _ = run_frame(
+        &mut app,
+        vec![
+            egui::Event::PointerMoved(top),
+            egui::Event::PointerButton {
+                pos: top,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+    );
+    let _ = run_frame(&mut app, vec![egui::Event::PointerMoved(right)]);
+    let _ = run_frame(
+        &mut app,
+        vec![
+            egui::Event::PointerMoved(right),
+            egui::Event::PointerButton {
+                pos: right,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+    );
+    assert!(
+        app.view.nav.sphere_heading.abs() > 0.1,
+        "dragging sphere compass should change sphere_heading"
+    );
+
+    // Now click the dial -> resets heading to 0 while preserving tilt.
+    let _ = run_frame(
+        &mut app,
+        vec![
+            egui::Event::PointerMoved(center),
+            egui::Event::PointerButton {
+                pos: center,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+    );
+    // Primary release on dial -> click fires tween and requests repaint.
+    let out = run_frame(
+        &mut app,
+        vec![
+            egui::Event::PointerMoved(center),
+            egui::Event::PointerButton {
+                pos: center,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+    );
+
+    assert!(
+        app.view.nav.motion.is_active(),
+        "clicking sphere compass should start a north-alignment tween"
+    );
+    assert_eq!(
+        out.viewport_output[&egui::ViewportId::ROOT].repaint_delay,
+        std::time::Duration::ZERO,
+        "clicking sphere compass must request an immediate repaint to advance the tween"
+    );
+
+    // Advance subsequent frames (with pointer still resting on the compass)
+    // to verify compass::interact does not cancel the running tween.
+    for _ in 0..40 {
+        let _ = run_frame(&mut app, vec![]);
+    }
+    assert_eq!(app.view.nav.sphere_heading, 0.0);
+    // Horizon tilt and lon/lat center stay preserved.
+    assert!((app.view.nav.sphere_tilt - 0.7).abs() < 1e-5);
+    assert!((app.view.nav.sphere_rotation_x - 0.4).abs() < 1e-5);
+    assert!((app.view.nav.sphere_rotation_y - 1.2).abs() < 1e-5);
 }

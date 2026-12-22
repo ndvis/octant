@@ -27,6 +27,8 @@ struct PlanarPose {
 struct Pose3D {
     rx: f32,
     ry: f32,
+    tilt: f32,
+    heading: f32,
     zoom: f32,
     target: [f32; 3],
 }
@@ -66,6 +68,8 @@ impl NavigationState {
             rx: self.sphere_rotation_x,
             // Wrapped: a reset leaves yaw near 0, keeping f32 steps for dragging.
             ry: self.sphere_rotation_y.rem_euclid(TAU),
+            tilt: self.sphere_tilt,
+            heading: self.sphere_heading,
             zoom: self.sphere_zoom,
             target: self.orbit_target,
         }
@@ -106,9 +110,10 @@ impl NavigationState {
                 let from = self.pose_3d();
                 let to = home.pose_3d();
                 let ry = shortest_angle_target(from.ry, to.ry);
+                let heading = shortest_angle_target(from.heading, to.heading);
                 TweenKind::Camera3D {
                     from,
-                    to: Pose3D { ry, ..to },
+                    to: Pose3D { ry, heading, ..to },
                 }
             }
             PlotController::Heatmap | PlotController::Line => {
@@ -133,6 +138,22 @@ impl NavigationState {
         self.set_tween(TweenKind::Camera3D { from, to });
     }
 
+    /// Smoothly aligns (or snaps, when smooth motion is off) a rotated 3D globe's
+    /// heading back to North-up without changing its horizon tilt or viewed lon/lat.
+    pub fn start_sphere_north_tween(&mut self) {
+        if !self.motion.params.enabled {
+            self.motion.cancel();
+            self.sphere_heading = 0.0;
+            return;
+        }
+        let from = self.pose_3d();
+        let to = Pose3D {
+            heading: shortest_angle_target(from.heading, 0.0),
+            ..from
+        };
+        self.set_tween(TweenKind::Camera3D { from, to });
+    }
+
     /// Smoothly eases (or snaps, when smooth motion is off) a 3D camera to a
     /// standard viewpoint preset.
     pub fn start_preset_tween(&mut self, preset: CameraPreset) {
@@ -147,12 +168,16 @@ impl NavigationState {
             self.motion.cancel();
             self.sphere_rotation_x = rx;
             self.sphere_rotation_y = ry;
+            self.sphere_tilt = 0.0;
+            self.sphere_heading = 0.0;
             return;
         }
         let from = self.pose_3d();
         let to = Pose3D {
             rx,
             ry: shortest_angle_target(from.ry, ry),
+            tilt: 0.0,
+            heading: shortest_angle_target(from.heading, 0.0),
             ..from
         };
         self.set_tween(TweenKind::Camera3D { from, to });
@@ -173,6 +198,13 @@ fn apply_tween(nav: &mut NavigationState, kind: TweenKind, t: f32) {
         TweenKind::Camera3D { from, to } => {
             nav.sphere_rotation_x = from.rx + (to.rx - from.rx) * t;
             nav.sphere_rotation_y = from.ry + (to.ry - from.ry) * t;
+            nav.sphere_tilt = from.tilt + (to.tilt - from.tilt) * t;
+            let wrapped = (from.heading + (to.heading - from.heading) * t).rem_euclid(TAU);
+            nav.sphere_heading = if t >= 1.0 && (wrapped < 1e-4 || (TAU - wrapped) < 1e-4) {
+                0.0
+            } else {
+                wrapped
+            };
             nav.sphere_zoom = from.zoom + (to.zoom - from.zoom) * t;
             for i in 0..3 {
                 nav.orbit_target[i] = from.target[i] + (to.target[i] - from.target[i]) * t;

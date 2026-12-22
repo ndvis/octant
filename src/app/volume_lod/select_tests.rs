@@ -89,6 +89,7 @@ fn a_close_up_refines_its_corner_only() {
         distance: 0.05,
         target: [0.45, 0.45, 0.5],
         aspect: 1.0,
+        ..OrbitCamera::default()
     };
     let keys = wanted(&camera, 1000, 1000);
     assert_eq!(keys[0], ROOT);

@@ -53,7 +53,8 @@ impl OctantApp {
                 yaw,
                 distance,
                 target,
-            } => self.set_camera(pitch, yaw, distance, target),
+                globe,
+            } => self.set_camera(pitch, yaw, distance, target, globe),
             AppAction::ResetView => {
                 let plot_type = self.effective_canvas_plot_type();
                 crate::app::controllers::controller_for(plot_type).reset_view(&mut self.view.nav);

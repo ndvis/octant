@@ -267,5 +267,11 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::MotionMaxSpeed => "Velocidade máx",
         SettingsKey::MotionReleasePause => "Pausa ao soltar",
         SettingsKey::MotionTweenDuration => "Duração transição",
+        SettingsKey::SphereTilt => "Inclinação",
+        SettingsKey::SphereTiltHover => "Inclinar a câmera do globo em direção ao horizonte (0° = vertical)",
+        SettingsKey::SphereHeading => "Rumo",
+        SettingsKey::SphereHeadingHover => {
+            "Girar o rumo do globo (-180° a 180°, 0° = norte para cima)"
+        }
     })
 }

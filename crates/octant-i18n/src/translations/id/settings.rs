@@ -252,5 +252,11 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::MotionMaxSpeed => "Kecepatan maks",
         SettingsKey::MotionReleasePause => "Jeda lepas",
         SettingsKey::MotionTweenDuration => "Durasi transisi",
+        SettingsKey::SphereTilt => "Kemiringan",
+        SettingsKey::SphereTiltHover => "Miringkan kamera bola dunia ke arah cakrawala (0° = tegak lurus)",
+        SettingsKey::SphereHeading => "Arah",
+        SettingsKey::SphereHeadingHover => {
+            "Putar arah bola dunia (-180° hingga 180°, 0° = utara di atas)"
+        }
     })
 }

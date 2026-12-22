@@ -61,6 +61,22 @@ fn two_fingers_pan_the_line_plot() {
 }
 
 #[test]
+fn twisting_two_fingers_turns_the_globe_with_them() {
+    let mut app = OctantApp::default();
+    let mut h = Harness::new(CANVAS);
+    // Clockwise on screen: the picture turns clockwise, the heading down
+    // from north-up (just under a full turn).
+    h.twist(
+        CANVAS.center(),
+        100.0,
+        0.6,
+        &mut run(&mut app, PlotType::Sphere),
+    );
+    let turned = std::f32::consts::TAU - app.view.nav.sphere_heading;
+    assert!((0.4..=0.6).contains(&turned), "turned {turned}");
+}
+
+#[test]
 fn pinch_zooms_3d_plots_without_turning_them() {
     for plot_type in [
         PlotType::Surface,
@@ -93,12 +109,12 @@ fn two_fingers_pan_3d_plots() {
         );
         assert_eq!(nav.sphere_rotation_y, 0.0, "{plot_type:?}");
     }
-    // The sphere keeps its center and turns under the fingers instead.
+    // The sphere keeps its center and turns its local heading/tilt instead.
     let nav = pinch(PlotType::Sphere, (200.0, 200.0), vec2(80.0, 0.0))
         .view
         .nav;
     assert_eq!(nav.orbit_target, [0.0; 3]);
-    assert!(nav.sphere_rotation_y > 0.0);
+    assert!(nav.sphere_heading > 0.0);
 }
 
 #[test]

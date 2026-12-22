@@ -3,16 +3,18 @@
 
 use crate::app::actions::AppAction;
 
-/// `camera=pitch,yaw,distance[,tx,ty,tz]`: angles in degrees, the target
-/// the point looked at; anything else (another count, `nan`) is ignored.
+/// `camera=pitch,yaw,distance[,tx,ty,tz]` or, for the globe,
+/// `pitch,yaw,distance,tilt,heading`: angles in degrees, the target the
+/// point looked at; anything else (another count, `nan`) is ignored.
 pub(super) fn camera_action(text: &str) -> Option<AppAction> {
     let numbers: Vec<f32> = text
         .split(',')
         .map(|n| n.trim().parse().ok().filter(|v: &f32| v.is_finite()))
         .collect::<Option<_>>()?;
-    let (target, [pitch, yaw, distance]) = match numbers[..] {
-        [p, y, d] => (None, [p, y, d]),
-        [p, y, d, x, ty, z] => (Some([x, ty, z]), [p, y, d]),
+    let (target, globe, [pitch, yaw, distance]) = match numbers[..] {
+        [p, y, d] => (None, None, [p, y, d]),
+        [p, y, d, tilt, heading] => (None, Some([tilt, heading]), [p, y, d]),
+        [p, y, d, x, ty, z] => (Some([x, ty, z]), None, [p, y, d]),
         _ => return None,
     };
     Some(AppAction::SetCamera {
@@ -20,6 +22,7 @@ pub(super) fn camera_action(text: &str) -> Option<AppAction> {
         yaw,
         distance,
         target,
+        globe,
     })
 }
 

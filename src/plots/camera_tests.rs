@@ -10,6 +10,7 @@ fn camera(target: [f32; 3]) -> OrbitCamera {
         distance: 1.8,
         target,
         aspect: 1.5,
+        ..OrbitCamera::default()
     }
 }
 
