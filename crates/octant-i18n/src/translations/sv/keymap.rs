@@ -49,5 +49,9 @@ pub fn text(key: KeymapKey) -> Option<&'static str> {
         KeymapKey::TypeCommand => "Skriv ett röstkommando",
         KeymapKey::PlotStaged => "Rita den valda variabeln",
         KeymapKey::GoToColorbar => "Gå till nästa färgskala",
+        KeymapKey::ViewFront => "Framvy (3D)",
+        KeymapKey::ViewSide => "Sidovy (3D)",
+        KeymapKey::ViewTop => "Ovanvy (3D)",
+        KeymapKey::ViewIsometric => "Isometrisk vy (3D)",
     })
 }

@@ -3,9 +3,19 @@
 use crate::app::controllers::{PlotController, controller_for};
 use crate::app::state::NavigationState;
 use crate::plots::PlotType;
+use crate::plots::camera::PITCH_LIMIT;
 use crate::utils::ease_in_out_cubic;
 use egui::Vec2;
-use std::f32::consts::{PI, TAU};
+use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2, FRAC_PI_4, PI, TAU};
+
+/// Standard 3D camera viewpoint presets triggered by smooth `CameraTween`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CameraPreset {
+    Front,
+    Side,
+    Top,
+    Isometric,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct PlanarPose {
@@ -118,6 +128,31 @@ impl NavigationState {
         let from = self.pose_3d();
         let to = Pose3D {
             ry: shortest_angle_target(from.ry, target_yaw),
+            ..from
+        };
+        self.set_tween(TweenKind::Camera3D { from, to });
+    }
+
+    /// Smoothly eases (or snaps, when smooth motion is off) a 3D camera to a
+    /// standard viewpoint preset.
+    pub fn start_preset_tween(&mut self, preset: CameraPreset) {
+        let (rx, ry) = match preset {
+            CameraPreset::Front => (0.0, 0.0),
+            CameraPreset::Side => (0.0, FRAC_PI_2),
+            CameraPreset::Top => (PITCH_LIMIT, 0.0),
+            // True isometric: looking down atan(1/sqrt 2), about 35.26 degrees.
+            CameraPreset::Isometric => (FRAC_1_SQRT_2.atan(), -FRAC_PI_4),
+        };
+        if !self.motion.params.enabled {
+            self.motion.cancel();
+            self.sphere_rotation_x = rx;
+            self.sphere_rotation_y = ry;
+            return;
+        }
+        let from = self.pose_3d();
+        let to = Pose3D {
+            rx,
+            ry: shortest_angle_target(from.ry, ry),
             ..from
         };
         self.set_tween(TweenKind::Camera3D { from, to });

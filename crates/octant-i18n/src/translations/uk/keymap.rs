@@ -47,5 +47,9 @@ pub fn text(key: KeymapKey) -> Option<&'static str> {
         KeymapKey::TypeCommand => "Ввести голосову команду",
         KeymapKey::PlotStaged => "Побудувати вибрану змінну",
         KeymapKey::GoToColorbar => "Перейти до наступної кольорової шкали",
+        KeymapKey::ViewFront => "Вигляд спереду (3D)",
+        KeymapKey::ViewSide => "Вигляд збоку (3D)",
+        KeymapKey::ViewTop => "Вигляд зверху (3D)",
+        KeymapKey::ViewIsometric => "Ізометричний вигляд (3D)",
     })
 }

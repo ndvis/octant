@@ -3,6 +3,7 @@
 //!
 //! All types are zero-allocation `Copy` values stored inside `NavigationState`.
 
+pub use super::camera_tween::CameraPreset;
 use super::camera_tween::CameraTween;
 use crate::app::controllers::controller_for;
 use crate::app::state::NavigationState;

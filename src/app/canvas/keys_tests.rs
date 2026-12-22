@@ -147,3 +147,52 @@ fn keys_stay_with_another_focused_widget() {
     h.key(Key::ArrowRight, NONE, &mut run);
     assert_eq!(app.view.nav.heatmap_pan, Vec2::ZERO);
 }
+
+#[test]
+fn number_keys_start_3d_view_preset_tweens() {
+    let mut app = OctantApp::default();
+    press(&mut app, PlotType::Volume, &[(Key::Num2, NONE)]);
+    for _ in 0..30 {
+        app.view.nav.step_motion(0.016, CANVAS, PlotType::Volume);
+    }
+    assert!(app.view.nav.sphere_rotation_x.abs() < 1e-3);
+    assert!((app.view.nav.sphere_rotation_y - std::f32::consts::FRAC_PI_2).abs() < 1e-3);
+}
+
+fn arrow(repeat: bool) -> Vec<egui::Event> {
+    vec![egui::Event::Key {
+        key: Key::ArrowRight,
+        physical_key: None,
+        pressed: true,
+        repeat,
+        modifiers: NONE,
+    }]
+}
+
+#[test]
+fn a_tap_held_within_the_repeat_delay_moves_one_step() {
+    let mut app = OctantApp::default();
+    let mut h = Harness::new(CANVAS);
+    h.frame(arrow(false), &mut run(&mut app, PlotType::Heatmap));
+    let one_step = app.view.nav.heatmap_pan;
+    // The key stays down, but no OS repeat has come yet: nothing glides.
+    h.settle(5, &mut run(&mut app, PlotType::Heatmap));
+    assert_eq!(app.view.nav.heatmap_pan, one_step);
+}
+
+#[test]
+fn held_arrow_repeat_uses_smooth_hold_not_step_jump() {
+    let mut app = OctantApp::default();
+    let mut h = Harness::new(CANVAS);
+    // Frame 1: the press moves one STEP (40 pt).
+    h.frame(arrow(false), &mut run(&mut app, PlotType::Heatmap));
+    app.view.nav.heatmap_pan = Vec2::ZERO;
+    // Frame 2: the OS repeat marks the key held: it glides HOLD_SPEED * dt
+    // (~4 pt at 60 fps), never jumping by STEP.
+    h.frame(arrow(true), &mut run(&mut app, PlotType::Heatmap));
+    let dx = app.view.nav.heatmap_pan.x.abs();
+    assert!(dx > 0.0 && dx < 15.0, "expected smooth hold, got {dx}");
+    // Later frames keep gliding with no further repeat events.
+    h.settle(1, &mut run(&mut app, PlotType::Heatmap));
+    assert!(app.view.nav.heatmap_pan.x.abs() > dx);
+}

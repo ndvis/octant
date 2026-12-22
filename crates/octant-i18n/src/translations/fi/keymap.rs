@@ -45,5 +45,9 @@ pub fn text(key: KeymapKey) -> Option<&'static str> {
         KeymapKey::TypeCommand => "Kirjoita äänikomento",
         KeymapKey::PlotStaged => "Piirrä valittu muuttuja",
         KeymapKey::GoToColorbar => "Siirry seuraavaan väriasteikkoon",
+        KeymapKey::ViewFront => "Etunäkymä (3D)",
+        KeymapKey::ViewSide => "Sivunäkymä (3D)",
+        KeymapKey::ViewTop => "Ylänäkymä (3D)",
+        KeymapKey::ViewIsometric => "Isometrinen näkymä (3D)",
     })
 }

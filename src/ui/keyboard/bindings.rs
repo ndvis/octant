@@ -5,6 +5,7 @@ use super::keymap::Action::{self, *};
 use super::keymap::CanvasAction::*;
 use super::keymap::Keys::{self, *};
 use super::keymap::{Scope, Shortcut};
+use crate::app::CameraPreset;
 use crate::i18n::KeymapKey as K;
 use crate::ui::panel_layout::Panel;
 use egui::{Key, Modifiers};
@@ -51,6 +52,10 @@ pub const TABLE: &[Shortcut] = &[
     s(Scope::Canvas, Canvas(ZoomIn), Either(Key::Plus, Key::Equals), NONE, K::ZoomIn),
     s(Scope::Canvas, Canvas(ZoomOut), One(Key::Minus), NONE, K::ZoomOut),
     s(Scope::Canvas, Canvas(ResetView), One(Key::Num0), NONE, K::ResetView),
+    s(Scope::Canvas, Canvas(Preset(CameraPreset::Front)), One(Key::Num1), NONE, K::ViewFront),
+    s(Scope::Canvas, Canvas(Preset(CameraPreset::Side)), One(Key::Num2), NONE, K::ViewSide),
+    s(Scope::Canvas, Canvas(Preset(CameraPreset::Top)), One(Key::Num3), NONE, K::ViewTop),
+    s(Scope::Canvas, Canvas(Preset(CameraPreset::Isometric)), One(Key::Num4), NONE, K::ViewIsometric),
     s(Scope::Canvas, Canvas(ToggleProbe), One(Key::Enter), NONE, K::ToggleProbe),
     s(Scope::Canvas, Canvas(LeaveProbe), One(Key::Escape), NONE, K::LeaveProbe),
     s(Scope::Playback, PlayPause, One(Key::Space), NONE, K::PlayPause),

@@ -45,5 +45,9 @@ pub fn text(key: KeymapKey) -> Option<&'static str> {
         KeymapKey::TypeCommand => "음성 명령 입력",
         KeymapKey::PlotStaged => "선택한 변수 플롯",
         KeymapKey::GoToColorbar => "다음 컬러바로 이동",
+        KeymapKey::ViewFront => "정면 보기 (3D)",
+        KeymapKey::ViewSide => "측면 보기 (3D)",
+        KeymapKey::ViewTop => "윗면 보기 (3D)",
+        KeymapKey::ViewIsometric => "등각 보기 (3D)",
     })
 }

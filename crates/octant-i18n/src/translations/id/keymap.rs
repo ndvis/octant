@@ -45,5 +45,9 @@ pub fn text(key: KeymapKey) -> Option<&'static str> {
         KeymapKey::TypeCommand => "Ketik perintah suara",
         KeymapKey::PlotStaged => "Plot variabel yang dipilih",
         KeymapKey::GoToColorbar => "Ke bilah warna berikutnya",
+        KeymapKey::ViewFront => "Tampilan depan (3D)",
+        KeymapKey::ViewSide => "Tampilan samping (3D)",
+        KeymapKey::ViewTop => "Tampilan atas (3D)",
+        KeymapKey::ViewIsometric => "Tampilan isometrik (3D)",
     })
 }
