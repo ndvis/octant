@@ -23,6 +23,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "Наложения",
         SettingsKey::SectionResolution => "Разрешение",
         SettingsKey::SectionView => "Вид",
+        SettingsKey::ViewCamera => "Камера",
+        SettingsKey::ViewGuides => "Направляющие",
         SettingsKey::Layers => "Слои",
         SettingsKey::BaseLayerHover => "Базовый слой: определяет холст, оси и вид",
         SettingsKey::BaseTag => "база",

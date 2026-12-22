@@ -23,6 +23,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "Sobreposições",
         SettingsKey::SectionResolution => "Resolução",
         SettingsKey::SectionView => "Visualização",
+        SettingsKey::ViewCamera => "Câmera",
+        SettingsKey::ViewGuides => "Guias",
         SettingsKey::Layers => "Camadas",
         SettingsKey::BaseLayerHover => "Camada base: define a tela, os eixos e a visualização",
         SettingsKey::BaseTag => "base",

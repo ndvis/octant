@@ -27,6 +27,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "Päällystasot",
         SettingsKey::SectionResolution => "Resoluutio",
         SettingsKey::SectionView => "Näkymä",
+        SettingsKey::ViewCamera => "Kamera",
+        SettingsKey::ViewGuides => "Apuviivat",
         SettingsKey::Layers => "Tasot",
         SettingsKey::BaseLayerHover => "Perustaso: määrää piirtoalueen, akselit ja näkymän",
         SettingsKey::BaseTag => "perus",

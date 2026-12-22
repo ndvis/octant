@@ -19,6 +19,8 @@ crate::keys::define_keys! {
     SectionProjection,
     SectionResolution,
     SectionView,
+    ViewCamera,
+    ViewGuides,
     // Layers menu
     Layers,
     BaseLayerHover,

@@ -19,6 +19,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "Overlegg",
         SettingsKey::SectionResolution => "Oppløsning",
         SettingsKey::SectionView => "Visning",
+        SettingsKey::ViewCamera => "Kamera",
+        SettingsKey::ViewGuides => "Hjelpelinjer",
         SettingsKey::Layers => "Lag",
         SettingsKey::BaseLayerHover => "Grunnlag: bestemmer lerretet, aksene og visningen",
         SettingsKey::BaseTag => "grunn",

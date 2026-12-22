@@ -19,6 +19,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "Overlay",
         SettingsKey::SectionResolution => "Resolusi",
         SettingsKey::SectionView => "Tampilan",
+        SettingsKey::ViewCamera => "Kamera",
+        SettingsKey::ViewGuides => "Panduan",
         SettingsKey::Layers => "Lapisan",
         SettingsKey::BaseLayerHover => "Lapisan dasar: menentukan kanvas, sumbu, dan tampilan",
         SettingsKey::BaseTag => "dasar",

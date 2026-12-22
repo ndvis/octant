@@ -25,6 +25,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "Superpositions",
         SettingsKey::SectionResolution => "Résolution",
         SettingsKey::SectionView => "Vue",
+        SettingsKey::ViewCamera => "Caméra",
+        SettingsKey::ViewGuides => "Repères",
         SettingsKey::Layers => "Couches",
         SettingsKey::BaseLayerHover => "Couche de base : définit le canevas, les axes et la vue",
         SettingsKey::BaseTag => "base",

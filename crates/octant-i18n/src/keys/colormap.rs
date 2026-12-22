@@ -26,6 +26,7 @@ crate::keys::define_keys! {
     ChangeColormapHover,
     ColorSettingsHover,
     BoxTransparency,
+    BoxTransparencyHover,
     // Custom colormap editor
     CustomColormap,
     Name,
