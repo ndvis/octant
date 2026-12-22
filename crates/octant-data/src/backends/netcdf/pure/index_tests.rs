@@ -45,7 +45,7 @@ fn other_chunk_indexes_keep_theirs() {
     let values: Vec<f32> = (0..48).map(|i| i as f32).collect();
     let mut builder = FileBuilder::new();
     (builder.create_dataset("v"))
-        .with_f32_data(&values)
+        .with_data(&values)
         .with_shape(&[6, 8])
         .with_chunks(&[2, 4]);
     let reader = open(builder.finish().expect("file"));

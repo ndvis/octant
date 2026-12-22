@@ -6,10 +6,10 @@
 //! shape reversed: values keep HDF5's order and the dimensions are named for MATLAB's
 //! (`dim_1` is the last stored one).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use hdf5_pure::mat::MatClass;
-use hdf5_pure::{AttrValue, DType, Dataset, File, Group};
+use hdf5_pure::{AttrValue, Dataset, Datatype, File, Group};
 
 use super::attrs::{calibration, text, texts};
 use super::{Entry, chunks_of, shape_of, type_name, windowed};
@@ -27,7 +27,7 @@ pub(super) fn catalog(
     Ok((HashMap::new(), found.entries))
 }
 
-fn class_of(attrs: &HashMap<String, AttrValue>) -> Option<MatClass> {
+fn class_of(attrs: &BTreeMap<String, AttrValue>) -> Option<MatClass> {
     MatClass::parse(&text(attrs.get("MATLAB_class")?)?).ok()
 }
 
@@ -72,7 +72,7 @@ fn walk(group: &Group, prefix: &str, found: &mut Found) -> Result<(), hdf5_pure:
 /// Why a dataset is no variable, or `None` for a numeric or `logical` array.
 fn why_left_out(
     ds: &Dataset,
-    attrs: &HashMap<String, AttrValue>,
+    attrs: &BTreeMap<String, AttrValue>,
 ) -> Result<Option<&'static str>, hdf5_pure::Error> {
     if attrs.contains_key("MATLAB_empty") {
         return Ok(Some("empty"));
@@ -83,7 +83,9 @@ fn why_left_out(
     Ok(match class_of(attrs) {
         Some(MatClass::Char) => Some("text"),
         Some(MatClass::Cell) => Some("cell array"),
-        Some(_) if matches!(ds.dtype()?, DType::Compound(_)) => Some("complex"),
+        Some(_) if matches!(ds.datatype()?, Datatype::Compound(_) | Datatype::Complex(_)) => {
+            Some("complex")
+        }
         Some(MatClass::Struct) | None => Some("not a numeric array"),
         Some(_) => None,
     })
@@ -93,7 +95,7 @@ fn variable(
     ds: &Dataset,
     path: String,
     shape: Vec<usize>,
-    attrs: &HashMap<String, AttrValue>,
+    attrs: &BTreeMap<String, AttrValue>,
 ) -> Result<Entry, hdf5_pure::Error> {
     let rank = shape.len();
     let dims = (shape.into_iter().enumerate())
@@ -101,7 +103,7 @@ fn variable(
         .collect();
     let var = FileVar {
         path,
-        data_type: type_name(&ds.dtype()?, ds.datatype()?.type_size()),
+        data_type: type_name(&ds.datatype()?),
         dims,
         attributes: texts(attrs, |_| false).into(),
         calibration: calibration(attrs),

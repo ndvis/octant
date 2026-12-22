@@ -1,7 +1,7 @@
 //! `hdf5-pure` attribute values as netCDF-C shows them: one value as itself, several as a
 //! list, text as is; and the numbers of CF calibration.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use hdf5_pure::AttrValue;
 
@@ -92,7 +92,7 @@ pub fn ints(value: &AttrValue) -> Option<Vec<i64>> {
 
 /// Every attribute of `raw` as text, but those `hidden` names.
 pub fn texts(
-    raw: &HashMap<String, AttrValue>,
+    raw: &BTreeMap<String, AttrValue>,
     hidden: fn(&str) -> bool,
 ) -> HashMap<String, String> {
     (raw.iter())
@@ -102,6 +102,6 @@ pub fn texts(
 }
 
 /// CF scale, offset, fill and valid range from `raw`, read as netCDF-C's reader does.
-pub fn calibration(raw: &HashMap<String, AttrValue>) -> DataCalibration {
+pub fn calibration(raw: &BTreeMap<String, AttrValue>) -> DataCalibration {
     DataCalibration::from_numbers(|name, i| nth_number(raw.get(name)?, i))
 }

@@ -16,8 +16,9 @@ mod mat_tests;
 use std::collections::HashMap;
 
 use hdf5_pure::{
-    ChunkCacheConfig, ChunkIndex, Dataset, DatasetAccessProperties, File, FileAccessProperties,
-    FormatError, Group, MetadataCacheConfig, Source,
+    ChunkCacheConfig, ChunkIndex, Dataset, DatasetAccessProperties, Datatype, File,
+    FileAccessProperties, FormatError, Group, Hyperslab, MetadataCacheConfig, NumericKind, Source,
+    VariableLengthType,
 };
 
 use crate::backends::array_file::coord_read::{char_labels, clean_label};
@@ -140,16 +141,11 @@ impl ArrayFileReader for PureReader {
         let ds = self.dataset(var)?;
         let start: Vec<u64> = start.iter().map(|&s| s as u64).collect();
         let count: Vec<u64> = count.iter().map(|&c| c as u64).collect();
+        let region = Hyperslab::starting_at(&start).with_count(&count);
         let what = || format!("Failed reading '{}'", var.path);
         Ok(match var.data_type {
-            "float32" => Raw::F32(
-                ds.read_f32_region(&start, &count)
-                    .map_err(|e| failed(&what(), e))?,
-            ),
-            _ => Raw::F64(
-                ds.read_f64_region(&start, &count)
-                    .map_err(|e| failed(&what(), e))?,
-            ),
+            "float32" => Raw::F32(ds.read_region(region).map_err(|e| failed(&what(), e))?),
+            _ => Raw::F64(ds.read_region(region).map_err(|e| failed(&what(), e))?),
         })
     }
 
@@ -171,25 +167,25 @@ impl ArrayFileReader for PureReader {
     }
 }
 
-/// The type name netCDF-C gives `dtype` (`size`: its element's bytes, telling `NC_CHAR`,
-/// one-byte text, from strings).
-pub(super) fn type_name(dtype: &hdf5_pure::DType, size: u32) -> &'static str {
-    use hdf5_pure::DType as D;
-    match dtype {
-        D::F32 => "float32",
-        D::F64 => "float64",
-        D::I8 => "int8",
-        D::I16 => "int16",
-        D::I32 => "int32",
-        D::I64 => "int64",
-        D::U8 => "uint8",
-        D::U16 => "uint16",
-        D::U32 => "uint32",
-        D::U64 => "uint64",
-        D::String if size == 1 => "char",
-        D::String | D::VariableLengthString => "string",
-        D::Compound(_) => "compound",
-        D::Enum(_) => "enum",
+/// The type name netCDF-C gives `dtype` (one-byte fixed text is `NC_CHAR`, longer text and
+/// variable-length strings are strings).
+pub(super) fn type_name(dtype: &Datatype) -> &'static str {
+    use {Datatype as D, NumericKind as N};
+    match (dtype.numeric_kind(), dtype) {
+        (Some(N::F32), _) => "float32",
+        (Some(N::F64), _) => "float64",
+        (Some(N::I8), _) => "int8",
+        (Some(N::I16), _) => "int16",
+        (Some(N::I32), _) => "int32",
+        (Some(N::I64), _) => "int64",
+        (Some(N::U8), _) => "uint8",
+        (Some(N::U16), _) => "uint16",
+        (Some(N::U32), _) => "uint32",
+        (Some(N::U64), _) => "uint64",
+        (None, D::String(s)) if s.size().get() == 1 => "char",
+        (None, D::String(_) | D::VariableLength(VariableLengthType::String(_))) => "string",
+        (None, D::Compound(_)) => "compound",
+        (None, D::Enumeration(_)) => "enum",
         _ => "opaque",
     }
 }

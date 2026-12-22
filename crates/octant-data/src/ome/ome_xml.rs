@@ -17,7 +17,7 @@ pub fn series_names(xml: &[u8]) -> HashMap<usize, String> {
     let mut buf = Vec::new();
     loop {
         match reader.read_event_into(&mut buf) {
-            Ok(Event::Start(e) | Event::Empty(e)) if e.local_name().as_ref() == b"Image" => {
+            Ok(Event::Start(e) | Event::Empty(e)) if e.local_name().as_ref() == "Image" => {
                 if let Some((index, name)) = image_entry(&e) {
                     names.insert(index, name);
                 }
@@ -37,12 +37,12 @@ fn image_entry(e: &BytesStart<'_>) -> Option<(usize, String)> {
     for attr in e.attributes().flatten() {
         let value = attr.normalized_value(XmlVersion::Implicit1_0).ok()?;
         match attr.key.local_name().as_ref() {
-            b"ID" => {
+            "ID" => {
                 index = value
                     .strip_prefix("Image:")
                     .and_then(|n| n.parse::<usize>().ok())
             }
-            b"Name" => name = Some(value.trim().to_string()).filter(|n| !n.is_empty()),
+            "Name" => name = Some(value.trim().to_string()).filter(|n| !n.is_empty()),
             _ => {}
         }
     }
