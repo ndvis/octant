@@ -6,8 +6,10 @@ use crate::data::VariableInfo;
 use crate::data::multiscale::{DimDemand, ResolutionDemand};
 use crate::plots::PlotType;
 use crate::plots::camera::{
-    DEFAULT_DISTANCE, MAX_DISTANCE, OrbitCamera, PITCH_LIMIT, TARGET_LIMIT,
+    DEFAULT_DISTANCE, MAX_DISTANCE, MAX_SPHERE_TILT, OrbitCamera, PITCH_LIMIT, TARGET_LIMIT,
+    intersect_unit_sphere,
 };
+use crate::plots::quat::Quat;
 
 /// WebGPU's default `max_texture_dimension_3d`: volume textures larger than
 /// it may not be created (`plots/volume/textures.rs`).
@@ -23,16 +25,11 @@ fn camera(plot_type: PlotType, nav: &NavigationState, rect: egui::Rect) -> Orbit
     nav.orbit_camera(plot_type, aspect)
 }
 
-fn distance(plot_type: PlotType, nav: &NavigationState) -> f32 {
-    let min = crate::plots::camera::min_distance(plot_type);
-    nav.sphere_zoom.clamp(min, MAX_DISTANCE)
-}
-
 /// Radians turned per screen point: slower as the sphere's camera comes
 /// closer to the globe, so what is under the pointer keeps up with it.
 fn turn_speed(plot_type: PlotType, nav: &NavigationState) -> f32 {
     if plot_type == PlotType::Sphere {
-        TURN_SPEED * ((distance(plot_type, nav) - 1.0) / SPHERE_HEIGHT).min(1.0)
+        TURN_SPEED * ((nav.orbit_distance(plot_type) - 1.0) / SPHERE_HEIGHT).min(1.0)
     } else {
         TURN_SPEED
     }
@@ -60,9 +57,60 @@ pub(super) fn resolution_demand(
 
 pub(super) fn handle_drag(plot_type: PlotType, nav: &mut NavigationState, delta: egui::Vec2) {
     let speed = turn_speed(plot_type, nav);
-    nav.sphere_rotation_y += delta.x * speed;
-    nav.sphere_rotation_x =
-        (nav.sphere_rotation_x + delta.y * speed).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+    let (dx, dy) = if plot_type == PlotType::Sphere && nav.sphere_heading.abs() > 1e-5 {
+        let (s, c) = nav.sphere_heading.sin_cos();
+        (c * delta.x - s * delta.y, s * delta.x + c * delta.y)
+    } else {
+        (delta.x, delta.y)
+    };
+    nav.sphere_rotation_y += dx * speed;
+    nav.sphere_rotation_x = (nav.sphere_rotation_x + dy * speed).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+}
+
+/// Cursor-locked ray-sphere drag: keeps the globe surface point under the
+/// pointer attached to the cursor as it moves from `prev_pos` to `curr_pos`.
+/// Off the globe the same move is grabbed at the canvas center, so the turn
+/// keeps its speed as the pointer crosses the limb (and inertia replays it).
+pub(super) fn handle_sphere_grab(
+    nav: &mut NavigationState,
+    prev_pos: egui::Pos2,
+    curr_pos: egui::Pos2,
+    rect: egui::Rect,
+) -> bool {
+    let center = rect.center();
+    grab_between(nav, prev_pos, curr_pos, rect)
+        || grab_between(nav, center, center + (curr_pos - prev_pos), rect)
+}
+
+fn grab_between(
+    nav: &mut NavigationState,
+    prev_pos: egui::Pos2,
+    curr_pos: egui::Pos2,
+    rect: egui::Rect,
+) -> bool {
+    let cam = camera(PlotType::Sphere, nav, rect);
+    let (o0, d0) = cam.ray_at(prev_pos, rect);
+    let (o1, d1) = cam.ray_at(curr_pos, rect);
+    let (Some(p0), Some(p1)) = (intersect_unit_sphere(o0, d0), intersect_unit_sphere(o1, d1))
+    else {
+        return false;
+    };
+    let q_grab = Quat::from_two_unit_vecs(p1, p0);
+    let focus =
+        Quat::from_turntable(nav.sphere_rotation_x, nav.sphere_rotation_y).to_mat3_rows()[2];
+    let next = q_grab.rotate_vec(focus);
+    nav.sphere_rotation_x = next[1]
+        .clamp(-1.0, 1.0)
+        .asin()
+        .clamp(-PITCH_LIMIT, PITCH_LIMIT);
+    nav.sphere_rotation_y = (-next[0]).atan2(next[2]);
+    true
+}
+
+pub(super) fn handle_roll(plot_type: PlotType, nav: &mut NavigationState, radians: f32) {
+    if plot_type == PlotType::Sphere {
+        nav.turn_heading(radians);
+    }
 }
 
 pub(super) fn handle_pan(
@@ -72,7 +120,8 @@ pub(super) fn handle_pan(
     rect: egui::Rect,
 ) {
     if plot_type == PlotType::Sphere {
-        handle_drag(plot_type, nav, delta);
+        nav.turn_heading(delta.x * TURN_SPEED);
+        nav.sphere_tilt = (nav.sphere_tilt - delta.y * TURN_SPEED).clamp(0.0, MAX_SPHERE_TILT);
         return;
     }
     let offset = camera(plot_type, nav, rect).screen_offset([delta.x, delta.y], rect.height());
@@ -94,7 +143,7 @@ pub(super) fn handle_zoom(
     }
     if plot_type == PlotType::Sphere {
         // The height above the globe, divided by `factor`.
-        let height = (distance(plot_type, nav) - 1.0) / factor;
+        let height = (nav.orbit_distance(plot_type) - 1.0) / factor;
         nav.sphere_zoom = (1.0 + height).clamp(min_zoom, MAX_DISTANCE);
         return;
     }

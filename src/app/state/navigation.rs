@@ -3,6 +3,7 @@
 use super::camera_motion::CameraMotion;
 use crate::plots::PlotType;
 use crate::plots::camera::{self, OrbitCamera};
+use crate::plots::quat::Quat;
 
 /// How far 2D plots zoom in: 50 screen pixels per plotted cell at most.
 pub const MAX_ZOOM: f32 = 50.0;
@@ -19,6 +20,10 @@ pub struct NavigationState {
     pub line_pan: egui::Vec2,
     pub sphere_rotation_y: f32,
     pub sphere_rotation_x: f32,
+    /// Surface tilt angle on the 3D globe (`0.0` = nadir, up to `MAX_SPHERE_TILT`).
+    pub sphere_tilt: f32,
+    /// Local compass heading / rotation axis angle on the 3D globe (radians).
+    pub sphere_heading: f32,
     pub sphere_auto_rotate: bool,
     /// The 3D camera's distance from `orbit_target`.
     pub sphere_zoom: f32,
@@ -60,6 +65,8 @@ impl Default for NavigationState {
             line_pan: egui::Vec2::ZERO,
             sphere_rotation_y: 0.0,
             sphere_rotation_x: 0.25,
+            sphere_tilt: 0.0,
+            sphere_heading: 0.0,
             sphere_auto_rotate: false,
             sphere_zoom: camera::DEFAULT_DISTANCE,
             orbit_target: [0.0; 3],
@@ -98,22 +105,53 @@ impl NavigationState {
         self.motion.cancel();
         self.sphere_rotation_x = 0.25;
         self.sphere_rotation_y = 0.0;
+        self.sphere_tilt = 0.0;
+        self.sphere_heading = 0.0;
         self.sphere_zoom = camera::DEFAULT_DISTANCE;
         self.orbit_target = [0.0; 3];
+    }
+
+    /// The camera's distance from its target (the globe's center for the
+    /// sphere), clamped to how close and far `plot_type` comes.
+    pub fn orbit_distance(&self, plot_type: PlotType) -> f32 {
+        self.sphere_zoom
+            .clamp(camera::min_distance(plot_type), camera::MAX_DISTANCE)
+    }
+
+    /// Turns the globe's heading by `radians`, kept within [0, 2π).
+    pub fn turn_heading(&mut self, radians: f32) {
+        self.sphere_heading = (self.sphere_heading + radians).rem_euclid(std::f32::consts::TAU);
     }
 
     /// The camera `plot_type` draws with on a canvas `aspect` wide per unit
     /// of height.
     pub fn orbit_camera(&self, plot_type: PlotType, aspect: f32) -> OrbitCamera {
+        let aspect = aspect.max(0.01);
+        let distance = self.orbit_distance(plot_type);
+        if plot_type == PlotType::Sphere
+            && (self.sphere_tilt.abs() > 1e-5 || self.sphere_heading.abs() > 1e-5)
+        {
+            let q_base = Quat::from_turntable(self.sphere_rotation_x, self.sphere_rotation_y);
+            let focus = q_base.to_mat3_rows()[2];
+            let q_heading = Quat::from_axis_angle([0.0, 0.0, 1.0], self.sphere_heading);
+            let q_tilt = Quat::from_axis_angle([1.0, 0.0, 0.0], -self.sphere_tilt);
+            return OrbitCamera {
+                rotation_x: self.sphere_rotation_x,
+                rotation_y: self.sphere_rotation_y,
+                orientation: Some((q_tilt * q_heading * q_base).normalize()),
+                distance: (distance - 1.0).max(1e-3),
+                target: focus,
+                aspect,
+            };
+        }
         let sphere = plot_type == PlotType::Sphere;
         OrbitCamera {
             rotation_x: self.sphere_rotation_x,
             rotation_y: self.sphere_rotation_y,
-            distance: self
-                .sphere_zoom
-                .clamp(camera::min_distance(plot_type), camera::MAX_DISTANCE),
+            orientation: None,
+            distance,
             target: if sphere { [0.0; 3] } else { self.orbit_target },
-            aspect: aspect.max(0.01),
+            aspect,
         }
     }
 }

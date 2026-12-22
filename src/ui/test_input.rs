@@ -182,6 +182,21 @@ impl Harness {
         self.frame(Vec::new(), run);
     }
 
+    /// Two fingers `radius` either side of `center`, turning about it by
+    /// `angle` radians (clockwise on screen when positive) over ten frames.
+    pub fn twist(&mut self, center: Pos2, radius: f32, angle: f32, run: &mut impl FnMut(&mut Ui)) {
+        let both = |t: f32, phase| {
+            let arm = Vec2::angled(angle * t) * radius;
+            [(0, phase, center - arm), (1, phase, center + arm)]
+        };
+        self.touch(&both(0.0, TouchPhase::Start), run);
+        for step in 1..=10 {
+            self.touch(&both(step as f32 / 10.0, TouchPhase::Move), run);
+        }
+        self.touch(&both(1.0, TouchPhase::End), run);
+        self.frame(Vec::new(), run);
+    }
+
     /// Presses at `from`, moves by `delta` over ten frames and releases.
     pub fn drag(&mut self, from: Pos2, delta: Vec2, run: &mut impl FnMut(&mut Ui)) {
         self.pointer(from, None, run);

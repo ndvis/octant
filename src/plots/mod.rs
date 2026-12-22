@@ -61,6 +61,7 @@ mod points_pick;
 mod points_readback;
 pub mod points_types;
 mod quad;
+pub mod quat;
 #[cfg(test)]
 mod shader_tests;
 pub mod slice;

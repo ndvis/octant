@@ -247,5 +247,11 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::MotionMaxSpeed => "Max flick speed",
         SettingsKey::MotionReleasePause => "Release pause",
         SettingsKey::MotionTweenDuration => "Transition time",
+        SettingsKey::SphereTilt => "Tilt",
+        SettingsKey::SphereTiltHover => "Tilt the globe camera toward the horizon (0° = straight down)",
+        SettingsKey::SphereHeading => "Heading",
+        SettingsKey::SphereHeadingHover => {
+            "Rotate the globe heading around the surface normal (-180° to 180°, 0° = north up)"
+        }
     }
 }

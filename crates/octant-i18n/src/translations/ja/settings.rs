@@ -242,5 +242,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::MotionMaxSpeed => "最大初速",
         SettingsKey::MotionReleasePause => "解放猶予",
         SettingsKey::MotionTweenDuration => "遷移時間",
+        SettingsKey::SphereTilt => "傾き",
+        SettingsKey::SphereTiltHover => "球体カメラを地平線方向へ傾ける (0° = 真上)",
+        SettingsKey::SphereHeading => "方位",
+        SettingsKey::SphereHeadingHover => "球体の方位を回転 (-180°〜180°、0° = 北が上)",
     })
 }

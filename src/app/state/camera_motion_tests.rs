@@ -176,3 +176,29 @@ fn preset_tweens_reach_target_views() {
     assert_eq!(nav.sphere_rotation_x, 0.0);
     assert_eq!(nav.sphere_rotation_y, 0.0);
 }
+
+#[test]
+fn the_globe_glides_on_at_the_speed_its_grab_turned_it() {
+    use crate::app::controllers::controller_for;
+    let globe = controller_for(PlotType::Sphere);
+    let (dt, delta) = (1.0 / 60.0, vec2(12.0, 0.0));
+    let c = RECT.center();
+    let mut nav = NavigationState::default();
+    let mut now = 1.0_f64;
+    let mut dragged = 0.0;
+    for _ in 0..12 {
+        now += f64::from(dt);
+        let before = nav.sphere_rotation_y;
+        assert!(globe.handle_sphere_grab(&mut nav, c, c + delta, RECT));
+        dragged = nav.sphere_rotation_y - before;
+        nav.motion.record_drag(delta, dt, now, DragKind::Orbit);
+    }
+    nav.motion.end_drag(now + f64::from(dt), dt);
+    let before = nav.sphere_rotation_y;
+    assert!(nav.step_motion(dt, RECT, PlotType::Sphere));
+    let glided = nav.sphere_rotation_y - before;
+    assert!(
+        (glided / dragged - 1.0).abs() < 0.05,
+        "glided {glided} per frame after dragging {dragged}"
+    );
+}

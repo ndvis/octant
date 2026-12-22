@@ -263,5 +263,11 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::MotionMaxSpeed => "Enimmäisnopeus",
         SettingsKey::MotionReleasePause => "Vapautustauko",
         SettingsKey::MotionTweenDuration => "Siirtymäaika",
+        SettingsKey::SphereTilt => "Kallistus",
+        SettingsKey::SphereTiltHover => "Kallista maapallokameraa horisonttia kohti (0° = suoraan alas)",
+        SettingsKey::SphereHeading => "Suunta",
+        SettingsKey::SphereHeadingHover => {
+            "Kierrä maapallon suuntaa (-180° - 180°, 0° = pohjoinen ylös)"
+        }
     })
 }

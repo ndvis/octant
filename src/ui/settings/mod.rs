@@ -25,6 +25,8 @@ mod support;
 #[cfg(test)]
 mod support_tests;
 mod view;
+#[cfg(test)]
+pub(crate) use view::sphere_tilt_row;
 
 use crate::app::OctantApp;
 use crate::app::layers::LayerId;

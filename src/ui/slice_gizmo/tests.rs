@@ -225,6 +225,7 @@ fn near_plane_clipping_keeps_edges_visible_and_grabbable_when_zoomed_in() {
         distance: 0.2,
         target: [0.0, 0.0, 0.0],
         aspect: 800.0 / 600.0,
+        ..OrbitCamera::default()
     };
     let space = Space::test_box(Camera3D {
         rect: rect(),
@@ -314,6 +315,7 @@ fn pill_anchor_adapts_to_zoomed_out_and_zoomed_in_edges() {
             distance: 0.55,
             target: [-0.35, 0.35, 0.2],
             aspect: 800.0 / 600.0,
+            ..OrbitCamera::default()
         },
     });
     let poly = edge.polyline(&close, &slice);

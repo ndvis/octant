@@ -2,6 +2,7 @@ use super::GROUP_GAP;
 use super::support::OptionSupport;
 use crate::app::OctantApp;
 use crate::i18n::{ColormapKey, Key, PlotOptionsKey, SettingsKey as K, tr};
+use crate::plots::PlotType;
 use crate::ui::axes::{AxisStyle, MinorPlacement};
 use crate::ui::flow_row::{SliderLabel, labeled_slider};
 use crate::ui::icons::{Icon, UiIconExt};
@@ -14,6 +15,10 @@ pub(crate) fn show_view_controls(app: &mut OctantApp, ui: &mut egui::Ui, support
     toggles_row(app, ui, support);
     ui.add_space(GROUP_GAP);
     super::camera_motion::show_camera_motion(app, ui);
+    if support.camera.is_yes() && app.effective_canvas_plot_type() == PlotType::Sphere {
+        ui.add_space(GROUP_GAP);
+        sphere_tilt_row(app, ui);
+    }
     if support.slice.is_yes() {
         ui.add_space(GROUP_GAP);
         ui.horizontal_wrapped(|ui| super::slicer::show_slicer(app, ui));
@@ -109,6 +114,50 @@ fn toggles_row(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) 
             );
         }
     });
+}
+
+/// Sphere surface tilt (`0°`–`78°`) and heading (`-180°`–`180°`).
+pub(crate) fn sphere_tilt_row(app: &mut OctantApp, ui: &mut egui::Ui) {
+    let mut heading_deg = app.view.nav.sphere_heading.to_degrees().rem_euclid(360.0);
+    if heading_deg > 180.0 {
+        heading_deg -= 360.0;
+    }
+    let heading_resp = labeled_slider(
+        ui,
+        "sphere_heading",
+        SliderLabel::Before(tr(K::SphereHeading)),
+        egui::Slider::new(&mut heading_deg, -180.0..=180.0)
+            .clamping(egui::SliderClamping::Edits)
+            .suffix("°")
+            .fixed_decimals(1)
+            .localized(),
+    );
+    if heading_resp
+        .on_hover_text(tr(K::SphereHeadingHover))
+        .changed()
+    {
+        app.view.nav.motion.cancel();
+        app.view.nav.sphere_heading = heading_deg.to_radians().rem_euclid(std::f32::consts::TAU);
+    }
+
+    let max_deg = crate::plots::camera::MAX_SPHERE_TILT.to_degrees().round();
+    let mut deg = app.view.nav.sphere_tilt.to_degrees().clamp(0.0, max_deg);
+    let response = labeled_slider(
+        ui,
+        "sphere_tilt",
+        SliderLabel::Before(tr(K::SphereTilt)),
+        egui::Slider::new(&mut deg, 0.0..=max_deg)
+            .clamping(egui::SliderClamping::Edits)
+            .suffix("°")
+            .fixed_decimals(0)
+            .localized(),
+    );
+    if response.on_hover_text(tr(K::SphereTiltHover)).changed() {
+        app.view.nav.motion.cancel();
+        app.view.nav.sphere_tilt = deg
+            .to_radians()
+            .clamp(0.0, crate::plots::camera::MAX_SPHERE_TILT);
+    }
 }
 
 /// The axes' major and minor rows: ticks and grid lines each on or off, and

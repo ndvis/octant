@@ -74,6 +74,7 @@ fn a_tile_that_keeps_failing_is_asked_again_once() {
     let mut state = super::DetailState::default();
     let key = super::ViewKey {
         pan: [0.0; 2],
+        tilt_heading: [0.0; 2],
         zoom: 4.0,
         aspect: [1.0; 2],
         px: [20, 20],

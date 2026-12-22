@@ -253,5 +253,11 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::MotionMaxSpeed => "Maxhastighet",
         SettingsKey::MotionReleasePause => "Släpp-paus",
         SettingsKey::MotionTweenDuration => "Övergångstid",
+        SettingsKey::SphereTilt => "Lutning",
+        SettingsKey::SphereTiltHover => "Luta globkameran mot horisonten (0° = rakt ner)",
+        SettingsKey::SphereHeading => "Riktning",
+        SettingsKey::SphereHeadingHover => {
+            "Rotera globens riktning (-180° till 180°, 0° = norr upp)"
+        }
     })
 }

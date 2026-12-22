@@ -143,7 +143,7 @@ fn show_dial_area(app: &mut OctantApp, ui: &egui::Ui, frame: CompassFrame) {
         let dial_resp = ui.interact(frame.dial, Id::unique("octant_compass_tip"), sense);
         let turning_now = frame.state.interactive
             && !frame.dragging
-            && handle_dial_turn(app, ui, &dial_resp, frame.dial.center(), frame.hovered_dial);
+            && handle_dial_turn(app, ui, &dial_resp, frame);
         if frame.hovered_dial && !turning_now {
             show_dial_tooltip(dial_resp, frame.state);
         }
@@ -201,9 +201,9 @@ fn handle_dial_turn(
     app: &mut OctantApp,
     ui: &egui::Ui,
     dial_resp: &egui::Response,
-    center: Pos2,
-    hovered_dial: bool,
+    frame: CompassFrame,
 ) -> bool {
+    let center = frame.dial.center();
     let mut turn: TurnState = ui.data(|d| d.get_temp(turning_id())).unwrap_or_default();
     let held = dial_resp.dragged() || dial_resp.is_pointer_button_down_on();
     let pointer = ui.input(|i| i.pointer.interact_pos());
@@ -212,7 +212,12 @@ fn handle_dial_turn(
         ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
         if let Some(angle) = pointer.and_then(|p| pointer_angle(p, center)) {
             if let Some(prev) = turn.last_angle {
-                app.view.nav.sphere_rotation_y -= wrap_pi(angle - prev);
+                let d = wrap_pi(angle - prev);
+                if frame.plot_type == crate::plots::PlotType::Sphere {
+                    app.view.nav.turn_heading(-d);
+                } else {
+                    app.view.nav.sphere_rotation_y -= d;
+                }
             }
             turn.last_angle = Some(angle);
         }
@@ -225,13 +230,16 @@ fn handle_dial_turn(
         }
     } else {
         if dial_resp.clicked() {
-            if app.view.nav.motion.params.enabled {
+            if frame.plot_type == crate::plots::PlotType::Sphere {
+                app.view.nav.start_sphere_north_tween();
+            } else if app.view.nav.motion.params.enabled {
                 app.view.nav.start_yaw_tween(0.0);
             } else {
                 app.view.nav.sphere_rotation_y = 0.0;
             }
             app.view.nav.sphere_auto_rotate = false;
-        } else if hovered_dial {
+            ui.ctx().request_repaint();
+        } else if frame.hovered_dial {
             ui.ctx().set_cursor_icon(CursorIcon::Grab);
         }
         turn.last_angle = None;

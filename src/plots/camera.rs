@@ -9,6 +9,7 @@
 //! the view position over its distance, x divided by the screen aspect.
 
 use crate::plots::PlotType;
+use crate::plots::quat::Quat;
 use bytemuck::{Pod, Zeroable};
 
 /// Perspective scale: clip coordinate per view unit at unit distance.
@@ -23,6 +24,8 @@ const FAR: f32 = 50.0;
 pub const TARGET_LIMIT: f32 = 5.0;
 /// How far the camera tilts up or down (radians), short of the poles.
 pub const PITCH_LIMIT: f32 = std::f32::consts::FRAC_PI_2 - 0.05;
+/// Maximum surface tilt angle on the 3D globe (radians, ~78 degrees).
+pub const MAX_SPHERE_TILT: f32 = 78.0_f32.to_radians();
 
 /// Closest the camera may come to its target: the sphere keeps above its
 /// unit globe (about 6 km over the Earth, where a multiscale level 0 of
@@ -57,6 +60,10 @@ pub struct CameraUniform {
 pub struct OrbitCamera {
     pub rotation_x: f32,
     pub rotation_y: f32,
+    /// The tilted or turned globe's orientation; when `None`, derived from
+    /// `(rotation_x, rotation_y)`.
+    #[serde(default)]
+    pub orientation: Option<Quat>,
     pub distance: f32,
     pub target: [f32; 3],
     /// Screen width over height.
@@ -69,6 +76,7 @@ impl Default for OrbitCamera {
         Self {
             rotation_x: 0.25,
             rotation_y: 0.0,
+            orientation: None,
             distance: DEFAULT_DISTANCE,
             target: [0.0; 3],
             aspect: 1.0,
@@ -79,13 +87,9 @@ impl Default for OrbitCamera {
 impl OrbitCamera {
     /// The rotation's rows: object space directions to view space.
     fn rows(&self) -> [[f32; 3]; 3] {
-        let (sy, cy) = self.rotation_y.sin_cos();
-        let (sx, cx) = self.rotation_x.sin_cos();
-        [
-            [cy, 0.0, sy],
-            [sx * sy, cx, -sx * cy],
-            [-cx * sy, sx, cx * cy],
-        ]
+        self.orientation
+            .unwrap_or_else(|| Quat::from_turntable(self.rotation_x, self.rotation_y))
+            .to_mat3_rows()
     }
 
     /// Near plane: close enough for the nearest the camera comes, and
@@ -145,6 +149,13 @@ impl OrbitCamera {
         (self.eye(), normalize(self.to_object_dir(v)))
     }
 
+    /// The ray through screen position `pos` on a canvas `rect` (see [`Self::ray`]).
+    pub fn ray_at(&self, pos: egui::Pos2, rect: egui::Rect) -> ([f32; 3], [f32; 3]) {
+        let x = (pos.x - rect.center().x) / (0.5 * rect.width().max(1.0));
+        let y = -(pos.y - rect.center().y) / (0.5 * rect.height().max(1.0));
+        self.ray([x, y])
+    }
+
     /// Object space offset that moves the picture by `delta` screen points
     /// on a canvas `height` points tall, for points at the target's depth.
     pub fn screen_offset(&self, delta: [f32; 2], height: f32) -> [f32; 3] {
@@ -184,6 +195,22 @@ impl OrbitCamera {
             _pad: 0.0,
         }
     }
+}
+
+/// Closest intersection of ray `(origin, dir)` (unit `dir`) with the unit
+/// sphere centered at the origin, or `None` if it misses or lies behind `origin`.
+pub fn intersect_unit_sphere(origin: [f32; 3], dir: [f32; 3]) -> Option<[f32; 3]> {
+    let b = dot(origin, dir);
+    let c = dot(origin, origin) - 1.0;
+    let disc = b * b - c;
+    if disc < 0.0 {
+        return None;
+    }
+    let t = -b - disc.sqrt();
+    if t <= 0.0 {
+        return None;
+    }
+    Some(normalize(add(origin, [dir[0] * t, dir[1] * t, dir[2] * t])))
 }
 
 fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {

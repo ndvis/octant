@@ -33,9 +33,7 @@ impl Camera3D {
 
     /// The world space ray under `screen_pos`.
     pub fn cast_ray(&self, screen_pos: Pos2) -> Ray3D {
-        let clip_x = (screen_pos.x - self.rect.center().x) / (0.5 * self.rect.width().max(1.0));
-        let clip_y = -(screen_pos.y - self.rect.center().y) / (0.5 * self.rect.height().max(1.0));
-        let (origin, dir) = self.orbit.ray([clip_x, clip_y]);
+        let (origin, dir) = self.orbit.ray_at(screen_pos, self.rect);
         Ray3D { origin, dir }
     }
 

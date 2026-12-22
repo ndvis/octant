@@ -168,6 +168,7 @@ type TilePlan = (
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct ViewKey {
     pan: [f32; 2],
+    tilt_heading: [f32; 2],
     zoom: f32,
     aspect: [f32; 2],
     px: [u32; 2],
@@ -214,19 +215,21 @@ impl OctantApp {
         if self.view.nav.view_interacting {
             return None;
         }
-        let (pan, zoom) = if plot_type == PlotType::Sphere {
+        let (pan, tilt_heading, zoom) = if plot_type == PlotType::Sphere {
             (
                 [
                     self.view.nav.sphere_rotation_x,
                     self.view.nav.sphere_rotation_y,
                 ],
+                [self.view.nav.sphere_tilt, self.view.nav.sphere_heading],
                 self.view.nav.sphere_zoom,
             )
         } else {
-            (view.pan, view.zoom)
+            (view.pan, [0.0, 0.0], view.zoom)
         };
         let key = ViewKey {
             pan,
+            tilt_heading,
             zoom,
             aspect: view.aspect_scale,
             px: self.ui.layout.canvas_px,

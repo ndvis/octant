@@ -141,7 +141,7 @@ fn test_sphere_zooms_by_height() {
 
     let turn = |nav: &NavigationState| {
         let mut nav = nav.clone();
-        ctrl.handle_pan(&mut nav, egui::vec2(10.0, 0.0), RECT);
+        ctrl.handle_drag(&mut nav, egui::vec2(10.0, 0.0));
         nav.sphere_rotation_y
     };
     let far = turn(&NavigationState::default());
@@ -151,4 +151,97 @@ fn test_sphere_zooms_by_height() {
         ctrl.handle_zoom(&mut nav, 2.0, RECT.center(), RECT);
     }
     assert_eq!(nav.sphere_zoom, ctrl.min_zoom());
+}
+
+#[test]
+fn test_sphere_tilt_heading_and_cursor_grab() {
+    let ctrl = controller_for(PlotType::Sphere);
+    let mut nav = NavigationState::default();
+    let aspect = RECT.width() / RECT.height();
+
+    ctrl.handle_pan(&mut nav, egui::vec2(30.0, -50.0), RECT);
+    assert!(nav.sphere_tilt > 0.0 && nav.sphere_tilt <= crate::plots::camera::MAX_SPHERE_TILT);
+    assert!(nav.sphere_heading > 0.0);
+    let cam = nav.orbit_camera(PlotType::Sphere, aspect);
+    let eye = cam.eye();
+    let eye_r = (eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]).sqrt();
+    assert!(
+        eye_r > 1.0,
+        "tilted sphere eye must stay above unit globe: {eye_r}"
+    );
+}
+
+/// The unit globe's point under screen position `pos`, if any.
+fn globe_point_under(nav: &NavigationState, pos: egui::Pos2) -> Option<[f32; 3]> {
+    let cam = nav.orbit_camera(PlotType::Sphere, RECT.width() / RECT.height());
+    let (o, d) = cam.ray_at(pos, RECT);
+    crate::plots::camera::intersect_unit_sphere(o, d)
+}
+
+#[test]
+fn sphere_grab_keeps_the_grabbed_point_under_the_cursor() {
+    let ctrl = controller_for(PlotType::Sphere);
+    for (tilt, heading) in [(0.0, 0.0), (0.5, 1.1)] {
+        let mut nav = NavigationState {
+            sphere_zoom: 1.8,
+            sphere_tilt: tilt,
+            sphere_heading: heading,
+            ..Default::default()
+        };
+        let p0 = RECT.center() + egui::vec2(-20.0, 15.0);
+        let p1 = p0 + egui::vec2(40.0, -20.0);
+        let grabbed = globe_point_under(&nav, p0).expect("p0 on the globe");
+        assert!(ctrl.handle_sphere_grab(&mut nav, p0, p1, RECT));
+        let under = globe_point_under(&nav, p1).expect("p1 on the globe");
+        let gap = (0..3)
+            .map(|i| (under[i] - grabbed[i]).abs())
+            .fold(0.0, f32::max);
+        assert!(gap < 2e-3, "tilt {tilt}: {under:?} vs {grabbed:?}");
+    }
+}
+
+#[test]
+fn sphere_grab_off_the_globe_turns_as_at_the_center() {
+    let ctrl = controller_for(PlotType::Sphere);
+    let delta = egui::vec2(12.0, -8.0);
+    let corner = RECT.left_top() + egui::vec2(2.0, 2.0);
+    let mut off = NavigationState::default();
+    assert!(
+        globe_point_under(&off, corner).is_none(),
+        "corner misses the globe"
+    );
+    assert!(ctrl.handle_sphere_grab(&mut off, corner, corner + delta, RECT));
+    let mut center = NavigationState::default();
+    let c = RECT.center();
+    assert!(ctrl.handle_sphere_grab(&mut center, c, c + delta, RECT));
+    assert_eq!(
+        (off.sphere_rotation_x, off.sphere_rotation_y),
+        (center.sphere_rotation_x, center.sphere_rotation_y)
+    );
+}
+
+#[test]
+fn test_sphere_drag_follows_heading() {
+    let ctrl = controller_for(PlotType::Sphere);
+    let mut nav = NavigationState {
+        sphere_rotation_x: 0.0,
+        sphere_rotation_y: 0.0,
+        sphere_heading: std::f32::consts::FRAC_PI_2,
+        ..Default::default()
+    };
+    // At +90 deg heading, dragging screen-right turns latitude (+rx) instead of longitude.
+    ctrl.handle_drag(&mut nav, egui::vec2(10.0, 0.0));
+    assert!(nav.sphere_rotation_y.abs() < 1e-5);
+    assert!(nav.sphere_rotation_x > 0.05);
+
+    // At 180 deg heading, dragging screen-right reverses longitude (-ry).
+    let mut inverted = NavigationState {
+        sphere_rotation_x: 0.0,
+        sphere_rotation_y: 0.0,
+        sphere_heading: std::f32::consts::PI,
+        ..Default::default()
+    };
+    ctrl.handle_drag(&mut inverted, egui::vec2(10.0, 0.0));
+    assert!(inverted.sphere_rotation_y < -0.05);
+    assert!(inverted.sphere_rotation_x.abs() < 1e-5);
 }

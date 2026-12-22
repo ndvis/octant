@@ -119,6 +119,10 @@ fn touch_interactions(
     if pinch.translation_delta != egui::Vec2::ZERO {
         controller.handle_pan(nav, pinch.translation_delta, canvas_rect);
     }
+    if pinch.rotation_delta.abs() > 1e-5 {
+        // egui counts a clockwise twist positive; a larger heading turns the picture counter-clockwise.
+        controller.handle_roll(nav, -pinch.rotation_delta);
+    }
     nav.view_interacting = true;
     ui.ctx().request_repaint();
     true
@@ -150,7 +154,12 @@ fn pointer_interactions(
             controller.handle_pan(nav, delta, canvas_rect);
             nav.motion.record_drag(delta, dt, now, DragKind::Pan);
         } else {
-            controller.handle_drag(nav, delta);
+            let grabbed = response.interact_pointer_pos().is_some_and(|curr| {
+                controller.handle_sphere_grab(nav, curr - delta, curr, canvas_rect)
+            });
+            if !grabbed {
+                controller.handle_drag(nav, delta);
+            }
             nav.motion.record_drag(delta, dt, now, DragKind::Orbit);
         }
     } else {

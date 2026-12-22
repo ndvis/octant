@@ -52,6 +52,30 @@ impl PlotController {
         }
     }
 
+    /// Rotates a 3D globe's local heading by `radians`.
+    pub fn handle_roll(self, nav: &mut NavigationState, radians: f32) {
+        if let Self::Orbit(plot_type) = self {
+            orbit::handle_roll(plot_type, nav, radians);
+        }
+    }
+
+    /// Cursor-locked globe surface grab (`PlotType::Sphere`). Returns `true`
+    /// when both pointer positions hit the unit sphere.
+    pub fn handle_sphere_grab(
+        self,
+        nav: &mut NavigationState,
+        prev_pos: egui::Pos2,
+        curr_pos: egui::Pos2,
+        rect: egui::Rect,
+    ) -> bool {
+        match self {
+            Self::Orbit(PlotType::Sphere) => {
+                orbit::handle_sphere_grab(nav, prev_pos, curr_pos, rect)
+            }
+            _ => false,
+        }
+    }
+
     /// Moves the picture `delta` screen points with the pointer on canvas
     /// `rect`: two-finger drags, and in 3D secondary button or Shift drags.
     pub fn handle_pan(self, nav: &mut NavigationState, delta: egui::Vec2, rect: egui::Rect) {

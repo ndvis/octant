@@ -241,5 +241,9 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::MotionMaxSpeed => "최대 속도",
         SettingsKey::MotionReleasePause => "해제 지연",
         SettingsKey::MotionTweenDuration => "전환 시간",
+        SettingsKey::SphereTilt => "기울기",
+        SettingsKey::SphereTiltHover => "지구본 카메라를 수평선 쪽으로 기울이기 (0° = 수직)",
+        SettingsKey::SphereHeading => "방위",
+        SettingsKey::SphereHeadingHover => "지구본 방위 회전 (-180° ~ 180°, 0° = 북쪽 위)",
     })
 }
