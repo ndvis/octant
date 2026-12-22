@@ -19,7 +19,7 @@ log = "0.4"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["preserve_order"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
-flate2 = "1.0"
+flate2 = "1.1"
 inventory = "0.3"
 futures = { version = "0.3", default-features = false, features = ["alloc"] }
 web-time = "1.1"
@@ -30,36 +30,36 @@ zarrs_codec = "0.2"
 zarrs_plugin = "0.4"
 bytes = "1.12"
 async-trait = "0.1"
-half = "2.4"
+half = "2.7"
 weezl = "0.2"
 zstd = "0.14"
 ome_zarr_metadata = { version = "0.3.1", default-features = false }
-quick-xml = "0.41"
+quick-xml = "0.43"
 percent-encoding = "2.3"
-icechunk-format = { version = "2.4.2", default-features = false }
-icechunk-types = { version = "2.4.2", default-features = false }
+icechunk-format = { version = "2.5.0", default-features = false }
+icechunk-types = { version = "2.5.0", default-features = false }
 proj4rs = { version = "0.3.1", default-features = false }
 proj4wkt = "0.2.0"
-hdf5-pure = "=0.48.0"
-gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png"] }
+hdf5-pure = { version = "=0.49.0-rc.1", features = ["mat"] }
+gribberish = { version = "1.13.0", default-features = false, features = ["zarrs", "png"] }
 las = { version = "0.11", default-features = false }
 laz = "0.14"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-tokio = { version = "1.53", features = ["full"] }
+tokio = { version = "1.55", features = ["full"] }
 netcdf = { version = "0.12", features = ["static"] }
-rayon = "1.10"
+rayon = "1.12"
 reqwest = { version = "0.13", features = ["blocking", "json"] }
 md-5 = "0.11"
 crc32fast = "1.5"
 zarrs = { version = "0.23", features = ["blosc", "zstd", "sharding", "gzip", "zlib", "crc32c", "async", "filesystem", "pcodec"] }
 zarrs_object_store = { version = "0.7", features = ["http"] }
-zarrs_icechunk = "0.7.1"
-icechunk = "2.4.2"
+zarrs_icechunk = "0.8.0"
+icechunk = "2.5.0"
 object_store = { version = "0.14", features = ["http", "aws", "azure", "gcp"] }
 async-tiff = { version = "0.4.0", features = ["object_store", "reqwest", "tokio"] }
 crs-definitions = { version = "0.6", default-features = false, features = ["proj4"] }
-gribberish = { version = "1.10.0", default-features = false, features = ["zarrs", "png", "jpeg"] }
+gribberish = { version = "1.13.0", default-features = false, features = ["zarrs", "png", "jpeg"] }
 laz = { version = "0.14", features = ["parallel"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -80,7 +80,6 @@ path = "src/bin/data_worker.rs"
 
 [dev-dependencies]
 octant-i18n = { workspace = true, features = ["test-support"] }
-blusc = "0.0.8"
 bytemuck = "1.25"
 
 [lints]

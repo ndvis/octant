@@ -5,7 +5,7 @@
 //! hidden. Plain HDF5 files without them get dimensions by their scales' lengths, else
 //! `dim_N`.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use hdf5_pure::{AttrValue, File, Group};
 
@@ -42,7 +42,7 @@ struct Found {
     dataset: hdf5_pure::Dataset,
     shape: Vec<usize>,
     data_type: &'static str,
-    attrs: HashMap<String, AttrValue>,
+    attrs: BTreeMap<String, AttrValue>,
 }
 
 impl Found {
@@ -115,11 +115,10 @@ fn walk(
             too_large.push(join(prefix, &name));
             continue;
         };
-        let size = ds.datatype()?.type_size();
         out.push(Found {
             path: join(prefix, name.strip_prefix(NON_COORD).unwrap_or(&name)),
             shape,
-            data_type: type_name(&ds.dtype()?, size),
+            data_type: type_name(&ds.datatype()?),
             attrs: ds.attrs()?,
             dataset: windowed(group, &name, ds),
         });
