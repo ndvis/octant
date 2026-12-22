@@ -45,5 +45,9 @@ pub fn text(key: KeymapKey) -> Option<&'static str> {
         KeymapKey::TypeCommand => "Escribir una orden de voz",
         KeymapKey::PlotStaged => "Graficar la variable seleccionada",
         KeymapKey::GoToColorbar => "Ir a la siguiente barra de color",
+        KeymapKey::ViewFront => "Vista frontal (3D)",
+        KeymapKey::ViewSide => "Vista lateral (3D)",
+        KeymapKey::ViewTop => "Vista superior (3D)",
+        KeymapKey::ViewIsometric => "Vista isométrica (3D)",
     })
 }

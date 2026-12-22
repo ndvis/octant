@@ -45,5 +45,9 @@ pub fn text(key: KeymapKey) -> Option<&'static str> {
         KeymapKey::TypeCommand => "输入语音命令",
         KeymapKey::PlotStaged => "绘制所选变量",
         KeymapKey::GoToColorbar => "转到下一个色标",
+        KeymapKey::ViewFront => "前视图 (3D)",
+        KeymapKey::ViewSide => "侧视图 (3D)",
+        KeymapKey::ViewTop => "俯视图 (3D)",
+        KeymapKey::ViewIsometric => "等轴测视图 (3D)",
     })
 }

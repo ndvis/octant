@@ -3,6 +3,7 @@
 //! table of shortcuts is `bindings::TABLE`; the dispatcher, the canvas and
 //! the shortcut list all read it, so a key is bound in one place.
 
+use crate::app::CameraPreset;
 use crate::i18n::KeymapKey;
 use crate::ui::panel_layout::Panel;
 use egui::{Context, Event, Key, Modifiers, Vec2};
@@ -57,6 +58,7 @@ pub enum CanvasAction {
     ZoomIn,
     ZoomOut,
     ResetView,
+    Preset(CameraPreset),
     ToggleProbe,
     /// Stops the probe, else lets the canvas go.
     LeaveProbe,
@@ -165,18 +167,26 @@ pub(super) fn key_press(event: &Event) -> Option<(Key, Modifiers)> {
 }
 
 /// Takes the first press of `shortcut` from this frame's input (key repeat
-/// included), so no widget reads it after; the arrow's direction, or zero.
-pub fn take(ctx: &Context, shortcut: &Shortcut) -> Option<Vec2> {
+/// included), returning `(direction, repeat)` so callers can distinguish fresh
+/// presses from OS key-repeats; removes the event so no widget reads it after.
+pub fn take_with_repeat(ctx: &Context, shortcut: &Shortcut) -> Option<(Vec2, bool)> {
     ctx.input_mut(|i| {
-        let (at, direction) = i.events.iter().enumerate().find_map(|(at, e)| {
+        let (at, direction, repeat) = i.events.iter().enumerate().find_map(|(at, e)| {
             let (key, modifiers) = key_press(e)?;
+            let repeat = matches!(e, Event::Key { repeat: true, .. });
             modifiers_match(key, modifiers, shortcut.mods)
-                .then(|| shortcut.keys.direction(key).map(|d| (at, d)))
+                .then(|| shortcut.keys.direction(key).map(|d| (at, d, repeat)))
                 .flatten()
         })?;
         i.events.remove(at);
-        Some(direction)
+        Some((direction, repeat))
     })
+}
+
+/// Takes the first press of `shortcut` from this frame's input (key repeat
+/// included), so no widget reads it after; the arrow's direction, or zero.
+pub fn take(ctx: &Context, shortcut: &Shortcut) -> Option<Vec2> {
+    take_with_repeat(ctx, shortcut).map(|(d, _)| d)
 }
 
 /// Whether a key was pressed this frame: shortcuts are looked up only then.
@@ -184,10 +194,20 @@ pub fn any_pressed(ctx: &Context) -> bool {
     ctx.input(|i| i.events.iter().any(|e| key_press(e).is_some()))
 }
 
-/// Takes the first press of any shortcut for `action` whose scope `allows`.
-pub fn take_action(ctx: &Context, action: Action, allows: impl Fn(Scope) -> bool) -> Option<Vec2> {
+/// Takes the first press of any shortcut for `action` whose scope `allows`,
+/// returning `(direction, repeat)`.
+pub fn take_action_with_repeat(
+    ctx: &Context,
+    action: Action,
+    allows: impl Fn(Scope) -> bool,
+) -> Option<(Vec2, bool)> {
     TABLE
         .iter()
         .filter(|s| s.action == action && allows(s.scope))
-        .find_map(|s| take(ctx, s))
+        .find_map(|s| take_with_repeat(ctx, s))
+}
+
+/// Takes the first press of any shortcut for `action` whose scope `allows`.
+pub fn take_action(ctx: &Context, action: Action, allows: impl Fn(Scope) -> bool) -> Option<Vec2> {
+    take_action_with_repeat(ctx, action, allows).map(|(d, _)| d)
 }

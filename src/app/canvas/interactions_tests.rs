@@ -198,3 +198,37 @@ fn late_second_finger_keeps_the_drag() {
         .nav;
     assert!(nav.sphere_rotation_y > start.sphere_rotation_y, "{nav:?}");
 }
+
+/// Runs one frame of wheel scrolling `delta` points over the canvas center
+/// with smooth motion off, so a zoom applies at once.
+fn wheel(plot_type: PlotType, delta: Vec2) -> OctantApp {
+    let mut app = OctantApp::default();
+    app.view.nav.motion.params.enabled = false;
+    let mut h = Harness::new(CANVAS);
+    h.pointer(CANVAS.center(), None, &mut run(&mut app, plot_type));
+    let scroll = |phase| Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta,
+        phase,
+        source: egui::MouseWheelSource::Unknown,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let events = vec![
+        scroll(egui::TouchPhase::Start),
+        scroll(egui::TouchPhase::Move),
+    ];
+    h.frame(events, &mut run(&mut app, plot_type));
+    app
+}
+
+#[test]
+fn mostly_vertical_scroll_zooms_and_mostly_sideways_scroll_pans() {
+    let start = OctantApp::default().view.nav;
+    let vertical = wheel(PlotType::Heatmap, vec2(1.0, 10.0)).view.nav;
+    assert_ne!(vertical.heatmap_zoom, start.heatmap_zoom, "vertical zooms");
+    assert_eq!(vertical.heatmap_pan, start.heatmap_pan);
+
+    let sideways = wheel(PlotType::Heatmap, vec2(10.0, 1.0)).view.nav;
+    assert_eq!(sideways.heatmap_zoom, start.heatmap_zoom);
+    assert!(sideways.heatmap_pan.x > 0.0, "sideways pans");
+}

@@ -45,5 +45,9 @@ pub fn text(key: KeymapKey) -> Option<&'static str> {
         KeymapKey::TypeCommand => "音声コマンドを入力",
         KeymapKey::PlotStaged => "選んだ変数をプロット",
         KeymapKey::GoToColorbar => "次のカラーバーへ移動",
+        KeymapKey::ViewFront => "正面ビュー (3D)",
+        KeymapKey::ViewSide => "側面ビュー (3D)",
+        KeymapKey::ViewTop => "上面ビュー (3D)",
+        KeymapKey::ViewIsometric => "アイソメトリックビュー (3D)",
     })
 }

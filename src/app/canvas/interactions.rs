@@ -135,7 +135,7 @@ fn pointer_interactions(
 ) {
     let (zoom, scroll, shift) = response
         .ctx
-        .input(|i| (i.zoom_delta(), i.smooth_scroll_delta.y, i.modifiers.shift));
+        .input(|i| (i.zoom_delta(), i.smooth_scroll_delta, i.modifiers.shift));
     let nav = &mut app.view.nav;
     if response.drag_started() || (response.is_pointer_button_down_on() && !response.dragged()) {
         nav.motion.cancel();
@@ -159,13 +159,17 @@ fn pointer_interactions(
 
     if response.hovered() {
         let pointer = response.hover_pos().unwrap_or_else(|| canvas_rect.center());
-        if scroll != 0.0 {
-            let factor = crate::utils::scroll_zoom_factor(scroll);
+        if scroll.y.abs() >= scroll.x.abs() && scroll.y != 0.0 {
+            let factor = crate::utils::scroll_zoom_factor(scroll.y);
             if nav.motion.params.enabled {
                 nav.motion.queue_zoom(factor, pointer);
             } else {
                 controller.handle_zoom(nav, factor, pointer, canvas_rect);
             }
+            nav.view_interacting = true;
+        } else if scroll.x != 0.0 {
+            nav.motion.cancel();
+            controller.handle_drag(nav, egui::vec2(scroll.x, 0.0));
             nav.view_interacting = true;
         }
         if zoom != 1.0 {

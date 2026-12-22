@@ -1,7 +1,7 @@
 //! Unit tests for smooth camera inertia, damped scroll zoom, and eased transitions.
 
 use super::NavigationState;
-use super::camera_motion::DragKind;
+use super::camera_motion::{CameraPreset, DragKind};
 use crate::plots::PlotType;
 use egui::{Rect, pos2, vec2};
 
@@ -152,4 +152,27 @@ fn default_zoom_applies_in_one_frame() {
         nav.heatmap_zoom
     );
     assert!(!nav.step_motion(1.0 / 60.0, RECT, PlotType::Heatmap));
+}
+
+#[test]
+fn preset_tweens_reach_target_views() {
+    let mut nav = NavigationState::default();
+    nav.start_preset_tween(CameraPreset::Side);
+    for _ in 0..30 {
+        nav.step_motion(0.016, RECT, PlotType::Volume);
+    }
+    assert!(nav.sphere_rotation_x.abs() < 1e-3);
+    assert!((nav.sphere_rotation_y - std::f32::consts::FRAC_PI_2).abs() < 1e-3);
+
+    nav.start_preset_tween(CameraPreset::Top);
+    for _ in 0..30 {
+        nav.step_motion(0.016, RECT, PlotType::Volume);
+    }
+    assert!((nav.sphere_rotation_x - crate::plots::camera::PITCH_LIMIT).abs() < 1e-3);
+
+    // With smooth motion off, presets snap immediately.
+    nav.motion.params.enabled = false;
+    nav.start_preset_tween(CameraPreset::Front);
+    assert_eq!(nav.sphere_rotation_x, 0.0);
+    assert_eq!(nav.sphere_rotation_y, 0.0);
 }
