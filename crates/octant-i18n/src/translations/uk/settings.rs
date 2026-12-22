@@ -21,6 +21,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "Накладання",
         SettingsKey::SectionResolution => "Роздільність",
         SettingsKey::SectionView => "Вигляд",
+        SettingsKey::ViewCamera => "Камера",
+        SettingsKey::ViewGuides => "Напрямні",
         SettingsKey::Layers => "Шари",
         SettingsKey::BaseLayerHover => "Базовий шар: визначає полотно, осі та вигляд",
         SettingsKey::BaseTag => "база",

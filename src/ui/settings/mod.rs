@@ -1,4 +1,4 @@
-mod camera_motion;
+mod camera;
 mod channel_display;
 mod clipping;
 mod coastline;
@@ -26,7 +26,7 @@ mod support;
 mod support_tests;
 mod view;
 #[cfg(test)]
-pub(crate) use view::sphere_tilt_row;
+pub(crate) use camera::sphere_tilt_row;
 
 use crate::app::OctantApp;
 use crate::app::layers::LayerId;

@@ -25,6 +25,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "Sovrapposizioni",
         SettingsKey::SectionResolution => "Risoluzione",
         SettingsKey::SectionView => "Vista",
+        SettingsKey::ViewCamera => "Fotocamera",
+        SettingsKey::ViewGuides => "Guide",
         SettingsKey::Layers => "Livelli",
         SettingsKey::BaseLayerHover => {
             "Livello base: decide l'area di disegno, gli assi e la vista"

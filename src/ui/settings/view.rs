@@ -1,29 +1,38 @@
 use super::GROUP_GAP;
 use super::support::OptionSupport;
 use crate::app::OctantApp;
-use crate::i18n::{ColormapKey, Key, PlotOptionsKey, SettingsKey as K, tr};
-use crate::plots::PlotType;
+use crate::i18n::{ColormapKey, Key, SettingsKey as K, tr};
 use crate::ui::axes::{AxisStyle, MinorPlacement};
 use crate::ui::flow_row::{SliderLabel, labeled_slider};
-use crate::ui::icons::{Icon, UiIconExt};
 use crate::ui::number_input::LocalizedInput;
 
-/// One row of toggles (the heatmap's aspect ratio, the 3D camera, hover
-/// card and scale bar), the slicer's mode row and its options' row, the axes
-/// and the colorbars' box transparency while one shows, each group set apart.
+/// View section controls organized into three logical groups:
+/// Camera (navigation, framing, motion), Guides (canvas HUD, axes/graticule,
+/// colorbar backdrop), and Slicer (interactive clipping).
 pub(crate) fn show_view_controls(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) {
-    toggles_row(app, ui, support);
+    sub_header(ui, tr(K::ViewCamera));
+    super::camera::show_camera_controls(app, ui, support);
+
     ui.add_space(GROUP_GAP);
-    super::camera_motion::show_camera_motion(app, ui);
-    if support.camera.is_yes() && app.effective_canvas_plot_type() == PlotType::Sphere {
-        ui.add_space(GROUP_GAP);
-        sphere_tilt_row(app, ui);
-    }
+    sub_header(ui, tr(K::ViewGuides));
+    guides_controls(app, ui, support);
+
     if support.slice.is_yes() {
         ui.add_space(GROUP_GAP);
         ui.horizontal_wrapped(|ui| super::slicer::show_slicer(app, ui));
         super::slicer::show_slicer_options(app, ui, support.coastlines.is_yes());
     }
+}
+
+/// Muted sub-group title inside the View section.
+fn sub_header(ui: &mut egui::Ui, title: &str) {
+    ui.label(egui::RichText::new(title).small().weak());
+}
+
+/// Canvas HUD toggles (hover card, scale bar, compass), 2D axes/graticule,
+/// and the colorbar backdrop transparency slider.
+fn guides_controls(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) {
+    hud_toggles_row(app, ui, support);
     if support.axes.is_yes() {
         ui.add_space(GROUP_GAP);
         let plot_type = app.effective_canvas_plot_type();
@@ -42,39 +51,18 @@ pub(crate) fn show_view_controls(app: &mut OctantApp, ui: &mut egui::Ui, support
         labeled_slider(
             ui,
             "colorbar_transparency",
-            SliderLabel::After(tr(ColormapKey::BoxTransparency)),
+            SliderLabel::Before(tr(ColormapKey::BoxTransparency)),
             egui::Slider::new(&mut app.ui.layout.colorbar_transparency, 0.0..=1.0)
                 .localized()
                 .custom_formatter(|n, _| format!("{:.0}%", n * 100.0)),
-        );
+        )
+        .on_hover_text(tr(ColormapKey::BoxTransparencyHover));
     }
 }
 
-/// The aspect ratio, 3D camera, hover card and scale bar, as
-/// far as the plot uses them, wrapping within the panel.
-fn toggles_row(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) {
+/// Canvas HUD toggles: hover card, scale bar, and compass.
+fn hud_toggles_row(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) {
     ui.horizontal_wrapped(|ui| {
-        if support.aspect_ratio.is_yes() {
-            toggle(
-                ui,
-                &mut app.ui.layout.enforce_data_aspect_ratio,
-                PlotOptionsKey::AspectRatio,
-                PlotOptionsKey::AspectRatioHover,
-            );
-        }
-        if support.camera.is_yes() {
-            let rotate = &mut app.view.nav.sphere_auto_rotate;
-            ui.selectable_label(*rotate, tr(K::AutoRotate))
-                .clicked()
-                .then(|| *rotate = !*rotate);
-            if ui
-                .icon_button(Icon::Reset, tr(K::ResetView))
-                .on_hover_text(tr(K::ResetViewHover))
-                .clicked()
-            {
-                app.view.nav.reset_3d_camera();
-            }
-        }
         let hover_card = app.ui.layout.show_hover_card;
         toggle(
             ui,
@@ -114,50 +102,6 @@ fn toggles_row(app: &mut OctantApp, ui: &mut egui::Ui, support: &OptionSupport) 
             );
         }
     });
-}
-
-/// Sphere surface tilt (`0°`–`78°`) and heading (`-180°`–`180°`).
-pub(crate) fn sphere_tilt_row(app: &mut OctantApp, ui: &mut egui::Ui) {
-    let mut heading_deg = app.view.nav.sphere_heading.to_degrees().rem_euclid(360.0);
-    if heading_deg > 180.0 {
-        heading_deg -= 360.0;
-    }
-    let heading_resp = labeled_slider(
-        ui,
-        "sphere_heading",
-        SliderLabel::Before(tr(K::SphereHeading)),
-        egui::Slider::new(&mut heading_deg, -180.0..=180.0)
-            .clamping(egui::SliderClamping::Edits)
-            .suffix("°")
-            .fixed_decimals(1)
-            .localized(),
-    );
-    if heading_resp
-        .on_hover_text(tr(K::SphereHeadingHover))
-        .changed()
-    {
-        app.view.nav.motion.cancel();
-        app.view.nav.sphere_heading = heading_deg.to_radians().rem_euclid(std::f32::consts::TAU);
-    }
-
-    let max_deg = crate::plots::camera::MAX_SPHERE_TILT.to_degrees().round();
-    let mut deg = app.view.nav.sphere_tilt.to_degrees().clamp(0.0, max_deg);
-    let response = labeled_slider(
-        ui,
-        "sphere_tilt",
-        SliderLabel::Before(tr(K::SphereTilt)),
-        egui::Slider::new(&mut deg, 0.0..=max_deg)
-            .clamping(egui::SliderClamping::Edits)
-            .suffix("°")
-            .fixed_decimals(0)
-            .localized(),
-    );
-    if response.on_hover_text(tr(K::SphereTiltHover)).changed() {
-        app.view.nav.motion.cancel();
-        app.view.nav.sphere_tilt = deg
-            .to_radians()
-            .clamp(0.0, crate::plots::camera::MAX_SPHERE_TILT);
-    }
 }
 
 /// The axes' major and minor rows: ticks and grid lines each on or off, and
@@ -216,7 +160,12 @@ fn minor_placement(style: &mut AxisStyle, ui: &mut egui::Ui) {
 }
 
 /// A selectable label flipping `on`.
-fn toggle(ui: &mut egui::Ui, on: &mut bool, label: impl Into<Key>, hover: impl Into<Key>) {
+pub(super) fn toggle(
+    ui: &mut egui::Ui,
+    on: &mut bool,
+    label: impl Into<Key>,
+    hover: impl Into<Key>,
+) {
     if ui
         .selectable_label(*on, tr(label))
         .on_hover_text(tr(hover))

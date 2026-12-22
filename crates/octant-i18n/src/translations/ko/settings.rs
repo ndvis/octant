@@ -19,6 +19,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "오버레이",
         SettingsKey::SectionResolution => "해상도",
         SettingsKey::SectionView => "보기",
+        SettingsKey::ViewCamera => "카메라",
+        SettingsKey::ViewGuides => "안내선",
         SettingsKey::Layers => "레이어",
         SettingsKey::BaseLayerHover => "기본 레이어: 캔버스, 축, 보기를 결정합니다",
         SettingsKey::BaseTag => "기본",

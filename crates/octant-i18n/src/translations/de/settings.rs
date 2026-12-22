@@ -19,6 +19,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "Überlagerungen",
         SettingsKey::SectionResolution => "Auflösung",
         SettingsKey::SectionView => "Ansicht",
+        SettingsKey::ViewCamera => "Kamera",
+        SettingsKey::ViewGuides => "Hilfen",
         SettingsKey::Layers => "Ebenen",
         SettingsKey::BaseLayerHover => "Basisebene: bestimmt Zeichenfläche, Achsen und Ansicht",
         SettingsKey::BaseTag => "Basis",

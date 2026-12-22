@@ -21,6 +21,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "オーバーレイ",
         SettingsKey::SectionResolution => "解像度",
         SettingsKey::SectionView => "表示",
+        SettingsKey::ViewCamera => "カメラ",
+        SettingsKey::ViewGuides => "ガイド",
         SettingsKey::Layers => "レイヤー",
         SettingsKey::BaseLayerHover => "ベースレイヤー: キャンバス、軸、表示を決めます",
         SettingsKey::BaseTag => "ベース",

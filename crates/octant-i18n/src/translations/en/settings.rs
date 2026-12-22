@@ -19,6 +19,8 @@ pub fn text(key: SettingsKey) -> &'static str {
         SettingsKey::SectionOverlays => "Overlays",
         SettingsKey::SectionResolution => "Resolution",
         SettingsKey::SectionView => "View",
+        SettingsKey::ViewCamera => "Camera",
+        SettingsKey::ViewGuides => "Guides",
         SettingsKey::Layers => "Layers",
         SettingsKey::BaseLayerHover => "Base layer: decides the canvas, axes and view",
         SettingsKey::BaseTag => "base",

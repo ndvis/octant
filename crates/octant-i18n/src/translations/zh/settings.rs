@@ -17,6 +17,8 @@ pub fn text(key: SettingsKey) -> Option<&'static str> {
         SettingsKey::SectionOverlays => "叠加",
         SettingsKey::SectionResolution => "分辨率",
         SettingsKey::SectionView => "视图",
+        SettingsKey::ViewCamera => "相机",
+        SettingsKey::ViewGuides => "辅助线",
         SettingsKey::Layers => "图层",
         SettingsKey::BaseLayerHover => "基础图层：决定画布、坐标轴和视图",
         SettingsKey::BaseTag => "基础",
