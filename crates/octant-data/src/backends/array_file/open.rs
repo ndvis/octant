@@ -15,15 +15,23 @@ use crate::blocks::BlockStoreError;
 /// An open file, shared by the store's reads.
 pub type Shared = Arc<dyn ArrayFileReader + Send + Sync>;
 
+/// Identifies `source`'s format from its leading bytes, `name` naming it in errors.
+pub(super) fn sniff_source<S: RangeSource>(
+    source: &S,
+    name: &str,
+) -> Result<FileFormat, BlockStoreError> {
+    let len = source.len().min(SNIFF_BYTES as u64);
+    let mut head = vec![0; len as usize];
+    (source.read_at(0, &mut head)).map_err(|e| format!("Failed to read '{name}': {e}"))?;
+    Ok(sniff(&head))
+}
+
 /// Opens the file `source` reads, `name` naming it in errors.
 pub fn open_source<S: RangeSource + Send + Sync + 'static>(
     source: S,
     name: &str,
 ) -> Result<Shared, BlockStoreError> {
-    let len = source.len().min(SNIFF_BYTES as u64);
-    let mut head = vec![0; len as usize];
-    (source.read_at(0, &mut head)).map_err(|e| format!("Failed to read '{name}': {e}"))?;
-    Ok(match sniff(&head) {
+    Ok(match sniff_source(&source, name)? {
         FileFormat::Grib => Arc::new(GribReader::open(Box::new(source), name)?),
         FileFormat::Classic => Arc::new(ClassicReader::open(Box::new(source), name)?),
         FileFormat::Matlab | FileFormat::Hdf5 => Arc::new(PureReader::open(source, name)?),

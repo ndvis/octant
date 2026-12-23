@@ -17,14 +17,6 @@ pub enum FileFormat {
     Hdf5,
 }
 
-impl FileFormat {
-    /// Whether desktop opens must bypass netCDF-C and use the pure-Rust readers.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn is_pure_only(self) -> bool {
-        matches!(self, Self::Grib | Self::Matlab)
-    }
-}
-
 /// Identifies the format of a file from its first [`SNIFF_BYTES`] bytes.
 pub fn sniff(head: &[u8]) -> FileFormat {
     if crate::backends::grib::is_grib(head) {
