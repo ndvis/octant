@@ -3,9 +3,13 @@
 //! lazily through a [`Source`]; its variables are described once, when it opens.
 
 mod attrs;
+mod groups;
 mod mat;
 mod netcdf4;
 
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod groups_tests;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod index_tests;
@@ -75,6 +79,17 @@ fn refusal(head: &[u8]) -> Option<&'static str> {
     )
 }
 
+/// Fails on an HDF5 file netCDF-C must not open, its groups looping; other files pass.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn refuse_loops<S: RangeSource + Send + Sync + 'static>(
+    source: S,
+) -> Result<(), BlockStoreError> {
+    match File::from_source(Hdf5Source(source)) {
+        Ok(file) => groups::refuse_loops(&file, false),
+        Err(_) => Ok(()),
+    }
+}
+
 impl PureReader {
     /// Opens the file `source` reads, `name` naming it in errors.
     pub fn open<S: RangeSource + Send + Sync + 'static>(
@@ -95,6 +110,7 @@ impl PureReader {
             .with_chunk_cache(CHUNKS);
         let file = File::from_source_with_options(source, properties)
             .map_err(|e| failed(&format!("Failed to open '{name}' as NetCDF-4/HDF5"), e))?;
+        groups::refuse_loops(&file, matlab)?;
         let (globals, entries) = match matlab {
             true => mat::catalog(&file),
             false => netcdf4::catalog(&file),

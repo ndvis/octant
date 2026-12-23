@@ -2,10 +2,13 @@
 //! GRIB2 files (`backends/grib/`) and remote (`http(s)://`, `s3://`) files through the
 //! readers of any byte source, the remote ones read by ranged requests.
 
-use super::open::{Shared, open_path, open_source};
+#[cfg(any(test, feature = "test-support"))]
+use super::open::open_path;
+use super::open::{Shared, open_source, sniff_source};
 use super::reader::ArrayFileReader;
+use super::sniff::FileFormat;
 use crate::backends::netcdf::c_reader::CReader;
-use crate::backends::range::{RangeSource, open_http};
+use crate::backends::range::{FileSource, RangeSource, open_http};
 use crate::blocks::BlockStoreError;
 
 #[derive(Clone)]
@@ -22,15 +25,6 @@ impl std::fmt::Debug for ArrayFileBlockStore {
             .field("file_path", &self.file_path)
             .finish()
     }
-}
-
-/// Whether the file at `path` is one netCDF-C does not read (GRIB2 or MATLAB).
-fn is_pure_only(path: &std::path::Path) -> bool {
-    use std::io::Read;
-    let bytes = super::sniff::SNIFF_BYTES;
-    let mut head = Vec::with_capacity(bytes);
-    let read = std::fs::File::open(path).and_then(|f| f.take(bytes as u64).read_to_end(&mut head));
-    read.is_ok() && super::sniff::sniff(&head).is_pure_only()
 }
 
 impl ArrayFileBlockStore {
@@ -68,9 +62,13 @@ impl ArrayFileBlockStore {
             .into());
         }
         let file_path = p.to_string_lossy().to_string();
-        let pure = match is_pure_only(&p) {
-            true => Some(open_path(&file_path)?),
-            false => {
+        let source = FileSource::new(std::fs::File::open(&p)?)?;
+        let pure = match sniff_source(&source, &file_path)? {
+            FileFormat::Grib | FileFormat::Matlab => Some(open_source(source, &file_path)?),
+            format => {
+                if format == FileFormat::Hdf5 {
+                    crate::backends::netcdf::pure::refuse_loops(source)?;
+                }
                 // Verify that the file can be opened and parsed by netcdf
                 CReader::open(&file_path)?;
                 None
