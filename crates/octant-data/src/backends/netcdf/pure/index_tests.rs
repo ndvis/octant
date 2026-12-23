@@ -8,9 +8,9 @@ use crate::backends::netcdf::test_support::{TempNc, netcdf_lock};
 use crate::backends::range::ReadAhead;
 
 /// The open file's dataset holding `path`.
-fn dataset<'a>(reader: &'a PureReader, path: &str) -> &'a hdf5_pure::Dataset {
-    let entry = reader.entries.iter().find(|e| e.var.path == path);
-    &entry.unwrap_or_else(|| panic!("{path}")).dataset
+fn dataset(reader: &PureReader, path: &str) -> hdf5_pure::Dataset {
+    let entry = reader.catalog.entries.iter().find(|e| e.var.path == path);
+    (entry.unwrap_or_else(|| panic!("{path}"))).dataset()
 }
 
 /// `bytes` read through a [`ReadAhead`], as a remote file is.

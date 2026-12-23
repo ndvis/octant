@@ -152,6 +152,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "{} pesan dari berkas GRIB ini tidak ditampilkan: grid, produk, atau pengemasannya tidak didukung, atau mengulang waktu dan level pesan lain"
         }
+        DatasetKey::GroupsLeftOut => {
+            "{} grup dalam berkas ini tidak dibaca: jumlahnya terlalu banyak, grup tersebut bersarang terlalu dalam, atau menaut kembali ke grup yang memuatnya"
+        }
         DatasetKey::Plate => "Pelat",
         DatasetKey::PlateAcquisition => "Akuisisi",
         DatasetKey::PlateAllAcquisitions => "Semua",

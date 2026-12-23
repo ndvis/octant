@@ -154,6 +154,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "{} meldinger i denne GRIB-filen vises ikke: rutenettet, produktet eller pakkingen deres støttes ikke, eller de gjentar tiden og nivået til en annen melding"
         }
+        DatasetKey::GroupsLeftOut => {
+            "{} grupper i denne filen leses ikke: det er for mange, de er nestet for dypt, eller lenker tilbake til en gruppe som inneholder dem"
+        }
         DatasetKey::Plate => "Plate",
         DatasetKey::PlateAcquisition => "Opptak",
         DatasetKey::PlateAllAcquisitions => "Alle",

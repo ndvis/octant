@@ -13,6 +13,9 @@ pub mod slice;
 pub mod sniff;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod store_desktop;
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod store_desktop_tests;
 #[cfg(target_arch = "wasm32")]
 pub mod store_wasm;
 

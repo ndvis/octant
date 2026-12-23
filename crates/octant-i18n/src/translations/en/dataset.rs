@@ -140,6 +140,9 @@ pub fn text(key: DatasetKey) -> &'static str {
         DatasetKey::GribMessagesLeftOut => {
             "{} messages of this GRIB file are not shown: their grid, product or packing is not supported, or they repeat another message's time and level"
         }
+        DatasetKey::GroupsLeftOut => {
+            "{} groups of this file are not read: there are too many, they nest too deeply, or link back to a group that contains them"
+        }
         DatasetKey::Plate => "Plate",
         DatasetKey::PlateAcquisition => "Acquisition",
         DatasetKey::PlateAllAcquisitions => "All",

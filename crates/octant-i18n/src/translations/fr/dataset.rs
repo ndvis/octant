@@ -154,6 +154,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "{} messages de ce fichier GRIB ne sont pas affichés : leur grille, leur produit ou leur compression n'est pas pris en charge, ou ils répètent le temps et le niveau d'un autre message"
         }
+        DatasetKey::GroupsLeftOut => {
+            "{} groupes de ce fichier ne sont pas lus : ils sont trop nombreux, ils sont imbriqués trop profondément ou renvoient à un groupe qui les contient"
+        }
         DatasetKey::Plate => "Plaque",
         DatasetKey::PlateAcquisition => "Acquisition",
         DatasetKey::PlateAllAcquisitions => "Toutes",

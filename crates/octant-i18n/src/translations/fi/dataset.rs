@@ -144,6 +144,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "Tämän GRIB-tiedoston {} viestiä ei näytetä: niiden hilaa, tuotetta tai pakkausta ei tueta, tai ne toistavat toisen viestin ajan ja tason"
         }
+        DatasetKey::GroupsLeftOut => {
+            "Tämän tiedoston {} ryhmää jätetään lukematta: niitä on liikaa, ne ovat liian syvällä tai linkittävät takaisin ryhmään, joka sisältää ne"
+        }
         DatasetKey::Plate => "Kuoppalevy",
         DatasetKey::PlateAcquisition => "Kuvauskerta",
         DatasetKey::PlateAllAcquisitions => "Kaikki",

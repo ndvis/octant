@@ -144,6 +144,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "Повідомлення цього файлу GRIB не показано ({}): їхня сітка, продукт або пакування не підтримуються, або вони повторюють час і рівень іншого повідомлення"
         }
+        DatasetKey::GroupsLeftOut => {
+            "{} груп цього файлу не прочитано: їх забагато, вони вкладені надто глибоко або посилаються на групу, що їх містить"
+        }
         DatasetKey::Plate => "Планшет",
         DatasetKey::PlateAcquisition => "Знімання",
         DatasetKey::PlateAllAcquisitions => "Усі",

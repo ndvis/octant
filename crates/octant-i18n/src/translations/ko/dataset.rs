@@ -150,6 +150,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "이 GRIB 파일의 메시지 {}개는 표시되지 않습니다: 격자, 제품 또는 압축 방식이 지원되지 않거나 다른 메시지와 시간 및 레벨이 겹칩니다"
         }
+        DatasetKey::GroupsLeftOut => {
+            "이 파일의 그룹 {}개는 읽지 않습니다: 수가 한도를 초과하거나, 너무 깊게 중첩되었거나 자신을 포함하는 그룹으로 다시 연결됩니다"
+        }
         DatasetKey::Plate => "플레이트",
         DatasetKey::PlateAcquisition => "획득",
         DatasetKey::PlateAllAcquisitions => "전체",

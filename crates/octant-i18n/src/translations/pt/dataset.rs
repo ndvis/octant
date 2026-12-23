@@ -154,6 +154,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "{} mensagens deste arquivo GRIB não são mostradas: a grade, o produto ou o empacotamento não são suportados, ou repetem o tempo e o nível de outra mensagem"
         }
+        DatasetKey::GroupsLeftOut => {
+            "{} grupos deste arquivo não são lidos: há grupos demais, estão aninhados profundamente demais ou apontam de volta para um grupo que os contém"
+        }
         DatasetKey::Plate => "Placa",
         DatasetKey::PlateAcquisition => "Aquisição",
         DatasetKey::PlateAllAcquisitions => "Todas",

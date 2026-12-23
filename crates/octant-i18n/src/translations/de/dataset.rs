@@ -156,6 +156,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "{} Nachrichten dieser GRIB-Datei werden nicht angezeigt: ihr Gitter, Produkt oder ihre Packung wird nicht unterstützt, oder sie wiederholen Zeit und Ebene einer anderen Nachricht"
         }
+        DatasetKey::GroupsLeftOut => {
+            "{} Gruppen dieser Datei werden nicht gelesen: Es sind zu viele, sie sind zu tief verschachtelt oder verweisen zurück auf eine Gruppe, die sie enthält"
+        }
         DatasetKey::Plate => "Platte",
         DatasetKey::PlateAcquisition => "Aufnahme",
         DatasetKey::PlateAllAcquisitions => "Alle",

@@ -152,6 +152,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "この GRIB ファイルの {} 件のメッセージは表示されません: グリッド、プロダクト、またはパッキングに対応していないか、別のメッセージと時刻とレベルが重複しています"
         }
+        DatasetKey::GroupsLeftOut => {
+            "このファイルの {} 個のグループは読み込まれません: 数が多すぎるか、入れ子が深すぎるか、自身を含むグループへリンクしています"
+        }
         DatasetKey::Plate => "プレート",
         DatasetKey::PlateAcquisition => "撮像",
         DatasetKey::PlateAllAcquisitions => "すべて",

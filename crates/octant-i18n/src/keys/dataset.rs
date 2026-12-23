@@ -117,6 +117,7 @@ crate::keys::define_keys! {
     MatArraysLeftOut,
     VariablesTooLargeForBrowser,
     GribMessagesLeftOut,
+    GroupsLeftOut,
     // OME-Zarr plates
     Plate,
     PlateAcquisition,

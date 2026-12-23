@@ -6,25 +6,28 @@
 //! shape reversed: values keep HDF5's order and the dimensions are named for MATLAB's
 //! (`dim_1` is the last stored one).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use hdf5_pure::mat::MatClass;
 use hdf5_pure::{AttrValue, Dataset, Datatype, File, Group};
 
 use super::attrs::{calibration, text, texts};
-use super::{Entry, chunks_of, shape_of, type_name, windowed};
+use super::{Catalog, Entry, GroupBudget, chunks_of, shape_of, type_name, windowed};
 use crate::backends::array_file::reader::{FileVar, join, report_left_out};
 use crate::i18n::DatasetKey;
 
 /// Every numeric variable of `file`; MATLAB files have no global attributes.
-pub(super) fn catalog(
-    file: &File,
-) -> Result<(HashMap<String, String>, Vec<Entry>), hdf5_pure::Error> {
+pub(super) fn catalog(file: &File) -> Result<Catalog, hdf5_pure::Error> {
     let mut found = Found::default();
     walk(&file.root(), "", &mut found)?;
+    found.groups.report();
     report_left_out(DatasetKey::MatArraysLeftOut, &found.unsupported);
     report_left_out(DatasetKey::VariablesTooLargeForBrowser, &found.too_large);
-    Ok((HashMap::new(), found.entries))
+    Ok(Catalog {
+        may_loop: found.groups.may_loop(),
+        entries: found.entries,
+        ..Catalog::default()
+    })
 }
 
 fn class_of(attrs: &BTreeMap<String, AttrValue>) -> Option<MatClass> {
@@ -39,11 +42,16 @@ struct Found {
     unsupported: Vec<String>,
     /// Arrays whose lengths do not fit `usize` (the browser's 32 bits).
     too_large: Vec<String>,
+    groups: GroupBudget,
 }
 
 /// Collects `group`'s variables, and what it leaves out, into `found`.
 fn walk(group: &Group, prefix: &str, found: &mut Found) -> Result<(), hdf5_pure::Error> {
-    for (name, ds) in group.iter_datasets()? {
+    let datasets: Vec<_> = group.iter_datasets()?.collect();
+    if !found.groups.open(group, &datasets) {
+        return Ok(());
+    }
+    for (name, ds) in datasets {
         let path = join(prefix, &name);
         let attrs = ds.attrs()?;
         if let Some(why) = why_left_out(&ds, &attrs)? {
@@ -64,8 +72,12 @@ fn walk(group: &Group, prefix: &str, found: &mut Found) -> Result<(), hdf5_pure:
         if name.starts_with('#') || !struct_group {
             continue;
         }
-        walk(&sub, &join(prefix, &name), found)?;
+        let path = join(prefix, &name);
+        if found.groups.enter(&path) {
+            walk(&sub, &path, found)?;
+        }
     }
+    found.groups.close();
     Ok(())
 }
 
@@ -109,8 +121,6 @@ fn variable(
         calibration: calibration(attrs),
         chunks: chunks_of(ds),
     };
-    Ok(Entry {
-        var,
-        dataset: ds.clone(),
-    })
+    let stored = var.path.clone();
+    Ok(Entry::new(var, stored, ds.clone()))
 }

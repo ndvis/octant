@@ -73,6 +73,11 @@ pub trait ArrayFileReader {
     -> Result<Raw, BlockStoreError>;
     /// The labels of a text variable `coord_read::text_dimension` accepts.
     fn labels(&self, var: &FileVar) -> Option<Vec<String>>;
+    /// Whether netCDF-C reads the file better than this reader: some values or dimension
+    /// names are out of its reach, and netCDF-C can walk the groups.
+    fn better_in_netcdf_c(&self) -> bool {
+        false
+    }
 }
 
 /// `what` failed with `e`.

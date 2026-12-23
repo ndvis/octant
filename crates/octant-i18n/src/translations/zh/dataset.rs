@@ -148,6 +148,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "此 GRIB 文件中的 {} 条消息未显示：不支持其网格、产品或打包方式，或与另一条消息的时间和层次重复"
         }
+        DatasetKey::GroupsLeftOut => {
+            "此文件中的 {} 个组未读取：数量过多、嵌套过深，或链接回包含它们的组"
+        }
         DatasetKey::Plate => "孔板",
         DatasetKey::PlateAcquisition => "采集",
         DatasetKey::PlateAllAcquisitions => "全部",

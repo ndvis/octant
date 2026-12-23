@@ -144,6 +144,9 @@ pub fn text(key: DatasetKey) -> Option<&'static str> {
         DatasetKey::GribMessagesLeftOut => {
             "{} meddelanden i den här GRIB-filen visas inte: deras rutnät, produkt eller packning stöds inte, eller så upprepar de ett annat meddelandes tid och nivå"
         }
+        DatasetKey::GroupsLeftOut => {
+            "{} grupper i den här filen läses inte: de är för många, de är för djupt nästlade, eller länkar tillbaka till en grupp som innehåller dem"
+        }
         DatasetKey::Plate => "Platta",
         DatasetKey::PlateAcquisition => "Bildtagning",
         DatasetKey::PlateAllAcquisitions => "Alla",
