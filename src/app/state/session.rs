@@ -144,8 +144,9 @@ impl OctantApp {
         let Some(meta) = self.plotted().metadata.as_ref() else {
             return true;
         };
-        let (shown, staged) = (self.plotted().variable_idx, self.selected.variable_idx);
-        !crate::app::multiscale::same_variable(meta, shown, staged)
+        let shown = (meta, self.plotted().variable_idx);
+        let staged_meta = self.selected.metadata.as_ref().unwrap_or(meta);
+        !crate::app::multiscale::same_variable(shown, (staged_meta, self.selected.variable_idx))
             || self.plotted().store_target != self.selected.store_target
     }
 
@@ -154,6 +155,7 @@ impl OctantApp {
         if let Some(meta) = self.plotted().metadata.clone() {
             self.set_active_metadata(meta);
             self.copy_plotted_to_selected();
+            self.data.staged_source = self.selected_source_id();
         }
     }
 

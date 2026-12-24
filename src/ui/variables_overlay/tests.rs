@@ -1,7 +1,7 @@
 //! Headless egui harness for the variable tree, plus mouse interaction tests.
 //! Keyboard navigation tests live in `nav_tests.rs`.
 
-use super::nav::{NodeKey, folder_id, row_id};
+use super::nav::{NodeKey, TreeScope, folder_id, row_id};
 use super::row::RowKind;
 use super::search_jump;
 use super::tree::{VariableTreeContext, render_tree_group};
@@ -63,7 +63,7 @@ pub(super) fn frame(ctx: &egui::Context, events: Vec<Event>, search_active: bool
             variables: &variables,
             selected_idx: usize::MAX,
             selected_level: Default::default(),
-            search_active,
+            scope: TreeScope::list(search_active),
             newly_selected: None,
             search_id: search.id,
             search_jump: jump,
@@ -72,7 +72,7 @@ pub(super) fn frame(ctx: &egui::Context, events: Vec<Event>, search_active: bool
         out = Some(Frame {
             origin,
             row_step,
-            ocean_id: folder_id("ocean", search_active),
+            ocean_id: folder_id("ocean", TreeScope::list(search_active)),
             selected: tree_ctx.newly_selected.map(|(idx, _)| idx),
             search_id: search.id,
         });
@@ -118,7 +118,7 @@ pub(super) fn press_with(
 
 /// Focus the row of `key`, as a click or earlier navigation would.
 pub(super) fn focus(ctx: &egui::Context, key: NodeKey<'_>, search_active: bool) {
-    key_focus::request(ctx, row_id(key, search_active));
+    key_focus::request(ctx, row_id(key, TreeScope::list(search_active)));
 }
 
 pub(super) fn focused(ctx: &egui::Context) -> Option<Id> {

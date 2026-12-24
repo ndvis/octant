@@ -43,6 +43,9 @@ pub struct VariableInfo {
 impl VariableInfo {
     /// Returns the leaf name of the variable (e.g. "u_wind" for "atmosphere/forecast/u_wind").
     pub fn leaf_name(&self) -> &str {
+        if self.is_rgb() {
+            return &self.name;
+        }
         let clean = self.name.trim_start_matches('/').trim_end_matches('/');
         clean.rsplit('/').next().unwrap_or(clean)
     }
@@ -50,11 +53,22 @@ impl VariableInfo {
     /// Returns the group prefix path of the variable (e.g. "atmosphere/forecast" or None for root variables).
     pub fn group_path(&self) -> Option<&str> {
         let clean = self.name.trim_start_matches('/').trim_end_matches('/');
-        if let Some(pos) = clean.rfind('/') {
+        if let Some(pos) = clean.rfind('/').filter(|_| !self.is_rgb()) {
             Some(&clean[..pos])
         } else {
             None
         }
+    }
+
+    /// Whether this is three variables combined (`metadata::rgb`), its name holding theirs.
+    pub fn is_rgb(&self) -> bool {
+        super::rgb::rgb_parts(&self.name).is_some()
+    }
+
+    /// Whether lists of a dataset's variables show this one: not a coarser level (its
+    /// level 0 stands for it) nor a combined variable (listed by the app).
+    pub fn is_listed(&self) -> bool {
+        !self.is_coarser_level() && !self.is_rgb()
     }
 
     /// The stack this variable is level 0 of.
@@ -81,8 +95,8 @@ impl VariableInfo {
     /// multiscale stack, else its own.
     pub fn display_group(&self) -> &str {
         match self.stack_base() {
-            Some(r) => r.set.display_group(),
-            None => self.group_path().unwrap_or(""),
+            Some(r) if !self.is_rgb() => r.set.display_group(),
+            _ => self.group_path().unwrap_or(""),
         }
     }
 

@@ -22,29 +22,64 @@ pub enum NodeKey<'a> {
     Level(usize, usize),
 }
 
+/// Which of the variable trees a row belongs to; each keeps its own open
+/// folders, and row ids of their own let two draw at once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct TreeScope {
+    /// A band's picker (`picker.rs`), which offers whole variables: no levels.
+    pub picker: bool,
+    pub searching: bool,
+}
+
+impl TreeScope {
+    /// The Variables panel's list.
+    pub fn list(searching: bool) -> Self {
+        Self {
+            picker: false,
+            searching,
+        }
+    }
+
+    /// A band's picker.
+    pub fn picker(searching: bool) -> Self {
+        Self {
+            picker: true,
+            searching,
+        }
+    }
+}
+
 pub(super) fn base_id() -> Id {
     Id::unique("octant_variables_tree")
 }
 
 /// Open/closed state id of a folder. Search keeps its own state, so results
 /// always start expanded and clearing the search restores the browse state.
-pub fn folder_id(full_path: &str, search_active: bool) -> Id {
-    base_id().with(("var_tree_group", search_active, full_path))
+pub fn folder_id(full_path: &str, scope: TreeScope) -> Id {
+    base_id().with(("var_tree_group", scope, full_path))
 }
 
-pub fn row_id(key: NodeKey<'_>, search_active: bool) -> Id {
-    base_id().with(("var_tree_row", search_active, key))
+pub fn row_id(key: NodeKey<'_>, scope: TreeScope) -> Id {
+    base_id().with(("var_tree_row", scope, key))
 }
 
 /// A folder's open/closed state. The single place that says folders start
 /// open while searching and closed while browsing.
-pub fn folder_state(ctx: &Context, full_path: &str, search_active: bool) -> CollapsingState {
-    let id = folder_id(full_path, search_active);
-    CollapsingState::load_with_default_open(ctx, id, search_active)
+pub fn folder_state(ctx: &Context, full_path: &str, scope: TreeScope) -> CollapsingState {
+    let id = folder_id(full_path, scope);
+    CollapsingState::load_with_default_open(ctx, id, scope.searching)
 }
 
-pub(super) fn is_folder_open(ctx: &Context, full_path: &str, search_active: bool) -> bool {
-    folder_state(ctx, full_path, search_active).is_open()
+pub(super) fn is_folder_open(ctx: &Context, full_path: &str, scope: TreeScope) -> bool {
+    folder_state(ctx, full_path, scope).is_open()
+}
+
+/// Opens the folders down to the group at `path`.
+pub(super) fn reveal(ctx: &Context, path: &str, scope: TreeScope) {
+    let ends = path.match_indices('/').map(|(i, _)| i);
+    for end in ends.chain([path.len()]) {
+        set_open(ctx, NodeKey::Folder(&path[..end]), scope, true);
+    }
 }
 
 /// Where focus should go after a key in the search field.
@@ -56,10 +91,10 @@ pub enum SearchJump {
     FirstVariable,
 }
 
-fn set_open(ctx: &Context, key: NodeKey<'_>, search: bool, open: bool) {
+fn set_open(ctx: &Context, key: NodeKey<'_>, scope: TreeScope, open: bool) {
     let mut state = match key {
-        NodeKey::Folder(path) => folder_state(ctx, path, search),
-        NodeKey::Variable(idx) => stack_state(ctx, idx, search),
+        NodeKey::Folder(path) => folder_state(ctx, path, scope),
+        NodeKey::Variable(idx) => stack_state(ctx, idx, scope),
         NodeKey::Level(..) => return,
     };
     state.set_open(open);
@@ -81,7 +116,7 @@ const NAV_KEYS: [Key; 7] = [
 /// closed folders draw in their new state on the same frame.
 pub fn handle_keys(ui: &egui::Ui, root: &VariableTreeGroup, tree: &mut VariableTreeContext<'_>) {
     let ctx = ui.ctx();
-    let search = tree.search_active;
+    let scope = tree.scope;
     if let Some(jump) = tree.search_jump.take() {
         jump_from_search(ctx, root, tree, jump);
         return;
@@ -97,33 +132,40 @@ pub fn handle_keys(ui: &egui::Ui, root: &VariableTreeGroup, tree: &mut VariableT
         return;
     }
 
-    let rows = visible_rows(ctx, root, tree.variables, search);
+    let rows = visible_rows(ctx, root, tree.variables, scope);
     let is_focused = |id| match focused {
         Some(f) => f == id,
         None => ctx.memory(|m| m.had_focus_last_frame(id)),
     };
-    let Some(at) = rows.iter().position(|r| is_focused(row_id(r.key, search))) else {
+    let Some(at) = rows.iter().position(|r| is_focused(row_id(r.key, scope))) else {
         return;
     };
-    apply_key(ctx, &rows, at, key, search, tree.search_id);
+    apply_key(ctx, &rows, at, key, scope, tree.search_id);
 }
 
 /// Act on `key` for the focused row `rows[at]`.
-fn apply_key(ctx: &Context, rows: &[Row<'_>], at: usize, key: Key, search: bool, search_id: Id) {
+fn apply_key(
+    ctx: &Context,
+    rows: &[Row<'_>],
+    at: usize,
+    key: Key,
+    scope: TreeScope,
+    search_id: Id,
+) {
     let row = rows[at];
-    let focus = |i: usize| key_focus::request(ctx, row_id(rows[i].key, search));
+    let focus = |i: usize| key_focus::request(ctx, row_id(rows[i].key, scope));
     // Through `key_focus` so egui's own spatial Up can't carry focus past the field.
     let to_search = || key_focus::request(ctx, search_id);
 
     match key {
         Key::Escape => to_search(),
         Key::ArrowRight => match row.open {
-            Some(false) => set_open(ctx, row.key, search, true),
+            Some(false) => set_open(ctx, row.key, scope, true),
             Some(true) if rows.get(at + 1).is_some_and(|r| r.parent == Some(at)) => focus(at + 1),
             _ => {}
         },
         Key::ArrowLeft => match (row.open, row.parent) {
-            (Some(true), _) => set_open(ctx, row.key, search, false),
+            (Some(true), _) => set_open(ctx, row.key, scope, false),
             (_, Some(parent)) => focus(parent),
             _ => {}
         },
@@ -142,8 +184,8 @@ fn jump_from_search(
     tree: &mut VariableTreeContext<'_>,
     jump: SearchJump,
 ) {
-    let search = tree.search_active;
-    let rows = visible_rows(ctx, root, tree.variables, search);
+    let scope = tree.scope;
+    let rows = visible_rows(ctx, root, tree.variables, scope);
     let target = match jump {
         SearchJump::FirstRow => rows.first(),
         SearchJump::FirstVariable => rows.iter().find(|r| matches!(r.key, NodeKey::Variable(_))),
@@ -151,12 +193,12 @@ fn jump_from_search(
     let Some(row) = target else {
         return;
     };
-    key_focus::request(ctx, row_id(row.key, search));
+    key_focus::request(ctx, row_id(row.key, scope));
     // The Enter that ended the search edit must not also click the newly focused row.
     ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
     if let NodeKey::Variable(idx) = row.key
         && jump == SearchJump::FirstVariable
-        && search
+        && scope.searching
         && root.total_variable_count() == 1
     {
         tree.newly_selected = Some((idx, crate::app::layers::LevelChoice::Auto));

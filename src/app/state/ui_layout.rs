@@ -19,6 +19,8 @@ pub struct UiLayoutState {
     pub reveal_layers_menu: bool,
     pub variables_overlay_width: f32,
     pub variable_search: String,
+    /// The search of the open band picker (`variables_overlay/picker.rs`).
+    pub band_search: String,
     pub show_bottom_bar: bool,
     /// The top bar, else the thin strip that shows it again.
     pub show_top_bar: bool,
@@ -77,6 +79,7 @@ impl Default for UiLayoutState {
             reveal_layers_menu: false,
             variables_overlay_width: 340.0,
             variable_search: String::new(),
+            band_search: String::new(),
             show_bottom_bar: true,
             show_top_bar: true,
             loading_hairline: Default::default(),

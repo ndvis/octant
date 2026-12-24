@@ -4,7 +4,7 @@
 use super::item::MAX_ITEMS_PER_LEVEL;
 #[cfg(test)]
 use super::nav::row_id;
-use super::nav::{NodeKey, is_folder_open};
+use super::nav::{NodeKey, TreeScope, is_folder_open};
 use super::stack::{stack_levels, stack_state};
 use crate::data::{VariableInfo, VariableTreeGroup};
 use egui::Context;
@@ -23,17 +23,17 @@ pub(super) fn visible_rows<'a>(
     ctx: &Context,
     root: &'a VariableTreeGroup,
     variables: &[VariableInfo],
-    search: bool,
+    scope: TreeScope,
 ) -> Vec<Row<'a>> {
     let mut rows = Vec::new();
     let vars = |rows: &mut Vec<Row<'a>>, indices: &[usize], parent| {
-        push_variable_rows(ctx, rows, indices, parent, variables, search);
+        push_variable_rows(ctx, rows, indices, parent, variables, scope);
     };
     if !root.variable_indices.is_empty() {
         if root.subgroups.is_empty() {
             vars(&mut rows, &root.variable_indices, None);
         } else {
-            let open = is_folder_open(ctx, "", search);
+            let open = is_folder_open(ctx, "", scope);
             rows.push(Row {
                 key: NodeKey::Folder(""),
                 parent: None,
@@ -52,7 +52,7 @@ pub(super) fn visible_rows<'a>(
     };
     push_groups(&mut stack, &root.subgroups, None);
     while let Some((group, parent)) = stack.pop() {
-        let open = is_folder_open(ctx, &group.full_path, search);
+        let open = is_folder_open(ctx, &group.full_path, scope);
         let key = NodeKey::Folder(&group.full_path);
         rows.push(Row {
             key,
@@ -76,11 +76,13 @@ fn push_variable_rows(
     indices: &[usize],
     parent: Option<usize>,
     variables: &[VariableInfo],
-    search: bool,
+    scope: TreeScope,
 ) {
     for &idx in indices.iter().take(MAX_ITEMS_PER_LEVEL) {
-        let levels = stack_levels(variables, idx);
-        let open = levels.map(|_| stack_state(ctx, idx, search).is_open());
+        let levels = (!scope.picker)
+            .then(|| stack_levels(variables, idx))
+            .flatten();
+        let open = levels.map(|_| stack_state(ctx, idx, scope).is_open());
         rows.push(Row {
             key: NodeKey::Variable(idx),
             parent,
@@ -103,8 +105,8 @@ pub fn visible_row_ids(
     ctx: &Context,
     root: &VariableTreeGroup,
     variables: &[VariableInfo],
-    search: bool,
+    scope: TreeScope,
 ) -> Vec<Id> {
-    let rows = visible_rows(ctx, root, variables, search);
-    rows.iter().map(|r| row_id(r.key, search)).collect()
+    let rows = visible_rows(ctx, root, variables, scope);
+    rows.iter().map(|r| row_id(r.key, scope)).collect()
 }

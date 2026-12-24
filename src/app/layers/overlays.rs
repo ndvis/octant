@@ -49,13 +49,14 @@ impl OctantApp {
     pub fn overlay_unavailable_for(&self, var_idx: usize) -> Option<&'static str> {
         self.overlay_unavailable().or_else(|| {
             let staged = &self.selected;
+            let staged_meta = staged.metadata.as_ref()?;
             let shown = self.layers.iter().any(|layer| {
                 let s = layer.selection();
                 s.format == staged.format
                     && s.store_target == staged.store_target
                     && s.metadata
                         .as_ref()
-                        .is_some_and(|m| same_variable(m, s.variable_idx, var_idx))
+                        .is_some_and(|m| same_variable((m, s.variable_idx), (staged_meta, var_idx)))
             });
             shown.then(|| tr(PlotKey::OverlayAlreadyLayer))
         })

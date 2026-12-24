@@ -1,5 +1,5 @@
 use super::item::{MAX_ITEMS_PER_LEVEL, render_variable_list, truncation_note};
-use super::nav::{self, NodeKey, SearchJump, folder_state, row_id};
+use super::nav::{self, NodeKey, SearchJump, TreeScope, folder_state, row_id};
 use super::row::{RowKind, allocate_row, paint_row};
 use crate::app::layers::LevelChoice;
 use crate::data::{VariableInfo, VariableTreeGroup};
@@ -11,7 +11,7 @@ pub struct VariableTreeContext<'a> {
     pub selected_idx: usize,
     /// The staged level choice, for a multiscale variable.
     pub selected_level: LevelChoice,
-    pub search_active: bool,
+    pub scope: TreeScope,
     /// The variable clicked or entered this frame, and its level choice.
     pub newly_selected: Option<(usize, LevelChoice)>,
     /// Search field to return focus to from the first row or on Escape.
@@ -35,7 +35,7 @@ pub fn render_tree_group(
         } else {
             // Root variables next to subgroups get their own collapsible "/" folder.
             let count = group.variable_indices.len();
-            render_folder(ui, "", ctx.search_active, "/", count, |ui| {
+            render_folder(ui, "", ctx.scope, "/", count, |ui| {
                 render_variable_list(ui, &group.variable_indices, ctx);
             });
         }
@@ -51,18 +51,11 @@ fn render_subgroup(
 ) {
     let count = subgroup.total_variable_count();
     let path = &subgroup.full_path;
-    render_folder(
-        ui,
-        path,
-        ctx.search_active,
-        subgroup.display_name(),
-        count,
-        |ui| {
-            // Direct variables first, then deeper subgroups (at most 100 each).
-            render_variable_list(ui, &subgroup.variable_indices, ctx);
-            render_subgroups(ui, &subgroup.subgroups, ctx);
-        },
-    );
+    render_folder(ui, path, ctx.scope, subgroup.display_name(), count, |ui| {
+        // Direct variables first, then deeper subgroups (at most 100 each).
+        render_variable_list(ui, &subgroup.variable_indices, ctx);
+        render_subgroups(ui, &subgroup.subgroups, ctx);
+    });
 }
 
 fn render_subgroups(
@@ -80,13 +73,13 @@ fn render_subgroups(
 fn render_folder(
     ui: &mut egui::Ui,
     path: &str,
-    search_active: bool,
+    scope: TreeScope,
     name: &str,
     count: usize,
     add_body: impl FnOnce(&mut egui::Ui),
 ) {
-    let mut state = folder_state(ui.ctx(), path, search_active);
-    let resp = allocate_row(ui, row_id(NodeKey::Folder(path), search_active));
+    let mut state = folder_state(ui.ctx(), path, scope);
+    let resp = allocate_row(ui, row_id(NodeKey::Folder(path), scope));
     if resp.clicked() {
         state.toggle(ui);
         state.store(ui.ctx());

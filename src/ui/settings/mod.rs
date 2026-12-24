@@ -3,7 +3,7 @@ mod channel_display;
 mod clipping;
 mod coastline;
 pub(crate) mod composite;
-mod composite_rgb;
+pub(crate) mod composite_rgb;
 mod export;
 mod layers;
 #[cfg(test)]

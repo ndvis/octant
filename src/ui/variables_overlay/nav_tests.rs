@@ -2,13 +2,13 @@
 //! harness in `tests.rs`. Fixture rows with every folder open:
 //! `/` > lat(0), ocean > sst(1), ocean/deep > temp(2), land > lai(3).
 
-use super::nav::{NodeKey, folder_id, folder_state, row_id};
+use super::nav::{NodeKey, TreeScope, folder_id, folder_state, row_id};
 use super::rows::visible_row_ids;
 use super::tests::{click, fixture, focus, focused, frame, is_open, press};
 use egui::Key;
 
 fn row(key: NodeKey<'_>) -> Option<egui::Id> {
-    Some(row_id(key, false))
+    Some(row_id(key, TreeScope::list(false)))
 }
 
 #[test]
@@ -96,7 +96,7 @@ fn left_goes_to_parent_then_closes_it() {
     );
     press(&ctx, Key::ArrowLeft, false);
     assert!(
-        !is_open(&ctx, folder_id("ocean/deep", false)),
+        !is_open(&ctx, folder_id("ocean/deep", TreeScope::list(false))),
         "open folder closes"
     );
     press(&ctx, Key::ArrowLeft, false);
@@ -157,7 +157,7 @@ fn keys_continue_from_a_mouse_click() {
 fn assert_nav_order_matches_drawing(ctx: &egui::Context, search: bool) {
     let f = frame(ctx, Vec::new(), search);
     let (variables, root) = fixture();
-    let ids = visible_row_ids(ctx, &root, &variables, search);
+    let ids = visible_row_ids(ctx, &root, &variables, TreeScope::list(search));
     let rects: Vec<egui::Rect> = ids
         .iter()
         .map(|&id| ctx.read_response(id).expect("listed row was drawn").rect)
@@ -180,7 +180,7 @@ fn navigation_order_matches_drawn_order() {
     // Browsing with only `ocean` open, set before its first draw so no
     // open animation is in flight.
     let ctx = egui::Context::default();
-    let mut ocean = folder_state(&ctx, "ocean", false);
+    let mut ocean = folder_state(&ctx, "ocean", TreeScope::list(false));
     ocean.set_open(true);
     ocean.store(&ctx);
     assert_nav_order_matches_drawing(&ctx, false);

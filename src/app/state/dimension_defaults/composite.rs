@@ -2,7 +2,9 @@
 
 use crate::app::OctantApp;
 use crate::app::layers::LayerId;
-use crate::data::VariableInfo;
+use crate::data::metadata::rgb::RGB_DIM;
+use crate::data::slicing::ChannelColorConfig;
+use crate::data::{DatasetMetadata, VariableInfo};
 
 /// Initialize the base layer's composite defaults for a variable.
 pub fn init_composite_defaults(app: &mut OctantApp, var_info: &VariableInfo) {
@@ -20,7 +22,9 @@ pub fn init_layer_composite_defaults(app: &mut OctantApp, id: LayerId, var_info:
     let ticked = channel
         .filter(|_| !in_color)
         .map(|c| app.layer_dim_range(id, c).0);
-    let configs = if is_tiff {
+    let configs = if var_info.is_rgb() {
+        rgb_configs(app.layer_dataset_metadata(id), var_info)
+    } else if is_tiff {
         Vec::new()
     } else {
         channel
@@ -38,11 +42,31 @@ pub fn init_layer_composite_defaults(app: &mut OctantApp, id: LayerId, var_info:
     composite.channel_configs = configs;
 }
 
-/// Whether a variable opens as a color composite: a GeoTIFF raster of 3 bands
+/// One pure red, green and blue config per band of combined variables, named
+/// as their bands.
+fn rgb_configs(meta: Option<&DatasetMetadata>, var_info: &VariableInfo) -> Vec<ChannelColorConfig> {
+    let labels = meta
+        .and_then(|m| m.get_dim_coords(Some(&var_info.name), RGB_DIM))
+        .and_then(|c| c.labels())
+        .unwrap_or_default();
+    [[255, 0, 0], [0, 255, 0], [0, 0, 255]]
+        .into_iter()
+        .enumerate()
+        .map(|(i, tint)| {
+            let name = labels.get(i).cloned().unwrap_or_default();
+            ChannelColorConfig::new(i, name, tint)
+        })
+        .collect()
+}
+
+/// Whether a variable opens as a color composite: combined ones, a GeoTIFF raster of 3 bands
 /// (RGB), 4 whose last is alpha, or CMYK inks; an OME-Zarr image of 2+
 /// channels that is not greyscale (its active channels mixed within the
 /// channel range). Every other variable opens on one band.
 pub(crate) fn opens_in_color(var_info: &VariableInfo, is_tiff: bool) -> bool {
+    if var_info.is_rgb() {
+        return true;
+    }
     if !is_tiff {
         return ome_in_color(var_info);
     }
@@ -73,7 +97,7 @@ fn extract_channel_configs(
     var_info: &VariableInfo,
     num_ch: usize,
     ticked: Option<usize>,
-) -> Vec<crate::data::slicing::ChannelColorConfig> {
+) -> Vec<ChannelColorConfig> {
     let channels = var_info
         .ome
         .as_ref()
@@ -83,7 +107,7 @@ fn extract_channel_configs(
             let mut cfg = match channels.get(i) {
                 // Unnamed channels stay empty and are named in the UI language
                 // when drawn ("Channel N").
-                Some(ch) => crate::data::slicing::ChannelColorConfig {
+                Some(ch) => ChannelColorConfig {
                     index: i,
                     name: ch.label.clone(),
                     color_rgb: ch.color,
@@ -96,7 +120,7 @@ fn extract_channel_configs(
                         coefficient: ch.coefficient,
                     },
                 },
-                None => crate::data::slicing::ChannelColorConfig::new(
+                None => ChannelColorConfig::new(
                     i,
                     String::new(),
                     crate::data::slicing::DEFAULT_CHANNEL_COLORS

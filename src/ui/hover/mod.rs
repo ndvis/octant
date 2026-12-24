@@ -38,6 +38,7 @@ mod volume_sampler;
 mod voxel_walk;
 
 pub use camera::{Camera3D, Ray3D, intersect_aabb};
+pub(crate) use composite_bands::visible_color;
 pub use enrich::{
     enrich_entries_with_animated_and_collapsed_dims, get_dimension_origin_and_full_len,
 };

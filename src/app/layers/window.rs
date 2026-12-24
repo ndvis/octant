@@ -58,8 +58,15 @@ pub fn follow_base_window(base: &VariableSelection, overlay: &mut VariableSelect
             .get(i)
             .map_or(0, |&n| (n as usize).saturating_sub(1));
         let old = overlay.dim_config[i];
+        // A combined variable's made-up `band` dimension is never shared with the base.
+        let own_band = var.is_rgb() && i == 0;
         // Dimensions the base lacks keep their own index and range, no role.
-        let config = base_dim(base, base_var, name, last).unwrap_or(DimConfig {
+        let config = if own_band {
+            None
+        } else {
+            base_dim(base, base_var, name, last)
+        }
+        .unwrap_or(DimConfig {
             index: old.index.min(last),
             range: (old.range.0.min(last), old.range.1.min(last)),
             ..DimConfig::default()
@@ -86,6 +93,9 @@ fn base_dim(
     last: usize,
 ) -> Option<DimConfig> {
     let b = dim_named(base_var, name)?;
+    if base_var.is_rgb() && b == 0 {
+        return None;
+    }
     let config = base
         .dim_config
         .get(b)

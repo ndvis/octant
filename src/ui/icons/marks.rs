@@ -1,4 +1,4 @@
-//! Single-glyph marks: check, cross, warning, info, bullet, chevrons, eyes,
+//! Single-glyph marks: check, cross, plus, warning, info, bullet, chevrons, eyes,
 //! the drag grip, the orientation flip and the prompt and return keys.
 
 use super::canvas::{IconCanvas, Weight, key};
@@ -17,6 +17,13 @@ pub fn draw_cross(c: &IconCanvas) {
     let s = c.stroke(Weight::Bold);
     c.path_round(&[(5.0, 5.0), (19.0, 19.0)], s);
     c.path_round(&[(19.0, 5.0), (5.0, 19.0)], s);
+}
+
+/// Plus: bold upright cross with round caps (15x15 keyline).
+pub fn draw_plus(c: &IconCanvas) {
+    let s = c.stroke(Weight::Bold);
+    c.path_round(&[(12.0, 4.5), (12.0, 19.5)], s);
+    c.path_round(&[(4.5, 12.0), (19.5, 12.0)], s);
 }
 
 /// Warning: hazard triangle with an exclamation mark (19x17 keyline).

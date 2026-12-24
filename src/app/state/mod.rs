@@ -30,6 +30,9 @@ pub mod plot_type;
 #[cfg(test)]
 mod plot_type_tests;
 mod points_config;
+mod rgb_raster;
+#[cfg(test)]
+mod rgb_raster_tests;
 pub mod session;
 pub mod slicer;
 #[cfg(test)]

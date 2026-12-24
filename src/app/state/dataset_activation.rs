@@ -105,18 +105,23 @@ impl OctantApp {
             .is_some_and(|v| v.ome.is_some())
     }
 
-    /// Whether the plot may be geographic: not an OME-Zarr image and no
-    /// channel overlay. Decides whether coastlines are offered and drawn.
+    /// Whether the plot may be geographic: its CRS says so, or without one, it
+    /// is no channel overlay (of a variable's own channels, not combined
+    /// ones). Never an OME-Zarr image. Decides whether coastlines are offered
+    /// and drawn.
     pub fn plot_is_geographic(&self) -> bool {
-        // A CRS that is not (yet) known to be lon/lat: projected metres.
-        let projected = (self.layer_variable_info(LayerId::BASE))
-            .and_then(|v| v.crs.as_ref())
-            .is_some_and(|c| {
-                !matches!(crate::data::crs::resolve(c), crate::data::crs::Resolution::Ready(r) if r.geographic)
-            });
-        !projected
-            && !self.is_ome_dataset()
-            && self.layers.base.composite.channel_configs.is_empty()
+        let var = self.layer_variable_info(LayerId::BASE);
+        let geographic = match var.and_then(|v| v.crs.as_ref()) {
+            // Not (yet) known to be lon/lat: projected metres.
+            Some(c) => {
+                matches!(crate::data::crs::resolve(c), crate::data::crs::Resolution::Ready(r) if r.geographic)
+            }
+            None => {
+                self.layers.base.composite.channel_configs.is_empty()
+                    || var.is_some_and(crate::data::VariableInfo::is_rgb)
+            }
+        };
+        geographic && !self.is_ome_dataset()
     }
 
     /// Whether coastlines are drawn over a `plot_type` plot: switched on, a
@@ -142,11 +147,6 @@ impl OctantApp {
             _ => false,
         };
         self.plot_is_geographic() || reprojected
-    }
-
-    /// Returns true if the active dataset represents a GeoTIFF.
-    pub fn is_geotiff(&self) -> bool {
-        self.layer_is_geotiff(LayerId::BASE)
     }
 
     /// Whether layer `id` shows (or, before its first plot, stages) a GeoTIFF.

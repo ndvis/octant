@@ -112,7 +112,7 @@ impl OctantApp {
             y_range,
             fixed,
         } = *window;
-        let matrix = if !self.layer_is_geotiff(id) && !style.channel_configs.is_empty() {
+        let matrix = if !style.channel_configs.is_empty() {
             crate::data::slicing::slice_multichannel_composite_nd(
                 block,
                 c_dim,

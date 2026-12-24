@@ -18,7 +18,7 @@ pub(super) type SlabRanges = ((usize, usize), (usize, usize), (usize, usize));
 impl OctantApp {
     /// How many channels of `block` (along `c_dim`, not the volume's Z)
     /// the GPU blends for layer `id`'s volume of `cells` voxels: a
-    /// multi-channel composite (not GeoTIFF) drawn as a point cloud or
+    /// multi-channel composite drawn as a point cloud or
     /// volume (baked into its textures, `channel_bake_volume`), whose
     /// channels fit one storage buffer, and for a volume the bake's padded
     /// validity words too (a point cloud bakes none; switching between them
@@ -36,7 +36,7 @@ impl OctantApp {
         let points = matches!(plot_type, Some(PlotType::PointCloud | PlotType::Volume));
         let style = &self.layers.get(id)?.composite;
         let multichannel = style.enabled && !style.channel_configs.is_empty();
-        if !points || !multichannel || self.layer_is_geotiff(id) || c_dim == z_dim {
+        if !points || !multichannel || c_dim == z_dim {
             return None;
         }
         self.wgpu_render_state.as_ref()?;

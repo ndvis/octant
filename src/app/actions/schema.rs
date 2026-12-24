@@ -155,7 +155,7 @@ impl crate::app::OctantApp {
         let variables = meta
             .iter()
             .flat_map(|m| &m.variables)
-            .filter(|v| !v.is_coarser_level());
+            .filter(|v| v.is_listed());
         let dimensions = meta
             .into_iter()
             .flat_map(dimension_names)

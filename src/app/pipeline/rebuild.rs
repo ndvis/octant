@@ -21,7 +21,12 @@ pub(super) fn follow_variable(
     range: (f32, f32),
 ) -> bool {
     let sel = layer.selection();
-    let var_key = format!("{}:{}:{dims}", sel.store_target, sel.variable_idx);
+    let var_name = sel.variable_info().map_or("", |v| {
+        v.multiscale
+            .as_ref()
+            .map_or(v.name.as_str(), |m| m.set.base().path.as_str())
+    });
+    let var_key = format!("{}:{var_name}:{dims}", sel.store_target);
     let is_new = layer.data.var_key.as_ref() != Some(&var_key);
     if is_new {
         clear(layer);

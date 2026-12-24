@@ -2,12 +2,12 @@
 //! Enter from the field, Up and Escape back to it, and modifier combinations
 //! that must stay in the field.
 
-use super::nav::{NodeKey, row_id};
+use super::nav::{NodeKey, TreeScope, row_id};
 use super::tests::{focused, frame, press, press_with};
 use egui::Key;
 
 fn row(key: NodeKey<'_>) -> Option<egui::Id> {
-    Some(row_id(key, false))
+    Some(row_id(key, TreeScope::list(false)))
 }
 
 #[test]
@@ -48,7 +48,10 @@ fn enter_in_search_focuses_the_first_matching_variable() {
     frame(&ctx, Vec::new(), true);
 
     let f = press(&ctx, Key::Enter, true);
-    assert_eq!(focused(&ctx), Some(row_id(NodeKey::Variable(0), true)));
+    assert_eq!(
+        focused(&ctx),
+        Some(row_id(NodeKey::Variable(0), TreeScope::list(true)))
+    );
     assert_eq!(
         f.selected, None,
         "several matches: focus only, no selection"

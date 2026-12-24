@@ -16,10 +16,13 @@ impl OctantApp {
         }
         let var = self.layer_variable_info(id)?;
         let c = var.channel_axis()?;
+        if var.is_rgb() {
+            return Some(c);
+        }
         let name = var.dimension_names.get(c)?;
         let shared = self
             .effective_variable_info()
-            .is_some_and(|base| dim_named(base, name).is_some());
+            .is_some_and(|base| !base.is_rgb() && dim_named(base, name).is_some());
         (!shared).then_some(c)
     }
 

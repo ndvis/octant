@@ -51,7 +51,7 @@ define_icons! {
         Search, Trash, Clipboard, Share,
     ],
     "Tools & Status Badges" => [
-        Scissors, Check, Cross, Lock, Unlock, Bolt, Hourglass, Warning, Info, Bullet,
+        Scissors, Check, Cross, Plus, Lock, Unlock, Bolt, Hourglass, Warning, Info, Bullet,
         ChevronRight, ChevronDown, ChevronUp, Eye, EyeOff, Grip, Orientation, Microphone,
         Speaker, Conversation, Prompt, Return,
     ],

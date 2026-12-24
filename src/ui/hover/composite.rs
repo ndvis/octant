@@ -168,7 +168,7 @@ fn channel_window(app: &OctantApp) -> (usize, usize) {
 
 /// Mirrors the projection's choice between the tinted overlay and the RGB band mapping.
 fn is_overlay(app: &OctantApp) -> bool {
-    !app.is_geotiff() && !app.layers.base.composite.channel_configs.is_empty()
+    !app.layers.base.composite.channel_configs.is_empty()
 }
 
 /// The global C, M, Y and K bands when the plotted composite converts CMYK inks: from the

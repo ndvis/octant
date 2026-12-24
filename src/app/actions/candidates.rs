@@ -10,11 +10,11 @@ use crate::utils::colormap::registry;
 
 /// A variable's names, best first: its path, the path without its leading
 /// groups, its listed name, its long name. Coarser levels of a multiscale
-/// stack go by their stack's level 0.
+/// stack go by their stack's level 0; combined variables only by their own.
 pub(super) fn variable_candidates(meta: &DatasetMetadata) -> Vec<Candidate<usize>> {
     let mut out = Vec::new();
     for (idx, var) in meta.variables.iter().enumerate() {
-        if var.is_coarser_level() {
+        if !var.is_listed() {
             continue;
         }
         let path = var.name.trim_matches('/');

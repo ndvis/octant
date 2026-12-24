@@ -65,6 +65,7 @@ impl Icon {
             Icon::Scissors => status::draw_scissors(c),
             Icon::Check => marks::draw_check(c),
             Icon::Cross => marks::draw_cross(c),
+            Icon::Plus => marks::draw_plus(c),
             Icon::Lock => status::draw_lock(c),
             Icon::Unlock => status::draw_unlock(c),
             Icon::Bolt => status::draw_bolt(c),
