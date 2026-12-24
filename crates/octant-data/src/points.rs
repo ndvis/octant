@@ -120,12 +120,10 @@ impl PointCamera {
         let vy = r1[0] * d[0] + r1[1] * d[1] + r1[2] * d[2];
         let vz = r2[0] * d[0] + r2[1] * d[1] + r2[2] * d[2] - self.distance;
         let dist = -vz;
-        (dist > self.near).then(|| {
-            [
-                vx * self.fov_scale / (self.aspect * dist),
-                vy * self.fov_scale / dist,
-            ]
-        })
+        (dist > self.near).then_some([
+            vx * self.fov_scale / (self.aspect * dist),
+            vy * self.fov_scale / dist,
+        ])
     }
 }
 
