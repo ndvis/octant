@@ -6,6 +6,12 @@ use crate::data::VariableInfo;
 /// Assigns standard Euclidean spatial (X, Y, Z) and animation roles for a variable.
 pub fn assign_euclidean_roles(app: &mut OctantApp, var_info: &VariableInfo) {
     let rank = var_info.shape.len();
+    let non_channel = (0..rank)
+        .filter(|&i| {
+            let name = var_info.dimension_names.get(i).map_or("", |s| s.as_str());
+            !crate::data::coordinates::naming::is_channel_dim_name(name)
+        })
+        .count();
     let mut x_assigned = false;
     let mut y_assigned = false;
     let mut z_assigned = false;
@@ -29,7 +35,7 @@ pub fn assign_euclidean_roles(app: &mut OctantApp, var_info: &VariableInfo) {
             config.spatial = SpatialRole::Z;
             z_assigned = true;
         }
-        if rank >= 3
+        if non_channel >= 3
             && !anim_assigned
             && crate::data::coordinates::naming::is_animated_time_name(dim_name)
         {

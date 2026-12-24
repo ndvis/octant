@@ -99,7 +99,7 @@ impl OctantApp {
             )
         });
         let style = &self.layers.get(id)?.composite;
-        let multichannel = !style.channel_configs.is_empty() && !self.layer_is_geotiff(id);
+        let multichannel = !style.channel_configs.is_empty();
         let rs = self.wgpu_render_state.as_ref()?;
         let count = block.shape.get(c_dim).copied()?;
         let (w, h) = (

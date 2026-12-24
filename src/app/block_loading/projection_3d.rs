@@ -132,7 +132,7 @@ impl OctantApp {
         let ch = if let Some((c_start, count)) = gpu {
             format!("gpu{c_start}+{count}")
         } else {
-            let hash = compute_composite_hash(&layer.composite, self.layer_is_geotiff(layer.id()));
+            let hash = compute_composite_hash(&layer.composite);
             format!("{hash:016x}")
         };
         format!(
@@ -217,7 +217,7 @@ impl OctantApp {
         desc: &str,
     ) -> Option<VolumeData> {
         let composite = &self.layers.get(id)?.composite;
-        if !self.layer_is_geotiff(id) && !composite.channel_configs.is_empty() {
+        if !composite.channel_configs.is_empty() {
             crate::data::slicing::slice_multichannel_volume_composite_nd(
                 block,
                 c_dim,

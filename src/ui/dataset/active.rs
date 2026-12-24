@@ -12,7 +12,7 @@ pub fn show_active_dataset(app: &mut OctantApp, ui: &mut egui::Ui) {
     let format = app.selected.format;
     let target = app.selected.store_target.as_str();
     let name = meta.name.as_str();
-    let var_count = meta.variables.len();
+    let var_count = meta.variables.iter().filter(|v| !v.is_rgb()).count();
     let store_type = meta.store_type.as_str();
 
     let action = show_active_card(ui, format, target, name, var_count, store_type);

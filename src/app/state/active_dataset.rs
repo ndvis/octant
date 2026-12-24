@@ -10,6 +10,7 @@ impl OctantApp {
     pub fn set_active_metadata(&mut self, meta: DatasetMetadata) {
         self.ui.cached_variable_tree = Some(meta.build_variable_tree());
         self.selected.metadata = Some(meta);
+        self.data.staged_source = self.selected_source_id();
         self.bump_metadata_generation();
     }
 
@@ -42,7 +43,7 @@ impl OctantApp {
         self.bump_metadata_generation();
     }
 
-    fn bump_metadata_generation(&mut self) {
+    pub(crate) fn bump_metadata_generation(&mut self) {
         self.selected.metadata_generation = self.selected.metadata_generation.wrapping_add(1);
         self.ui.cached_search = None;
     }

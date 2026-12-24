@@ -6,6 +6,7 @@ mod header_tests;
 pub mod info;
 #[cfg(test)]
 mod panel_tests;
+mod rgb_picks;
 
 pub use dimension_slider::{double_slider_with_inputs, show_dimension_sliders};
 pub use info::{show_attributes, show_variable_info};
@@ -19,6 +20,7 @@ use crate::ui::keyboard::keymap::{self, Action};
 use crate::ui::keyboard::{focus, labels};
 use crate::ui::panel_header::{self, PanelHeader};
 use crate::ui::panel_layout::{self, Panel};
+use crate::ui::variables_overlay::RGB_LABEL;
 use crate::ui::{flow_row, temp_cache};
 use crate::utils::{ByteSize, stack_str};
 
@@ -58,6 +60,7 @@ fn show_panel(app: &mut OctantApp, ui: &mut egui::Ui, canvas: egui::Rect) -> Pan
     };
     let mut header = header_row(ui, &var_info, app.selected.metadata_generation);
     level_note(app, ui, &var_info);
+    rgb_picks::show(app, ui, &var_info);
     // Keyboard focus enters the panel at Plot Data.
     if let Some(plot) = plot_row(app, ui) {
         header.entry = Some(plot.id.into());
@@ -158,7 +161,12 @@ fn header_row(
     egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), header_id, false)
         .show_header(ui, |ui| {
             ui.icon(Icon::VariableDoc, IconSize::Sm);
-            let (leaf, group) = (var_info.display_name(), var_info.display_group());
+            // The selects below name a combined variable's parts.
+            let (leaf, group) = if var_info.is_rgb() {
+                (RGB_LABEL, "")
+            } else {
+                (var_info.display_name(), var_info.display_group())
+            };
             let name = match group {
                 "" => leaf.to_string(),
                 group => format!("{leaf} ({group})"),

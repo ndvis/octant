@@ -141,7 +141,10 @@ impl OctantApp {
             return Err(Failure::NoDataset);
         }
         let idx = match path {
-            Some(path) => resolved(self.vocabulary().variable(path), NameKind::Variable, path)?,
+            Some(path) => match self.ensure_rgb_named(path) {
+                Some(idx) => idx,
+                None => resolved(self.vocabulary().variable(path), NameKind::Variable, path)?,
+            },
             None => self.selected.variable_idx,
         };
         let meta = self.selected.metadata.as_ref().ok_or(Failure::NoDataset)?;

@@ -7,11 +7,11 @@ use crate::i18n::{SettingsKey, tr};
 use crate::utils::stack_str;
 
 /// Width reserved for each "R:" / "G:" / "B:" channel label.
-const RGB_LABEL_W: f32 = 16.0;
+pub(crate) const RGB_LABEL_W: f32 = 16.0;
 /// Narrowest a channel select may be before the row stacks vertically.
 const RGB_MIN_COMBO_W: f32 = 84.0;
 /// R, G and B: label, label color and widget id salt.
-const RGB_CHANNELS: [(&str, egui::Color32, &str); 3] = [
+pub(crate) const RGB_CHANNELS: [(&str, egui::Color32, &str); 3] = [
     ("R:", egui::Color32::from_rgb(255, 100, 100), "rgb_r_ch"),
     ("G:", egui::Color32::from_rgb(100, 255, 100), "rgb_g_ch"),
     ("B:", egui::Color32::from_rgb(100, 150, 255), "rgb_b_ch"),

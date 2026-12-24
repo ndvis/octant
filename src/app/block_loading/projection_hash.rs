@@ -6,12 +6,12 @@ use crate::app::layers::CompositeStyle;
 use crate::data::octant_block::OctantBlock;
 
 /// Computes the 64-bit deterministic hash of a layer's active composite channels and
-/// windows (`is_geotiff`: the layer's GeoTIFF bands always map to RGB).
-pub fn compute_composite_hash(composite: &CompositeStyle, is_geotiff: bool) -> u64 {
+/// windows.
+pub fn compute_composite_hash(composite: &CompositeStyle) -> u64 {
     let mut hasher = DefaultHasher::new();
     composite.enabled.hash(&mut hasher);
     if composite.enabled {
-        if !is_geotiff && !composite.channel_configs.is_empty() {
+        if !composite.channel_configs.is_empty() {
             for c in &composite.channel_configs {
                 (c.index, c.visible, c.color_rgb).hash(&mut hasher);
                 let d = &c.display;

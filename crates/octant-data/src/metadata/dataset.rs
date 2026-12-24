@@ -20,12 +20,17 @@ pub struct DatasetMetadata {
 
 impl DatasetMetadata {
     /// Look up the dimension coordinates for a given variable and dimension name,
-    /// checking scoped `{var_name}/{dim_name}` first before falling back to `{dim_name}`.
+    /// checking scoped `{var_name}/{dim_name}` first before falling back to `{dim_name}`;
+    /// a combined variable (`metadata::rgb`) lies on its first part's.
     /// Keys are lowercased into a stack buffer, so per-frame lookups do not allocate.
     pub fn get_dim_coords(&self, var_name: Option<&str>, dim_name: &str) -> Option<&CoordValues> {
         let clean = dim_name.trim();
         let mut buf = [0u8; KEY_BUF];
         (var_name.and_then(|v| self.coords_for(&mut buf, &[v.trim(), "/", clean])))
+            .or_else(|| {
+                let [first, ..] = super::rgb::rgb_parts(var_name?.trim())?;
+                self.coords_for(&mut buf, &[first, "/", clean])
+            })
             .or_else(|| self.coords_for(&mut buf, &[clean]))
             .or_else(|| self.dimension_coordinates.get(dim_name))
     }

@@ -14,6 +14,9 @@ mod prefetch_task;
 mod prefetch_tests;
 pub mod progress;
 pub mod request;
+mod rgb_stack;
+#[cfg(test)]
+mod rgb_stack_tests;
 pub mod store;
 pub mod summary;
 #[cfg(test)]

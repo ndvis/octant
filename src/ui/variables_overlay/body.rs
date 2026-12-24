@@ -1,11 +1,12 @@
 //! The overlay's list area: loading and empty states, or the variable tree
 //! (filtered by the search), and applying a picked variable.
 
-use super::nav::SearchJump;
+use super::nav::{SearchJump, TreeScope};
 use super::search;
 use super::tree::{VariableTreeContext, render_tree_group};
 use crate::app::OctantApp;
 use crate::app::layers::LevelChoice;
+use crate::data::VariableTreeGroup;
 use crate::i18n::{DatasetKey, VariablesKey, fill, tr};
 use crate::ui::icons::{Icon, UiIconExt};
 use crate::ui::panel_layout::Panel;
@@ -97,6 +98,26 @@ fn show_tree(
         Some(&*tree)
     };
 
+    let mut tree_ctx = VariableTreeContext {
+        variables: &metadata.variables,
+        selected_idx: app.selected.variable_idx,
+        selected_level: app.selected.level,
+        scope: TreeScope::list(search_active),
+        newly_selected: None,
+        search_id,
+        search_jump: jump,
+    };
+    draw_matches(ui, root, query, &mut tree_ctx)
+}
+
+/// The tree `root`, or the note that nothing matches `query`; returns a newly
+/// picked variable.
+pub(super) fn draw_matches(
+    ui: &mut egui::Ui,
+    root: Option<&VariableTreeGroup>,
+    query: &str,
+    tree_ctx: &mut VariableTreeContext<'_>,
+) -> Option<(usize, LevelChoice)> {
     let Some(root) = root else {
         ui.vertical_centered(|ui| {
             ui.add_space(10.0);
@@ -108,16 +129,7 @@ fn show_tree(
         return None;
     };
 
-    let mut tree_ctx = VariableTreeContext {
-        variables: &metadata.variables,
-        selected_idx: app.selected.variable_idx,
-        selected_level: app.selected.level,
-        search_active,
-        newly_selected: None,
-        search_id,
-        search_jump: jump,
-    };
-    render_tree_group(ui, root, &mut tree_ctx);
+    render_tree_group(ui, root, tree_ctx);
     tree_ctx.newly_selected
 }
 
@@ -135,9 +147,7 @@ pub(crate) fn apply_selection(app: &mut OctantApp, idx: usize, level: LevelChoic
         app.ui.layout.show_panel(Panel::Dimensions, true);
         return;
     }
-    app.selected.variable_idx = idx;
-    app.reset_colorbar_label();
-    app.request_variable_coordinates(idx);
+    stage_variable(app, idx);
     let var_info = app
         .selected
         .metadata
@@ -147,4 +157,12 @@ pub(crate) fn apply_selection(app: &mut OctantApp, idx: usize, level: LevelChoic
         crate::app::dimension_defaults::init_variable_dimension_defaults(app, &var_info);
         app.ui.layout.show_panel(Panel::Dimensions, true);
     }
+}
+
+/// Stages variable `idx` with the dimensions as they are, and reads its
+/// coordinates in the background.
+pub(crate) fn stage_variable(app: &mut OctantApp, idx: usize) {
+    app.selected.variable_idx = idx;
+    app.reset_colorbar_label();
+    app.request_variable_coordinates(idx);
 }

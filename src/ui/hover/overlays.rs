@@ -75,7 +75,7 @@ pub fn hover_rows<'a, 'o>(
 /// CMYK inks or bands drawn as RGB.
 fn composite_kind(app: &OctantApp, layer: &Layer) -> Option<CompositeKind> {
     let id = layer.id();
-    let kind = if !layer.composite.channel_configs.is_empty() && !app.layer_is_geotiff(id) {
+    let kind = if !layer.composite.channel_configs.is_empty() {
         CompositeKind::Overlay
     } else if app.layer_is_cmyk(id) {
         CompositeKind::Cmyk

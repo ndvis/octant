@@ -152,9 +152,12 @@ fn levels_map_back_to_level_0() {
     );
     assert!(at_base(&app.selected).is_none(), "already level 0");
     let level2 = level.variable_idx;
-    assert!(same_variable(&meta, level2, app.selected.variable_idx));
+    assert!(same_variable(
+        (&meta, level2),
+        (&meta, app.selected.variable_idx)
+    ));
     let sst = meta.variables.iter().position(|v| v.name == "0/sst");
-    assert!(!same_variable(&meta, level2, sst.expect("sst")));
+    assert!(!same_variable((&meta, level2), (&meta, sst.expect("sst"))));
 }
 
 #[test]

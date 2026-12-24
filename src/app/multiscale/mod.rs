@@ -35,10 +35,20 @@ pub(crate) fn stack_base_index(meta: &DatasetMetadata, idx: usize) -> usize {
         .unwrap_or(idx)
 }
 
-/// Whether variables `a` and `b` of `meta` are the same data (equal, or
-/// levels of one stack).
-pub(crate) fn same_variable(meta: &DatasetMetadata, a: usize, b: usize) -> bool {
-    a == b || stack_base_index(meta, a) == stack_base_index(meta, b)
+/// Whether variables `a` and `b`, each an index into its own copy of one
+/// dataset's metadata, are the same data (equal, or levels of one stack). By
+/// name: a dataset opened again may hold other variables at the same indices.
+pub(crate) fn same_variable(a: (&DatasetMetadata, usize), b: (&DatasetMetadata, usize)) -> bool {
+    base_name(a).is_some_and(|name| Some(name) == base_name(b))
+}
+
+/// The name of level 0 of variable `idx`'s stack, else its own.
+fn base_name((meta, idx): (&DatasetMetadata, usize)) -> Option<&str> {
+    let var = meta.variables.get(idx)?;
+    Some(match &var.multiscale {
+        Some(level) => &level.set.base().path,
+        None => &var.name,
+    })
 }
 
 /// Variable `idx` of `meta` on the grid of the `base` variable: the level
@@ -50,11 +60,17 @@ pub(crate) fn level_matching(
     meta: &DatasetMetadata,
     idx: usize,
 ) -> usize {
-    let Some(set) = meta.variables.get(idx).and_then(|v| v.multiscale.as_ref()) else {
+    let Some(var) = meta.variables.get(idx) else {
+        return idx;
+    };
+    let Some(set) = var.multiscale.as_ref() else {
         return idx;
     };
     let fallback = stack_base_index(meta, idx);
-    let Some(theirs) = base.and_then(|v| v.multiscale.as_ref()) else {
+    let Some(base_var) = base else {
+        return fallback;
+    };
+    let Some(theirs) = base_var.multiscale.as_ref() else {
         return fallback;
     };
     let Some(target) = theirs.info() else {
@@ -62,11 +78,19 @@ pub(crate) fn level_matching(
     };
     let same_grid = |level: &crate::data::multiscale::ScaleLevel| {
         set.set.dims.iter().enumerate().all(|(d, name)| {
-            theirs.set.dim_index(name).is_none_or(|b| {
-                (level.factor[d] - target.factor[b]).abs() < 1e-6
-                    && (level.offset[d] - target.offset[b]).abs() < 1e-6
-                    && level.shape[d] == target.shape[b]
-            })
+            // A combined variable's made-up `band` dimension is never shared.
+            if var.is_rgb() && d == 0 {
+                return true;
+            }
+            theirs
+                .set
+                .dim_index(name)
+                .filter(|&b| !(base_var.is_rgb() && b == 0))
+                .is_none_or(|b| {
+                    (level.factor[d] - target.factor[b]).abs() < 1e-6
+                        && (level.offset[d] - target.offset[b]).abs() < 1e-6
+                        && level.shape[d] == target.shape[b]
+                })
         })
     };
     set.set

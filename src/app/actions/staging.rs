@@ -10,7 +10,10 @@ impl OctantApp {
         if self.selected.metadata.is_none() {
             return Err(Failure::NoDataset);
         }
-        let idx = resolved(self.vocabulary().variable(path), NameKind::Variable, path)?;
+        let idx = match self.combine_named(path) {
+            Some(idx) => idx,
+            None => resolved(self.vocabulary().variable(path), NameKind::Variable, path)?,
+        };
         // Selecting the staged variable again would reset its dimensions.
         if idx != self.selected.variable_idx {
             crate::ui::variables_overlay::apply_selection(self, idx, LevelChoice::Auto);

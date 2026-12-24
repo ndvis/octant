@@ -29,6 +29,8 @@ pub enum RowKind {
     },
     /// One level of a multiscale variable.
     Level,
+    /// Makes a variable of others.
+    Add,
 }
 
 impl RowKind {
@@ -39,6 +41,7 @@ impl RowKind {
             RowKind::Variable => Icon::VariableDoc,
             RowKind::Stack { .. } => Icon::Layers,
             RowKind::Level => Icon::Bullet,
+            RowKind::Add => Icon::Plus,
         }
     }
 
@@ -50,7 +53,7 @@ impl RowKind {
             RowKind::Folder { open: false } | RowKind::Stack { open: false } => {
                 Some(Icon::ChevronRight)
             }
-            RowKind::Variable | RowKind::Level => None,
+            RowKind::Variable | RowKind::Level | RowKind::Add => None,
         }
     }
 }
@@ -73,6 +76,23 @@ pub fn allocate_row(ui: &mut Ui, id: Id) -> Response {
         resp.scroll_to_me(None);
     }
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// The width a row of `label` and `detail` needs to show both whole.
+pub fn row_width(ui: &Ui, label: &str, detail: &str) -> f32 {
+    let text_w = |text: &str| {
+        let text = WidgetText::from(egui::RichText::new(text).strong());
+        let whole = Some(TextWrapMode::Extend);
+        (text.into_galley(ui, whole, f32::INFINITY, TextStyle::Body))
+            .size()
+            .x
+    };
+    let detail_w = match detail {
+        "" => 0.0,
+        detail => DETAIL_GAP + text_w(detail),
+    };
+    let icons = CHEVRON.px() + GAP + ICON.px() + GAP;
+    PAD_X * 2.0 + icons + text_w(label) + detail_w
 }
 
 /// Whether `pos` falls on the chevron slot of a row at `rect` (a stack's
@@ -105,7 +125,7 @@ pub fn paint_row(
         RowKind::Folder { .. } => {
             egui::WidgetInfo::labeled(egui::Role::DisclosureTriangle, true, label)
         }
-        RowKind::Variable | RowKind::Stack { .. } | RowKind::Level => {
+        RowKind::Variable | RowKind::Stack { .. } | RowKind::Level | RowKind::Add => {
             egui::WidgetInfo::selected(egui::Role::Button, true, selected, label)
         }
     });

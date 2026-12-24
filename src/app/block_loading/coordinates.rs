@@ -38,20 +38,22 @@ impl OctantApp {
     }
 
     /// The dataset, open store and variable `idx` of `selection`, whose
-    /// coordinates a request reads.
+    /// coordinates a request reads (combined variables lie on their first).
     pub(crate) fn coordinate_request(
         &self,
         selection: &VariableSelection,
         idx: usize,
     ) -> Option<(String, StoreHandle, VariableInfo)> {
-        let variable = selection.metadata.as_ref()?.variables.get(idx)?.clone();
+        let meta = selection.metadata.as_ref()?;
+        let parts = meta.rgb_part_indices(&meta.variables.get(idx)?.name);
+        let variable = meta.variables.get(parts.map_or(idx, |[first, ..]| first))?;
         let source_id = self.selection_source_id(selection);
         let store = self.data.resolve_store_handle(
             &source_id,
             &selection.store_target,
             selection.format,
         )?;
-        Some((source_id, store, variable))
+        Some((source_id, store, variable.clone()))
     }
 
     /// Merges coordinates that arrived since the last frame.

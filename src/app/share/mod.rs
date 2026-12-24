@@ -44,6 +44,8 @@ mod points_tests;
 #[cfg(test)]
 mod projection_tests;
 #[cfg(test)]
+mod rgb_tests;
+#[cfg(test)]
 mod step_tests;
 mod style;
 #[cfg(test)]

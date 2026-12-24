@@ -25,8 +25,7 @@ pub(crate) fn show_composite_controls(app: &mut OctantApp, ui: &mut egui::Ui, id
         return;
     }
     let is_cmyk = app.layer_is_cmyk(id);
-    let is_tiff = app.layer_is_geotiff(id);
-    let has_mc = !layer.composite.channel_configs.is_empty() && !is_tiff;
+    let has_mc = !layer.composite.channel_configs.is_empty();
 
     let rgb_mode = composite_toggle(app, ui, id, has_mc, is_cmyk);
     if rgb_mode {

@@ -102,6 +102,29 @@ impl VariableTreeGroup {
         }
     }
 
+    /// Drops the variables `keep` refuses, and the groups left empty.
+    pub fn retain(&mut self, keep: &impl Fn(usize) -> bool) {
+        self.variable_indices.retain(|&idx| keep(idx));
+        self.subgroups.iter_mut().for_each(|g| g.retain(keep));
+        self.subgroups.retain(|g| g.total_count > 0);
+        self.recount();
+    }
+
+    /// Joins every folder holding only another folder with it, labelled by
+    /// both names (`HDFEOS/GRIDS`).
+    pub fn compact(&mut self) {
+        for sub in &mut self.subgroups {
+            while sub.variable_indices.is_empty()
+                && sub.subgroups.len() == 1
+                && let Some(mut only) = sub.subgroups.pop()
+            {
+                only.label = Some(format!("{}/{}", sub.display_name(), only.display_name()));
+                *sub = only;
+            }
+            sub.compact();
+        }
+    }
+
     /// The name a folder shows: its label, else its path segment.
     pub fn display_name(&self) -> &str {
         self.label.as_deref().unwrap_or(&self.name)
@@ -149,9 +172,9 @@ impl VariableTreeGroup {
         };
 
         // Coarser levels of a multiscale stack are listed under its level 0,
-        // which sits in the group its levels share.
+        // which sits in the group its levels share; combined variables are listed apart.
         for (idx, var) in variables.iter().enumerate() {
-            if !var.is_coarser_level() {
+            if var.is_listed() {
                 root.group_at(var.display_group())
                     .variable_indices
                     .push(idx);

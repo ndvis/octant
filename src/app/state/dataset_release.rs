@@ -12,6 +12,7 @@ impl OctantApp {
         if let Some(removed) = self.data.dataset_manager.remove(dataset_id) {
             crate::data::backends::coord_bounds::evict_coord_values(Some(&removed.source.uri));
             self.data.coordinate_loader.forget(&removed.id);
+            self.data.rgb_rasters.remove(&removed.source.id);
             let is_active = self.selected.metadata.is_some()
                 && same_target(&self.selected.store_target, &removed.source.uri);
             if is_active {
@@ -39,6 +40,7 @@ impl OctantApp {
             .map(|d| (d.source.id.clone(), d.source.uri.clone()))
             .collect();
         self.data.dataset_manager.clear();
+        self.data.rgb_rasters.clear();
         crate::data::backends::coord_bounds::evict_coord_values(None);
         self.data.coordinate_loader = crate::data::blocks::CoordinateLoader::default();
         self.clear_active_metadata();

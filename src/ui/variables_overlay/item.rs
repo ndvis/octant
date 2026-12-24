@@ -1,4 +1,5 @@
 use super::nav::{NodeKey, row_id};
+use super::picker::long_name;
 use super::row::{RowKind, allocate_row, paint_row};
 use super::tree::VariableTreeContext;
 use crate::data::VariableInfo;
@@ -44,20 +45,24 @@ fn render_variable_row(
     idx: usize,
     ctx: &mut VariableTreeContext<'_>,
 ) {
-    if let Some(r) = var_info.stack_base() {
+    if let Some(r) = var_info.stack_base().filter(|_| !ctx.scope.picker) {
         super::stack::render_stack_row(ui, var_info, &r.set, idx, ctx);
         return;
     }
     let is_selected = ctx.selected_idx == idx;
-    let units = var_info.units.as_deref().unwrap_or("");
+    let detail = if ctx.scope.picker {
+        long_name(var_info)
+    } else {
+        var_info.units.as_deref().unwrap_or("")
+    };
 
-    let resp = allocate_row(ui, row_id(NodeKey::Variable(idx), ctx.search_active));
+    let resp = allocate_row(ui, row_id(NodeKey::Variable(idx), ctx.scope));
     paint_row(
         ui,
         &resp,
         RowKind::Variable,
-        var_info.leaf_name(),
-        units,
+        var_info.display_name(),
+        detail,
         is_selected,
     );
     let clicked = resp.clicked();

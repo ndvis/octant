@@ -2,7 +2,7 @@
 //! reads the level that fits, Auto), whose chevron folds down one row per
 //! level (clicking one pins that level).
 
-use super::nav::{NodeKey, row_id};
+use super::nav::{NodeKey, TreeScope, row_id};
 use super::row::{RowKind, allocate_row, in_chevron_slot, paint_row};
 use super::tree::VariableTreeContext;
 use crate::app::layers::LevelChoice;
@@ -20,8 +20,8 @@ pub fn render_stack_row(
     idx: usize,
     ctx: &mut VariableTreeContext<'_>,
 ) {
-    let mut state = stack_state(ui.ctx(), idx, ctx.search_active);
-    let resp = allocate_row(ui, row_id(NodeKey::Variable(idx), ctx.search_active));
+    let mut state = stack_state(ui.ctx(), idx, ctx.scope);
+    let resp = allocate_row(ui, row_id(NodeKey::Variable(idx), ctx.scope));
     if resp.clicked() {
         let on_chevron = resp
             .interact_pointer_pos()
@@ -55,7 +55,7 @@ fn level_row(
     shape: &[u64],
     ctx: &mut VariableTreeContext<'_>,
 ) {
-    let resp = allocate_row(ui, row_id(NodeKey::Level(idx, level), ctx.search_active));
+    let resp = allocate_row(ui, row_id(NodeKey::Level(idx, level), ctx.scope));
     let choice = LevelChoice::Pinned(level);
     if resp.clicked() {
         select(ctx, idx, choice);
@@ -88,8 +88,8 @@ fn shape_text<'b>(buf: &'b mut [u8], shape: &[u64]) -> &'b str {
 
 /// Whether a multiscale variable's levels are folded down: closed until
 /// opened, while searching too.
-pub fn stack_state(ctx: &Context, idx: usize, search_active: bool) -> CollapsingState {
-    let id = super::nav::base_id().with(("var_tree_stack", search_active, idx));
+pub fn stack_state(ctx: &Context, idx: usize, scope: TreeScope) -> CollapsingState {
+    let id = super::nav::base_id().with(("var_tree_stack", scope, idx));
     CollapsingState::load_with_default_open(ctx, id, false)
 }
 

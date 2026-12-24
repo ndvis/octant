@@ -140,11 +140,9 @@ impl OctantApp {
         let Some(c_dim) = self.layer_channel_dim(LayerId::BASE) else {
             return Some(Err(()));
         };
-        let blend = match !self.layer_is_geotiff(LayerId::BASE)
-            && !base.composite.channel_configs.is_empty()
-        {
-            true => Blend::Channels(base.composite.channel_configs.clone()),
-            false => Blend::Rgb(base.composite.rgb_channels.map(Some)),
+        let blend = match base.composite.channel_configs.is_empty() {
+            false => Blend::Channels(base.composite.channel_configs.clone()),
+            true => Blend::Rgb(base.composite.rgb_channels.map(Some)),
         };
         let mut lod = CompositeLod {
             c_dim,

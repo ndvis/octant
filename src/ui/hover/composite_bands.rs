@@ -73,7 +73,7 @@ pub(super) fn is_non_visible(name: &str) -> bool {
 
 /// The visible color (0 red, 1 green, 2 blue) a band name names as a word (`Red`,
 /// `Red (B4)`, `B2 blue`); `None` for other names and non-visible bands like `Red edge`.
-pub(super) fn visible_color(name: &str) -> Option<usize> {
+pub(crate) fn visible_color(name: &str) -> Option<usize> {
     if is_non_visible(name) {
         return None;
     }

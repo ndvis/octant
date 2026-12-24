@@ -2,6 +2,8 @@ mod body;
 mod focus;
 mod item;
 mod nav;
+mod picker;
+mod rgb_row;
 mod row;
 mod rows;
 mod search;
@@ -13,14 +15,18 @@ mod nav_tests;
 #[cfg(test)]
 mod open_tests;
 #[cfg(test)]
+mod rgb_row_tests;
+#[cfg(test)]
 mod search_tests;
 #[cfg(test)]
 mod stack_tests;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use body::apply_selection;
+pub(crate) use body::{apply_selection, stage_variable};
 pub use focus::focus_search;
+pub(crate) use picker::{long_name, show_picker};
+pub(crate) use rgb_row::{RGB_LABEL, rgb_groups};
 pub use search::SearchCache;
 
 use crate::app::OctantApp;
@@ -90,6 +96,7 @@ fn show_panel(
                 header.entry = Some(search.id.into());
             }
             let jump = search_jump(ui, &search);
+            let jump = rgb_row::show(ui, app, search.id, jump);
             let max_height = list_height
                 .min(panel_layout::room_below(ui, canvas))
                 .max(MIN_LIST_HEIGHT);

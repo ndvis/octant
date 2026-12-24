@@ -3,7 +3,7 @@
 
 use egui::{Event, Key, PointerButton, Pos2, RawInput, pos2};
 
-use super::nav::{NodeKey, row_id};
+use super::nav::{NodeKey, TreeScope, row_id};
 use super::rows::visible_row_ids;
 use super::stack::stack_state;
 use super::tree::{VariableTreeContext, render_tree_group};
@@ -67,7 +67,7 @@ fn frame(ctx: &egui::Context, events: Vec<Event>) -> Frame {
             variables: &variables,
             selected_idx: usize::MAX,
             selected_level: LevelChoice::Auto,
-            search_active: false,
+            scope: TreeScope::list(false),
             newly_selected: None,
             search_id: egui::Id::unique("search"),
             search_jump: None,
@@ -107,7 +107,7 @@ fn press(ctx: &egui::Context, key: Key) {
 }
 
 fn is_open(ctx: &egui::Context) -> bool {
-    stack_state(ctx, 1, false).is_open()
+    stack_state(ctx, 1, TreeScope::list(false)).is_open()
 }
 
 /// The point `x` px into row `row`.
@@ -144,15 +144,15 @@ fn the_row_selects_auto_and_its_chevron_folds_the_levels() {
 fn arrow_keys_unfold_and_walk_the_levels() {
     let ctx = egui::Context::default();
     frame(&ctx, Vec::new());
-    key_focus::request(&ctx, row_id(NodeKey::Variable(1), false));
+    key_focus::request(&ctx, row_id(NodeKey::Variable(1), TreeScope::list(false)));
     frame(&ctx, Vec::new());
     press(&ctx, Key::ArrowRight);
     assert!(is_open(&ctx));
     press(&ctx, Key::ArrowDown);
-    let level0 = row_id(NodeKey::Level(1, 0), false);
+    let level0 = row_id(NodeKey::Level(1, 0), TreeScope::list(false));
     assert_eq!(ctx.memory(|m| m.focused()), Some(level0));
     press(&ctx, Key::ArrowLeft);
-    let stack = row_id(NodeKey::Variable(1), false);
+    let stack = row_id(NodeKey::Variable(1), TreeScope::list(false));
     assert_eq!(
         ctx.memory(|m| m.focused()),
         Some(stack),
@@ -165,12 +165,12 @@ fn arrow_keys_unfold_and_walk_the_levels() {
 #[test]
 fn navigation_lists_the_drawn_level_rows() {
     let ctx = egui::Context::default();
-    let mut state = stack_state(&ctx, 1, false);
+    let mut state = stack_state(&ctx, 1, TreeScope::list(false));
     state.set_open(true);
     state.store(&ctx);
     let f = frame(&ctx, Vec::new());
     let (variables, root) = fixture();
-    let ids = visible_row_ids(&ctx, &root, &variables, false);
+    let ids = visible_row_ids(&ctx, &root, &variables, TreeScope::list(false));
     assert_eq!(ids.len(), 5, "lat, t2m and its three levels");
     for (i, id) in ids.iter().enumerate() {
         let rect = ctx.read_response(*id).expect("drawn").rect;
